@@ -1,6 +1,6 @@
 # API genres
 
-Đồng bộ quyết định ngày 17/11/2026. Quy tắc CONFIRMED theo [sổ DEC](../decisions/open-decisions.md#evidence-simple-2026-11-17); field/validation/wire chưa đủ vẫn DRAFT theo [quy ước API](README.md). Ví dụ không phải kết quả chạy hoặc fixture.
+Hợp đồng HTTP local xác nhận ngày 30/11/2026 theo [DEC-017](../decisions/open-decisions.md#dec-017). Ví dụ minh họa hợp đồng.
 
 <a id="api-13"></a>
 
@@ -8,7 +8,7 @@
 
 `GET /api/genres`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
 - Mục tiêu và UC: [UC04](../requirements/use-cases.md#uc04).
 - Quyền đang được mô tả: `Public`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-009](../requirements/business-rules.md#br-009). Dữ liệu: [genres](../architecture/data-model.md#genres).
@@ -22,11 +22,11 @@ Khối sau ghi kiểu, điều kiện hoặc trường của request; phần ch�
 Không có
 ```
 
-### Đầu ra minh họa
+### Đầu ra
 
 Mã thành công: 200 OK.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả mảng Genre theo [cấu trúc response](README.md#response-models).
 
 ```json
 {
@@ -48,19 +48,15 @@ Mã thành công: 200 OK.
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 500 Internal Server Error: Lỗi truy vấn CSDL
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+Query lạ trả `400 VALIDATION_ERROR`. Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-Đọc danh mục thể loại; không có API tạo/sửa/xóa genre trong danh sách này. Field validation còn DRAFT; phân trang toàn cục không tự tạo query cho endpoint vốn không có pagination.
+Đọc danh mục thể loại; không có API tạo/sửa/xóa genre trong danh sách này. Xếp `id ASC`. Route này không có query phân trang.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-07](../testing/acceptance.md#tc-07). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-07](../testing/acceptance.md#tc-07).
 
 <a id="api-14"></a>
 
@@ -68,7 +64,7 @@ Kiểm thử dự kiến: [TC-07](../testing/acceptance.md#tc-07). Chỉ phần 
 
 `GET /api/genres/:slug`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
 - Mục tiêu và UC: [UC04](../requirements/use-cases.md#uc04).
 - Quyền đang được mô tả: `Public`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-009](../requirements/business-rules.md#br-009). Dữ liệu: [genres](../architecture/data-model.md#genres), [tracks](../architecture/data-model.md#tracks).
@@ -79,15 +75,15 @@ Kiểm thử dự kiến: [TC-07](../testing/acceptance.md#tc-07). Chỉ phần 
 Khối sau ghi kiểu, điều kiện hoặc trường của request; phần chú thích kiểu không phải payload có thể gửi nguyên văn.
 
 ```text
-Path param: slug (string, URL thân thiện ví dụ: "v-pop")
-Query params: page, limit, sort ("trending"|"newest")
+Path param: slug (1–50 ký tự, mẫu ^[a-z0-9]+(?:-[a-z0-9]+)*$)
+Query chỉ nhận page, limit và sort ("trending"|"newest", mặc định "newest").
 ```
 
-### Đầu ra minh họa
+### Đầu ra
 
 Mã thành công: 200 OK.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả `{genre: Genre, tracks: TrackSummary[]}` theo [cấu trúc response](README.md#response-models). Có `pagination` ở cấp ngoài `data`.
 
 ```json
 {
@@ -97,14 +93,29 @@ Mã thành công: 200 OK.
       "id": 1,
       "name": "V-Pop",
       "slug": "v-pop",
-      "description": "..."
+      "description": null
     },
     "tracks": [
       {
         "id": 2,
         "title": "Lạc Trôi",
         "artistName": "Sơn Tùng M-TP",
-        "playCount": 34500
+        "coverImagePath": "/uploads/images/default-cover.png",
+        "duration": 234,
+        "trackType": "music",
+        "playCount": 34500,
+        "genre": {
+          "id": 1,
+          "name": "V-Pop",
+          "slug": "v-pop"
+        },
+        "creator": {
+          "id": 2,
+          "username": "Sơn Tùng M-TP",
+          "channelName": "M-TP Official"
+        },
+        "audioUrl": "/api/tracks/2/audio",
+        "createdAt": "2026-10-12T08:00:00Z"
       }
     ]
   },
@@ -116,17 +127,12 @@ Mã thành công: 200 OK.
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 404 Not Found: Thể loại không tồn tại
-- 500 Internal Server Error: Lỗi truy vấn
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`400 VALIDATION_ERROR` khi slug hoặc query không hợp lệ. `404 NOT_FOUND` khi thể loại không tồn tại. Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: pagination ở cấp ngoài theo quy ước chung, đọc genre và track được phép hiển thị. Sort ổn định và loại chủ khóa; keyword BR-009 đã chốt; nullable/query khác còn DEC-017.
+CONFIRMED: pagination ở cấp ngoài theo quy ước chung, đọc genre và track được phép hiển thị. Loại track có chủ bị khóa. Sắp xếp newest theo `created_at DESC, id DESC`, trending theo `play_count DESC, id DESC`.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-07](../testing/acceptance.md#tc-07). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-07](../testing/acceptance.md#tc-07).

@@ -66,3 +66,9 @@ Ngày 21/11/2026, [ADR-0009](adr-0009-password-reset-otp.md) ghi quyết định
 Ngày 22/11/2026, [DEC-005](open-decisions.md#dec-005) chuyển sang `ACCEPTED` với hợp đồng Auth/CSRF, Creator và playlist. [Xác nhận](open-decisions.md#evidence-api-contracts-2026-11-22).
 
 Cùng ngày, [ADR-0010](adr-0010-local-runtime-scope.md) ghi phạm vi local, cấu hình auth/media và hướng mở rộng. DEC-014 chuyển sang `ACCEPTED`; sổ có 17 `ACCEPTED` và 5 `OPEN`. [Xác nhận](open-decisions.md#evidence-local-runtime-2026-11-22).
+
+Ngày 30/11/2026 xác nhận quy tắc HTTP local và các nhánh của DEC-017 về Origin/CSRF, cookie, lỗi, validation, Trending, lượt nghe, multipart, ảnh bìa và Range. DEC-017 vẫn `OPEN` cho các chi tiết endpoint chưa được xác nhận. [Bằng chứng](open-decisions.md#evidence-http-contracts-2026-11-30).
+
+Cùng ngày, [ADR-0011](adr-0011-database-transactions-and-media-recovery.md) ghi thứ tự khóa giao dịch, phục hồi media và migration OTP nullable. DEC-022 chuyển sang `ACCEPTED`. Sổ hiện có 18 `ACCEPTED` và 4 `OPEN`. [Bằng chứng](open-decisions.md#evidence-database-transactions-2026-11-30).
+
+Cùng ngày, người dùng xác nhận hoàn tất hợp đồng HTTP local. DEC-017 chuyển sang `ACCEPTED`. Hiện có 19 `ACCEPTED` và 3 `OPEN` (DEC-015/016/020). [Bằng chứng](open-decisions.md#evidence-http-contract-closure-2026-11-30).

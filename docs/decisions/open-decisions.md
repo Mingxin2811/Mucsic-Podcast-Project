@@ -1,6 +1,6 @@
 # Sổ quyết định và phần còn mở
 
-Cập nhật ngày **22/11/2026**, Asia/Saigon. Giữ đường dẫn `open-decisions.md` và mã DEC cũ để không phá liên kết.
+Cập nhật ngày **30/11/2026**, Asia/Saigon. Giữ đường dẫn `open-decisions.md` và mã DEC cũ để không phá liên kết.
 
 <a id="evidence-2026-11-17"></a>
 
@@ -62,6 +62,24 @@ Người dùng trong phiên trả lời “tôi chấp nhận phương án này,
 
 Người dùng xác nhận dự án chạy local, chuyển triển khai online, backup/restore và hạn mức OTP theo IP sang hướng mở rộng tương lai, rồi trả lời “tôi chấp nhận những đề xuất này” cho phương án DEC-014 đã điều chỉnh. Xác nhận gồm nền tảng Windows/PowerShell, giới hạn OTP theo email, định dạng hash, thay khóa JWT local, ký cookie Guest, công cụ/giới hạn media, migration cho phép `request_ip` nhận `NULL` và nghiệm thu local. [ADR-0010](adr-0010-local-runtime-scope.md), [kế hoạch](../plans/2026-11-22-local-runtime-decisions.md).
 
+<a id="evidence-http-contracts-2026-11-30"></a>
+
+## Xác nhận hợp đồng HTTP local ngày 30/11/2026
+
+Người dùng trong phiên trả lời “tôi chấp nhận những đề xuất này” cho phương án DEC-017 về Origin/CSRF và cookie, mã lỗi và thao tác lặp, validation và response, multipart/cover và HTTP Range. [Quy ước API hiện hành](../api/README.md), [kế hoạch đồng bộ](../plans/2026-11-30-http-contract-decisions.md).
+
+<a id="evidence-database-transactions-2026-11-30"></a>
+
+## Xác nhận giao dịch và phục hồi media ngày 30/11/2026
+
+Người dùng trong phiên trả lời “tôi chấp nhận đề xuất này” cho phương án DEC-022. Phạm vi bao gồm migration tiến OTP nullable, thứ tự khóa các giao dịch nghiệp vụ, lịch dọn cooldown và phục hồi media với một tiến trình backend local. [ADR-0011](adr-0011-database-transactions-and-media-recovery.md), [kế hoạch đồng bộ](../plans/2026-11-30-database-transaction-decisions.md).
+
+<a id="evidence-http-contract-closure-2026-11-30"></a>
+
+## Xác nhận hoàn tất hợp đồng HTTP local ngày 30/11/2026
+
+Sau khi xác nhận phương án bổ sung bao phủ các mục còn mở và giải thích phạm vi của challenge `401`, người dùng trả lời “tôi chấp nhận đề xuất này”. Phạm vi gồm thứ tự kiểm tra request, lỗi trường, cookie Guest, nguồn kênh đã duyệt, PATCH cover/lyrics, điều kiện HTTP audio, slug và thứ tự danh sách, trạng thái quản trị và response của 15 API. [Quy ước và hợp đồng API](../api/README.md), [kế hoạch đồng bộ](../plans/2026-11-30-close-http-contract.md).
+
 ## Danh mục
 
 | Mã | Vấn đề | Trạng thái hiện tại |
@@ -82,12 +100,12 @@ Người dùng xác nhận dự án chạy local, chuyển triển khai online, 
 | [DEC-014](#dec-014) | Toolchain backend và database | `ACCEPTED` |
 | [DEC-015](#dec-015) | Điều kiện đo chất lượng | `OPEN` |
 | [DEC-016](#dec-016) | Kế hoạch và quản trị dự án | `OPEN` |
-| [DEC-017](#dec-017) | Quy ước hợp đồng HTTP | `OPEN` |
+| [DEC-017](#dec-017) | Quy ước hợp đồng HTTP | `ACCEPTED` |
 | [DEC-018](#dec-018) | Quyền Admin và nội dung của tài khoản bị khóa | `ACCEPTED` |
 | [DEC-019](#dec-019) | Thứ tự và cập nhật playlist | `ACCEPTED` |
 | [DEC-020](#dec-020) | Bộ dữ liệu demo và media | `OPEN` |
 | [DEC-021](#dec-021) | Định dạng lyrics và show notes | `ACCEPTED` |
-| [DEC-022](#dec-022) | Ràng buộc schema đích | `OPEN` |
+| [DEC-022](#dec-022) | Ràng buộc schema đích | `ACCEPTED` |
 
 <a id="dec-001"></a>
 
@@ -262,7 +280,7 @@ Chọn JWT + bảng auth_sessions trong PostgreSQL, thời hạn tuyệt đối 
 
 ### Phần còn thiếu và giới hạn
 
-HS256, tên cookie và header CSRF đã chọn. Cấu hình/đổi khóa JWT và schema ba bảng tài khoản đã được bổ sung ngày 18/11 tại [DEC-014](#dec-014) và [DEC-022](#dec-022). Wire CSRF/Origin còn DEC-017. Xem [ADR phiên](adr-0001-authentication-and-sessions.md).
+HS256, tên cookie và header CSRF đã chọn. Cấu hình/đổi khóa JWT và schema ba bảng tài khoản đã được bổ sung ngày 18/11 tại [DEC-014](#dec-014) và [DEC-022](#dec-022). Hợp đồng CSRF và Origin theo DEC-017. Xem [ADR phiên](adr-0001-authentication-and-sessions.md).
 
 ### Bối cảnh trước xác nhận — lịch sử 11/11/2026
 
@@ -282,7 +300,7 @@ Bổ sung creator_applications để lưu tên kênh, giới thiệu, lĩnh vự
 
 ### Phần còn thiếu và giới hạn
 
-Schema khởi tạo lưu lịch sử và tách dữ liệu kênh hiện tại khỏi dữ liệu lúc nộp. Trạng thái suy từ hồ sơ mới nhất. [DEC-005](#dec-005) đã chốt hợp đồng Creator. Thứ tự khóa khi review còn DEC-022 và lỗi HTTP ngoài phần đã chốt còn DEC-017. [Mô hình dữ liệu](../architecture/data-model.md#target-model).
+Schema khởi tạo lưu lịch sử và tách dữ liệu kênh hiện tại khỏi dữ liệu lúc nộp. Trạng thái suy từ hồ sơ mới nhất. [DEC-005](#dec-005) đã chốt hợp đồng Creator. Thứ tự khóa khi review đã chốt tại DEC-022. Lỗi HTTP ngoài phần đã chốt thuộc DEC-017. [Mô hình dữ liệu](../architecture/data-model.md#target-model).
 
 ### Bối cảnh trước xác nhận — lịch sử 11/11/2026
 
@@ -324,7 +342,7 @@ Upload kiểm tra phiên/quyền/CSRF → file tạm → validation/duration →
 
 ### Phần còn thiếu và giới hạn
 
-[API-28/29](../api/tracks.md#api-28) và [vòng đời file](../architecture/security-and-media.md#file-lifecycle) sở hữu hợp đồng. DEC-014 chốt phiên bản, timeout và số tác vụ cho local. Chi tiết thao tác active, hàng đợi dọn và đối chiếu commit thuộc DEC-022. Phục vụ ảnh, conditional HTTP và retry upload thuộc DEC-017.
+[API-28/29](../api/tracks.md#api-28) và [vòng đời file](../architecture/security-and-media.md#file-lifecycle) sở hữu hợp đồng. DEC-014 chốt phiên bản, timeout và số tác vụ cho local. Theo DEC-022, theo dõi thao tác đang chạy và quét file để đối chiếu tham chiếu dưới cùng advisory lock media. Phục vụ ảnh, conditional HTTP và retry upload thuộc DEC-017.
 
 ### Bối cảnh trước xác nhận — lịch sử 11/11/2026
 
@@ -344,7 +362,7 @@ Cửa sổ trượt: tối thiểu 30 phút từ lượt được tính gần nh
 
 ### Phần còn thiếu và giới hạn
 
-Schema đã có khóa duy nhất theo track/người nghe và index dọn. Giao dịch cạnh tranh và scheduler thuộc DEC-022. DEC-014 chốt HMAC-SHA256 và khóa riêng cho Guest. Tên/thuộc tính/thời hạn cookie và validation/response ngoài phần đã chốt thuộc DEC-017. Giữ chính sách loại track gỡ/chủ khóa và GET/HEAD không đếm. [Mô hình dữ liệu](../architecture/data-model.md#target-model).
+Schema đã có khóa duy nhất theo track/người nghe và index dọn. Upsert cooldown, tăng đếm và lịch dọn đã chốt tại DEC-022. DEC-014 chốt HMAC-SHA256 và khóa riêng cho Guest. Tên/thuộc tính/thời hạn cookie và validation/response ngoài phần đã chốt thuộc DEC-017. Giữ chính sách loại track gỡ/chủ khóa và GET/HEAD không đếm. [Mô hình dữ liệu](../architecture/data-model.md#target-model).
 
 ### Trước lần chấp nhận phương án đơn giản — lịch sử giữ nguyên
 
@@ -523,7 +541,7 @@ Cần thống nhất lịch, phụ thuộc, công cụ, nguồn lực, cơ sở 
 
 ## DEC-017 Quy ước hợp đồng HTTP
 
-Trạng thái: `OPEN`. Xác nhận mới: người dùng trong phiên làm việc, **17/11/2026**; [bằng chứng](#evidence-simple-2026-11-17).
+Trạng thái: `ACCEPTED` cho hợp đồng HTTP MVP local. [Xác nhận hoàn tất](#evidence-http-contract-closure-2026-11-30). Xác nhận ban đầu: người dùng trong phiên làm việc, **17/11/2026**; [bằng chứng ban đầu](#evidence-simple-2026-11-17). [Xác nhận bổ sung ngày 30/11/2026](#evidence-http-contracts-2026-11-30).
 
 ### Kết quả hiện hành đã xác nhận
 
@@ -533,11 +551,26 @@ Username 2–50 ký tự sau trim và có thể trùng. CSRF token 32 byte ngẫ
 
 Ngày 21/11/2026 chốt cho OTP đăng ký: API-01 trả `201` khi tạo tài khoản, `202` khi bắt đầu lại đủ điều kiện và `409 CONFLICT` khi đăng ký trùng ngoài nhánh bắt đầu lại. API-30 xác minh thành công trả `200`. API-31 tiếp nhận gửi lại trả `202`. Giới hạn gửi trả `429 RATE_LIMITED` kèm `Retry-After`. Lỗi gửi xác định trả `503 SERVICE_UNAVAILABLE`. Khi kết quả gửi chưa rõ, phản hồi tiếp nhận cho biết tài khoản đang chờ xác minh. [Xác nhận 21/11](#evidence-registration-otp-2026-11-21), [API Auth](../api/auth.md#api-01).
 
-### Phần còn thiếu và giới hạn
+### Xác nhận bổ sung ngày 30/11/2026
 
-Mốc 21/11/2026 chốt API-30/31 sai mật khẩu trả `400 VALIDATION_ERROR`, API-30 gặp `reserved` trả `409 CONFLICT` kèm `error.details.retryAfterSeconds`, API-32 trả `202` chung và API-33 trả `204` thành công hoặc `400 VALIDATION_ERROR` chung khi xác minh thất bại. Theo [xác nhận local](#evidence-local-runtime-2026-11-22), nhánh `429` theo IP của API-32 chuyển sang mở rộng; API-01/31 giữ `429` cho hạn mức email. [Xác nhận 21/11](#evidence-password-reset-otp-2026-11-21).
+- Mọi request ghi kiểm `Origin` đúng `APP_ORIGIN`. Thiếu, sai hoặc `null` trả `403 FORBIDDEN`. Request ghi dùng phiên hợp lệ kiểm CSRF. Endpoint yêu cầu phiên trả `401` khi phiên không hợp lệ và `403` khi CSRF thiếu hoặc sai. Cookie phiên và Guest chỉ thuộc host đã cấp. Cookie Guest tên `soundwave_guest`, HttpOnly, SameSite=Lax, Path=/api, hạn 7 ngày, tắt Secure trên HTTP local. API-08 dùng user ID và CSRF khi phiên hợp lệ, dùng Guest khi thiếu phiên hợp lệ và trả `503` khi DB lỗi lúc kiểm phiên.
+- Chốt mapping lỗi chung `400/401/403/404/413/415/500/503` và `details.fields` cho lỗi trường. Login dùng cùng lỗi `401` cho thông tin đăng nhập sai hoặc tài khoản chưa xác minh, bị khóa hay không tồn tại. Login và `/me` dùng chung cấu trúc user, `channelName` và `bio` nullable. Playlist khác chủ và thao tác của Creator trên track khác chủ trả `404`. Gỡ lặp đúng quyền trả `204`, logout với phiên hết hạn hoặc đã mất trả `401`. Giữ ngoại lệ OTP, Creator và playlist đã xác nhận tại DEC-003/005/019.
+- Chấp nhận một dấu slash cuối URL. ID là số nguyên dương trong miền PostgreSQL `integer`. Đếm văn bản theo điểm mã Unicode. Sau trim, tiêu đề track tối đa 150, nghệ sĩ/host tối đa 100, tên playlist tối đa 100 và mô tả playlist tối đa 5.000 ký tự. Mô tả playlist rỗng thành `null`. Lyrics/show notes từ chối thẻ HTML và chấp nhận dấu so sánh trong văn bản thường. Trending luôn trả `{music, podcasts}` với `limit` trên từng nhóm. API-08 nhận số JSON hữu hạn từ 10 trở lên và trả `{counted, playCount}`.
+- Upload multipart dùng `audioFile` và tùy chọn `coverImage`. PATCH JSON sửa metadata hoặc dùng `coverImage: null` để về ảnh mặc định. PATCH multipart dùng khi thay cover. Từ chối phần lạ/lặp và file sai định dạng hoặc MIME cụ thể bất nhất với nội dung. Công cụ lỗi hoặc timeout trả `503`. Ảnh mặc định và cover đã mã hóa lại được phục vụ công khai qua `/uploads/images/`. URL cover đã biết có thể còn dùng sau khi track bị gỡ. Khi kết quả upload chưa rõ, client kiểm danh sách tác phẩm của mình trước khi thử lại.
+- API-28 dùng `400 VALIDATION_ERROR` cho Range sai cú pháp, `416 RANGE_NOT_SATISFIABLE` cho khoảng byte hợp lệ ngoài file và bỏ qua đơn vị không hỗ trợ. Audio giữ `no-store`, không phát `ETag` hoặc `Last-Modified`. Khi có `If-Range` cùng `Range` và không xác nhận được validator, gửi toàn file với `200` sau khi kiểm tra quyền truy cập.
 
-[DEC-005](#dec-005) chốt JSON và lỗi chính của Auth, response/header API-39 và phiên thu hồi, trường/validation hồ sơ và kênh Creator, cùng phản hồi/validation playlist. Còn mapping status/code và trường required/nullable/độ dài của các nhánh ngoài phần đã chốt, quy tắc trailing slash và cấu trúc Trending theo type. Origin thiếu/sai, phạm vi public mutation, cookie Domain, thuộc tính Guest và các lỗi CSRF ở request ghi còn mở. Media multipart/remove cover/MIME/error phụ/conditional HTTP/chính sách ảnh. Mã lỗi audio giữ theo DEC-009.
+### Hoàn tất hợp đồng HTTP local ngày 30/11/2026
+
+- Request ghi kiểm Origin → Content-Type nếu route nhận body → phiên → CSRF → vai trò → validation → nghiệp vụ. Route bắt buộc phiên trả `401` khi phiên không hợp lệ. Mọi `401` dùng challenge riêng `WWW-Authenticate: SoundwaveSession realm="Soundwave"` và `Cache-Control: no-store`. Lỗi trường dùng mảng `{field, reason}` trong `error.details.fields` với đường dẫn như `body.email`, `query.page` và `body.trackIds[0]`. Phản hồi chung của auth/OTP tiếp tục theo từng API.
+- API-08 cấp lại cookie Guest hỏng sau khi request qua validation. Phiên không hợp lệ dùng Guest ở API này, lỗi DB khi kiểm phiên trả `503`. Login và /me đọc tên và giới thiệu kênh từ hồ sơ approved.
+- API-10 kiểm quyền và sở hữu trước khi Multer ghi file rồi kiểm lại trong giao dịch. JSON nhận đặt lại cover bằng `null`. Multipart cần đúng một file cover. Chuỗi lyrics hoặc description rỗng sau trim thành `null`. Podcast chấp nhận lyrics bỏ qua hoặc đã chuẩn hóa thành `null`.
+- Audio kiểm trạng thái và file trước điều kiện HTTP, rồi xử lý Range. `If-None-Match: *` trả `304` khi audio khả dụng. `If-Match: *` cho tiếp tục, tag cụ thể không khớp trả `412 PRECONDITION_FAILED`. Điều kiện theo ngày được bỏ qua khi không có ngày sửa của đại diện audio. HEAD bỏ Range, luôn không body và dùng status tương ứng. [API-28/29](../api/tracks.md#api-28).
+- API-14 dùng slug kebab-case chữ thường 1–50 ký tự và chỉ nhận page/limit/sort với sort mặc định newest. API-13 xếp ID tăng dần. API-12/15/22/26 xếp `created_at DESC, id DESC`. API-23 ban/unban lặp trả `200` với `{id, deletedAt}`, giữ mốc khóa cũ và chỉ sắp lại playlist khi thực sự đổi hiển thị. API-26 lọc status theo track và trả mốc khóa chủ trong `creator.deletedAt`.
+- Chốt trường, nullability và phân trang của 15 response ở [bảng hợp đồng](../api/README.md#endpoint-responses). Trường nullable xuất hiện với giá trị `null` khi thiếu.
+
+### Phạm vi và hiện trạng
+
+`ACCEPTED` áp dụng cho đặc tả MVP local. Các API nghiệp vụ còn `NOT_IMPLEMENTED` và các TC đầy đủ `NOT_RUN`. Thứ tự khóa, đối chiếu COMMIT và dọn file theo [DEC-022](#dec-022). [Hiện trạng](../project/status.md#http-contract-closure-2026-11-30).
 
 ### Trước lần chấp nhận phương án đơn giản — lịch sử giữ nguyên
 
@@ -569,7 +602,7 @@ Admin upload không cần creator_status approved, sửa/gỡ mọi track, chỉ
 
 ### Phần còn thiếu và giới hạn
 
-Ma trận nghiệp vụ đã chốt; wire status/error code còn DEC-017.
+Status và mã lỗi theo DEC-017.
 
 ### Bối cảnh trước xác nhận — lịch sử 11/11/2026
 
@@ -589,7 +622,7 @@ Thay gửi mọi ID liên kết bằng toàn bộ ID đang hiển thị qua PATC
 
 ### Phần còn thiếu và giới hạn
 
-Schema đã có FK và unique constraint deferred. [DEC-005](#dec-005) đã chốt response, validation reorder và status khi thêm/gỡ lặp. Giao dịch khi track/chủ đổi trạng thái còn DEC-022, các lỗi HTTP ngoài phần đã chốt còn DEC-017. [Mô hình dữ liệu](../architecture/data-model.md#target-model).
+Schema đã có FK và unique constraint deferred. [DEC-005](#dec-005) đã chốt response, validation reorder và status khi thêm/gỡ lặp. Giao dịch khi track/chủ đổi trạng thái đã chốt tại DEC-022. Các lỗi HTTP ngoài phần đã chốt thuộc DEC-017. [Mô hình dữ liệu](../architecture/data-model.md#target-model).
 
 ### Trước lần chấp nhận phương án đơn giản — lịch sử giữ nguyên
 
@@ -665,7 +698,7 @@ Cần xác nhận backend chỉ trả text hay cung cấp cấu trúc thời gia
 
 ## DEC-022 Ràng buộc schema đích
 
-Trạng thái: `OPEN` cho chi tiết vận hành ngoài DDL khởi tạo. Mô hình logic được xác nhận ngày **17/11/2026**, ba bảng tài khoản ngày **18/11/2026**, và schema khởi tạo chín bảng ngày **20/11/2026**. [Bằng chứng mới](#evidence-single-migration-2026-11-20).
+Trạng thái: `ACCEPTED` cho schema và luồng giao dịch của MVP local. [Xác nhận ngày 30/11/2026](#evidence-database-transactions-2026-11-30). Mô hình logic được xác nhận ngày **17/11/2026**, ba bảng tài khoản ngày **18/11/2026**, và schema khởi tạo chín bảng ngày **20/11/2026**. [Bằng chứng mới](#evidence-single-migration-2026-11-20).
 
 ### Kết quả hiện hành đã xác nhận
 
@@ -681,9 +714,17 @@ Xác nhận tiếp theo cùng ngày chọn `users`, `otp_challenges` và `auth_s
 
 Ngày 20/11/2026, sau khi yêu cầu hoàn thiện database trong một migration, người dùng chọn “Chốt schema, gom thành một file cho DB trống (Khuyến nghị)”. Xác nhận schema sáu bảng còn lại trong kế hoạch, giữ DDL ba bảng tài khoản và dùng một migration cho PostgreSQL 18 trống. [Kế hoạch](../plans/2026-11-20-consolidate-database-migration.md), [ADR-0007](adr-0007-single-initial-database-migration.md), [schema chín bảng](../architecture/data-model.md#target-model).
 
-### Phần còn thiếu và giới hạn
+### Xác nhận bổ sung ngày 30/11/2026
 
-Còn thứ tự khóa và giao dịch khi API cập nhật nhiều bảng, gồm xét duyệt Creator, track/playlist, cooldown và recovery media. Theo [xác nhận local](#evidence-local-runtime-2026-11-22), migration tiếp theo bỏ `NOT NULL` của `otp_challenges.request_ip` để local lưu `NULL`. Migration khởi tạo chín bảng hiện vẫn bắt buộc cột này. Bảng đếm IP reset và cơ chế đếm IP thuộc hướng mở rộng tương lai. Seed demo và fixture còn DEC-020. [Mô hình dữ liệu](../architecture/data-model.md#reset-request-ip-storage), [hiện trạng migration](../project/status.md#single-database-migration-2026-11-20).
+- Migration tiến riêng bỏ `NOT NULL` của `otp_challenges.request_ip`. Bản local ghi `NULL`. Giữ lịch sử, index và dữ liệu hiện có. Rollback chỉ thành công khi cột không còn giá trị `NULL`. [Mô hình dữ liệu](../architecture/data-model.md#reset-request-ip-storage).
+- Giao dịch ngắn ở `READ COMMITTED` chạy trên cùng một client `pg`. Thứ tự khóa theo lớp là advisory lock khi cần → `users` → `tracks` → `playlists` → các hàng phụ thuộc, theo ID tăng dần khi khóa nhiều hàng cùng bảng. Kiểm lại quyền và trạng thái dưới khóa. Duyệt Creator ghi hồ sơ và `users.role` cùng giao dịch.
+- Thao tác playlist lấy khóa chia sẻ cho trạng thái hiển thị. Gỡ track và khóa/mở khóa Creator lấy khóa độc quyền. Reorder kiểm lại tập hiển thị dưới khóa và trả `409` khi tập khác payload. Track bị ẩn xuống nhóm ẩn. Track vừa hiện lại vào cuối nhóm hiển thị, kể cả khi người dùng chưa reorder. Cập nhật các playlist chưa xóa bị ảnh hưởng trong cùng giao dịch.
+- Lượt nghe khóa và kiểm tra chủ cùng hàng track trước khi dùng mốc giờ DB để upsert theo khóa duy nhất. Chỉ tăng `play_count` khi upsert ghi cooldown mới hoặc cập nhật mốc đã qua ít nhất 30 phút. Hai thay đổi commit cùng nhau. Dọn cooldown quá 7 ngày lúc khởi động và mỗi giờ. [Giao dịch nghiệp vụ](../architecture/data-model.md#business-transactions).
+- Một tiến trình backend quản lý thư mục media, dùng thư mục tạm theo UUID và theo dõi thao tác đang chạy trong bộ nhớ. Dùng advisory lock riêng cho công bố, cập nhật đường dẫn và dọn file. Khi COMMIT chưa rõ, giữ file và lấy lại cùng khóa trước câu truy vấn mới kiểm tra tham chiếu. Dọn lúc khởi động và mỗi 30 phút theo ngưỡng quá 24 giờ, trạng thái thao tác, tham chiếu DB và ảnh mặc định. Phương án dùng quét file và chưa cần bảng hàng đợi dọn. [Vòng đời media](../architecture/security-and-media.md#file-lifecycle).
+
+### Phạm vi và hiện trạng
+
+Các quy tắc trên đã xác nhận cho MVP local. Migration khởi tạo vẫn khai báo `request_ip NOT NULL`. [Migration tiến](../architecture/data-model.md#reset-request-ip-storage) đã được kiểm chứng trên DB thử. Giao dịch nghiệp vụ và job dọn vẫn `NOT_IMPLEMENTED`. Bảng đếm IP thuộc hướng mở rộng, bộ demo/fixture thuộc DEC-020. Hợp đồng HTTP local theo DEC-017. [Hiện trạng](../project/status.md#database-transactions-2026-11-30).
 
 ### Trước lần chấp nhận phương án đơn giản — lịch sử giữ nguyên
 

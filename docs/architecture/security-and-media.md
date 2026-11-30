@@ -1,6 +1,6 @@
 # Xác thực và vòng đời media
 
-Lựa chọn kiến trúc ngày 17/11/2026 đã CONFIRMED theo [DEC](../decisions/open-decisions.md#evidence-2026-11-17); wire còn thiếu được ghi riêng. Triển khai NOT_IMPLEMENTED, kiểm chứng NOT_RUN. Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md).
+Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Triển khai NOT_IMPLEMENTED, kiểm chứng NOT_RUN. Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md).
 
 ## Email, đăng ký và mật khẩu
 
@@ -24,7 +24,7 @@ Password 12–128 ký tự, cho khoảng trắng và giữ nguyên khi băm. Dù
 
 **Chờ gửi và dọn dữ liệu.** Cuộc gọi Resend cho cả hai mục đích có timeout năm giây. Trong 15 giây đầu, yêu cầu xác minh hoặc reset với mã còn hiệu lực ở trạng thái `reserved` được yêu cầu thử lại và giữ nguyên số lần sai. Từ mốc 15 giây, có thể chuyển sang `unknown` trong transaction rồi kiểm mã với hạn ban đầu. Job mỗi giờ dọn lịch sử OTP đăng ký/reset đã quá bảy ngày. [API-30](../api/auth.md#api-30), [API-33](../api/auth.md#api-33).
 
-Hạn mức theo IP thuộc hướng mở rộng. Bản local dùng migration cho phép `request_ip` nhận `NULL`; wire còn thiếu thuộc DEC-017. [Xác nhận local](../decisions/open-decisions.md#evidence-local-runtime-2026-11-22), [mô hình dữ liệu](data-model.md#reset-request-ip-storage).
+Hạn mức theo IP thuộc hướng mở rộng. Bản local dùng migration cho phép `request_ip` nhận `NULL`. [Xác nhận local](../decisions/open-decisions.md#evidence-local-runtime-2026-11-22), [mô hình dữ liệu](data-model.md#reset-request-ip-storage).
 
 ## Phiên JWT đã chọn
 
@@ -58,11 +58,11 @@ Thu hồi có hiệu lực với request mới sau khi giao dịch hoàn tất.
 
 ## Cookie và CSRF
 
-Cookie **soundwave_session** dùng HttpOnly/SameSite=Lax/path=/ và tắt Secure cho HTTP local. JWT chỉ truyền qua cookie phiên. Dùng cùng origin qua `/api` nếu có proxy phát triển. Cookie Domain thuộc DEC-017.
+Cookie **soundwave_session** dùng HttpOnly/SameSite=Lax/path=/ và tắt Secure cho HTTP local. JWT chỉ truyền qua cookie phiên. Dùng cùng origin qua `/api` nếu có proxy phát triển. Cookie phiên bỏ thuộc tính `Domain`.
 
-Protected request ghi gửi **X-CSRF-Token** lấy qua [API-39 GET /api/auth/csrf](../api/auth.md#api-39). Token ổn định trong phiên, trả dạng base64url với `Cache-Control: no-store`. Phiên thiếu, hết hạn hoặc đã thu hồi trả `401`. Auth trước login nhận JSON và kiểm tra Origin. Origin thiếu/sai, phạm vi public mutation và lỗi CSRF ở request ghi còn DEC-017. Guest vẫn truy cập audio public theo trạng thái track.
+Protected request ghi gửi **X-CSRF-Token** lấy qua [API-39 GET /api/auth/csrf](../api/auth.md#api-39). Token ổn định trong phiên, trả dạng base64url với `Cache-Control: no-store`. Phiên thiếu, hết hạn hoặc đã thu hồi trả `401`. Mọi request ghi, gồm auth public và lượt nghe, yêu cầu Origin khớp `APP_ORIGIN`. Origin thiếu, sai hoặc null trả `403 FORBIDDEN`. Request ghi dùng phiên hợp lệ cũng trả `403` khi CSRF thiếu hoặc sai. Mọi `401` dùng challenge riêng của Soundwave và `Cache-Control: no-store`. [Thứ tự kiểm tra](../api/README.md#write-request-order), [mã lỗi và header](../api/README.md#common-errors). Guest vẫn truy cập audio public theo trạng thái track.
 
-Guest đếm lượt dùng UUID trong cookie ký HMAC-SHA256 bằng khóa riêng với JWT và OTP. Tên, thuộc tính và thời hạn cookie thuộc DEC-017.
+Guest đếm lượt dùng UUID trong cookie ký HMAC-SHA256 bằng khóa riêng với JWT và OTP. Cookie `soundwave_guest` dùng HttpOnly, SameSite=Lax, Path=/api, hạn 7 ngày và tắt Secure trên HTTP local. Bỏ Domain. [Quy ước API](../api/README.md).
 
 <a id="upload-kiem-tra-file-va-duration"></a>
 
@@ -71,10 +71,10 @@ Guest đếm lượt dùng UUID trong cookie ký HMAC-SHA256 bằng khóa riêng
 Bổ sung CONFIRMED theo [DEC-009](../decisions/open-decisions.md#dec-009), [DEC-011](../decisions/open-decisions.md#dec-011) và [ADR-0004](../decisions/adr-0004-audio-contract-and-file-lifecycle.md). MP3 ≤30 MiB (31.457.280 byte), cover JPG/PNG ≤5 MiB (5.242.880 byte). Chưa cho thay audio; sửa metadata/cover qua API-10.
 
 - Audio kiểm tra dung lượng, đuôi MP3, định dạng/codec MP3 bằng ffprobe; FFmpeg giải mã kiểm tra toàn bộ file. Không chỉ tin tên file hoặc Content-Type client.
-- Sharp đọc và mã hóa lại JPG/PNG. Giới hạn đầu vào 4.096 px mỗi cạnh và 16 triệu pixel; đầu ra tối đa 1.024 px cạnh dài. Cách mã hóa cụ thể và MIME khai báo bất nhất thuộc DEC-017.
+- Sharp đọc và mã hóa lại JPG/PNG. Giới hạn đầu vào 4.096 px mỗi cạnh và 16 triệu pixel; đầu ra tối đa 1.024 px cạnh dài. MIME khai báo cụ thể mâu thuẫn với nội dung trả `400 VALIDATION_ERROR`.
 - Server sinh tên UUID và ghi file dưới vùng quản lý của backend. Ở mốc upload, dùng Multer 2.5.0, Sharp 0.35.5, FFmpeg/ffprobe 8.1.3. Tối đa hai tác vụ upload hoặc thay cover đồng thời; timeout ffprobe 5 giây, FFmpeg 120 giây và Sharp 15 giây xử lý ảnh.
 - Duration do ffprobe đọc phải hữu hạn và >0, lưu số nguyên giây **làm tròn lên**: 243,7 → 244. Client không gửi/sửa duration. Làm tròn tăng dưới một giây không bảo đảm sai số phép đọc; phải kiểm chứng CBR/VBR và file lỗi ở TC-08/09.
-- File không hợp lệ trả 400; vượt dung lượng trả 413 và dọn vùng tạm. Mã lỗi validation, timeout và lỗi công cụ cụ thể thuộc DEC-017.
+- File không hợp lệ trả `400 VALIDATION_ERROR`. Vượt dung lượng trả `413 PAYLOAD_TOO_LARGE` và dọn vùng tạm. Công cụ không khả dụng hoặc timeout trả `503 SERVICE_UNAVAILABLE`.
 
 [ADR-0010](../decisions/adr-0010-local-runtime-scope.md) chọn filesystem của máy chạy backend. Đường dẫn cấu hình được, vùng tạm và chính thức cùng filesystem. Audio phục vụ qua API kiểm trạng thái; online và backup/restore thuộc hướng mở rộng.
 
@@ -82,15 +82,19 @@ Bổ sung CONFIRMED theo [DEC-009](../decisions/open-decisions.md#dec-009), [DEC
 
 ## Vòng đời file và database đã chọn
 
+Theo [DEC-022](../decisions/open-decisions.md#dec-022), một tiến trình backend quản lý thư mục media. Mỗi thao tác có thư mục tạm riêng theo UUID. Backend ghi nhận thao tác đang chạy trong bộ nhớ từ trước khi ghi file cho đến khi thao tác không còn dùng file. Upload, thay/đặt lại cover và job dọn dùng cùng một advisory lock media cấp transaction để phối hợp công bố, cập nhật tham chiếu và dọn file. Khóa media tách khỏi khóa hiển thị playlist. Lấy advisory lock trước khóa hàng theo [thứ tự giao dịch](data-model.md#business-transactions). Kiểm tra media và xử lý FFmpeg/Sharp diễn ra trước khi lấy khóa.
+
 Thứ tự upload:
 
-1. Kiểm tra phiên, quyền và CSRF trước xử lý file.
+1. Kiểm Origin, Content-Type, phiên, CSRF và vai trò trước khi xử lý file. Với PATCH track, kiểm cả ID và quyền sở hữu trước khi Multer ghi file tạm.
 2. Ghi file vào vùng tạm riêng cho thao tác, kiểm tra metadata/file/cover và duration.
-3. Mở transaction PostgreSQL, kiểm tra lại quyền/trạng thái liên quan.
+3. Mở transaction PostgreSQL, lấy khóa media rồi kiểm tra lại quyền và trạng thái dưới khóa hàng.
 4. Chuyển file hợp lệ sang vị trí chính thức cùng filesystem bằng tên UUID mới.
 5. Ghi track và COMMIT; chỉ sau commit thành công trả 201.
 
-Filesystem không cùng transaction PostgreSQL. Khi chắc chắn rollback: dọn file mới; không để bản ghi thành công trỏ file chưa sẵn sàng. Nếu mất kết nối lúc COMMIT và chưa rõ đã ghi DB hay chưa: giữ file, đối chiếu DB khi truy cập lại rồi mới quyết định dọn; không suy ra rollback từ lỗi kết nối. DB commit rồi response mất cũng không được xóa file như rollback. Wire retry upload và cơ chế nhận biết/đối chiếu thao tác còn DEC-017/DEC-022; chưa tự tạo bảng journal/queue hoặc cam kết retry không tạo trùng.
+Khi rollback đã xác nhận, dọn file mới và giữ cover cũ. Nếu tiến trình dừng giữa chừng, lượt quét sau xử lý file sót theo điều kiện dọn.
+
+Khi kết quả COMMIT chưa rõ, giữ file. Sau khi DB hoạt động lại, lấy cùng khóa media để chờ giao dịch cũ kết thúc rồi chạy câu truy vấn mới kiểm tra tham chiếu. Kết quả đối chiếu dùng để giữ hoặc dọn file. Một cover có thể đã commit rồi bị thay ở giao dịch sau. Khi mất response, client kiểm [danh sách tác phẩm của mình](../api/tracks.md#api-12) trước khi gửi lại.
 
 Dọn rác lúc khởi động và mỗi **30 phút**:
 
@@ -98,9 +102,9 @@ Dọn rác lúc khởi động và mỗi **30 phút**:
 - Bỏ qua thao tác đang chạy; kiểm tra tham chiếu DB bao gồm track soft delete và các tham chiếu ảnh dùng chung.
 - DB không truy cập được hoặc kết quả commit chưa xác minh thì hoãn dọn. Không tự xóa audio soft delete, ảnh mặc định hoặc file còn tham chiếu.
 
-Cơ chế khóa/ghi nhận thao tác, tránh race scan–delete và danh sách dọn file cần thiết kế tại DEC-022. Điều kiện tuổi và kiểm tra thao tác đang chạy đều áp dụng.
+Job quét theo lịch để chọn file ứng viên. Ngay trước khi xóa, job lấy advisory lock media rồi kiểm lại tuổi file, thao tác đang chạy và tham chiếu DB. Giữ khóa qua bước xóa. Nếu không lấy được khóa hoặc DB lỗi, hoãn đến lượt sau. Quét file và tham chiếu DB là cơ chế xác định ứng viên dọn.
 
-Thay cover: kiểm tra/lưu ảnh mới bằng tên mới → khóa hàng track trong transaction → cập nhật đường dẫn và COMMIT → sau commit mới đưa ảnh cũ vào danh sách dọn theo điều kiện trên. Rollback giữ ảnh cũ, dọn ảnh mới khi đã xác minh không được commit/tham chiếu. Hai lần thay cover cạnh tranh phải tôn trọng khóa hàng, không xóa ảnh cuối đang dùng. Không đổi tên/ghi đè ảnh đang được dùng để tránh mất ảnh cũ khi lỗi. Chi tiết remove cover/null còn DEC-017; đường dẫn ảnh phục vụ chưa được cấp endpoint mới.
+Thay cover: kiểm tra ảnh mới ở vùng tạm → lấy khóa media và khóa hàng liên quan → công bố ảnh mới bằng tên mới và cập nhật đường dẫn → COMMIT → cover cũ đủ điều kiện vào lượt quét sau khi không còn tham chiếu và quá 24 giờ. Đặt lại cover dùng cùng khóa khi cập nhật tham chiếu. Rollback giữ ảnh cũ, dọn ảnh mới khi đã xác minh không được commit/tham chiếu. Hai lần thay cover cạnh tranh phải tôn trọng khóa hàng, không xóa ảnh cuối đang dùng. Không đổi tên/ghi đè ảnh đang được dùng để tránh mất ảnh cũ khi lỗi. PATCH JSON với `coverImage: null` đặt lại ảnh mặc định. Thay ảnh dùng multipart theo [API-10](../api/tracks.md#api-10).
 
 ## Truy cập audio và gỡ nội dung
 
@@ -108,7 +112,7 @@ Thay cover: kiểm tra/lưu ảnh mới bằng tên mới → khóa hàng track 
 
 GET full 200, single Range 206, ngoài file 416, cú pháp sai 400, multi-range bỏ qua/trả full 200; HEAD bỏ qua Range, không body cả lỗi. Audio dùng Cache-Control no-store, không cấp bản sao cache cho request sau. Header, error code và body do API-28/29 sở hữu. File mất/không đọc được 503 MEDIA_UNAVAILABLE; DB lỗi 503 SERVICE_UNAVAILABLE; track không có/gỡ/chủ khóa 404 TRACK_NOT_AVAILABLE. Lỗi trước stream dùng envelope JSON trừ HEAD; lỗi giữa stream đóng stream và ghi log, không chèn JSON vào audio.
 
-Sau commit gỡ/khóa từ chối request mới, request đã bắt đầu được hoàn tất. Không hứa thu hồi byte/buffer đã tải; no-store làm tăng tải khi tua/nghe lại. Soft delete giữ file, mở khóa chỉ hiện track chưa gỡ riêng. Conditional HTTP (If-Range/validator), Range unit khác bytes và chính sách ảnh chưa có quyết định chi tiết ở DEC-017; không tự thêm cache validator hoặc route cover.
+Sau commit gỡ/khóa từ chối request mới, request đã bắt đầu được hoàn tất. Không hứa thu hồi byte/buffer đã tải; no-store làm tăng tải khi tua/nghe lại. Soft delete giữ file, mở khóa chỉ hiện track chưa gỡ riêng. Audio bỏ qua đơn vị Range không hỗ trợ và không phát ETag/Last-Modified. Nếu có If-Range cùng Range và không xác nhận được validator, GET trả toàn file 200 sau các bước kiểm tra trạng thái và file. Kiểm trạng thái và file trước, sau đó đánh giá điều kiện HTTP trước Range. `If-None-Match: *` có thể trả 304, `If-Match` cụ thể không khớp trả 412. HEAD không có body và không thêm header lỗi riêng. [Điều kiện audio](../api/tracks.md#api-28). Ảnh mặc định và cover đã mã hóa lại với tên do server sinh phục vụ công khai qua `/uploads/images/`. URL ảnh đã biết có thể còn truy cập được sau khi track bị gỡ.
 
 ## Bằng chứng cần có
 

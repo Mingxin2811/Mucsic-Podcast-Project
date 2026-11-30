@@ -12,19 +12,19 @@ CONFIRMED: p95 < 500 ms cho đọc danh sách/tìm kiếm/playlist; bộ đo 1.0
 
 ## NFR-002 Xác thực và kiểm soát truy cập
 
-CONFIRMED: OTP email thật trước login, JWT gắn phiên PostgreSQL 24 giờ, cookie HttpOnly/SameSite=Lax và bảo vệ CSRF. HTTP local tắt Secure. Kiểm phiên, quyền DB và sở hữu. Logout thu hồi phiên hiện tại; khóa, đổi/reset mật khẩu và đổi khóa JWT thu hồi các phiên tương ứng. Phiên hợp lệ còn sau restart. OTP dùng hạn mức theo email, timeout và lịch dọn. Với email hợp lệ về cú pháp, API-32 trả cùng `202` với nội dung và thời gian phản hồi tương đương giữa các nhánh. Chi tiết HTTP thuộc DEC-017, migration để lưu IP `NULL` thuộc DEC-022. TC-01–TC-05/TC-11/TC-14/TC-15/TC-18. [Xác thực](../architecture/security-and-media.md), [BR-003](business-rules.md#br-003).
+CONFIRMED: OTP email thật trước login, JWT gắn phiên PostgreSQL 24 giờ, cookie HttpOnly/SameSite=Lax và bảo vệ CSRF. HTTP local tắt Secure. Kiểm phiên, quyền DB và sở hữu. Logout thu hồi phiên hiện tại; khóa, đổi/reset mật khẩu và đổi khóa JWT thu hồi các phiên tương ứng. Phiên hợp lệ còn sau restart. OTP dùng hạn mức theo email, timeout và lịch dọn. Với email hợp lệ về cú pháp, API-32 trả cùng `202` với nội dung và thời gian phản hồi tương đương giữa các nhánh. Origin/CSRF và lỗi phiên theo [quy ước API](../api/README.md). Migration để lưu IP `NULL` thuộc DEC-022. TC-01–TC-05/TC-11/TC-14/TC-15/TC-18. [Xác thực](../architecture/security-and-media.md), [BR-003](business-rules.md#br-003).
 
 <a id="nfr-003"></a>
 
 ## NFR-003 Toàn vẹn và phục hồi
 
-CONFIRMED: local giữ nhất quán DB/file khi upload, rollback và commit không rõ kết quả. Cleanup lúc khởi động và mỗi 30 phút kiểm tuổi trên 24 giờ, thao tác active và tham chiếu kể cả soft delete. Giao dịch playlist và lượt nghe nguyên tử; UNIQUE thứ tự kiểm tại commit. DB và media giữ qua restart. Recovery file thuộc DEC-022. Backup/restore vận hành thuộc hướng mở rộng. TC-09/13/16/19/21. [Bằng chứng migration](../project/status.md#single-database-migration-2026-11-20).
+CONFIRMED: local giữ nhất quán DB/file khi upload, rollback và commit không rõ kết quả. Cleanup lúc khởi động và mỗi 30 phút kiểm tuổi trên 24 giờ, thao tác active và tham chiếu kể cả soft delete. Giao dịch playlist và lượt nghe nguyên tử; UNIQUE thứ tự kiểm tại commit. DB và media giữ qua restart. [Phục hồi file](../architecture/security-and-media.md#file-lifecycle) dùng advisory lock media và đọc lại tham chiếu dưới khóa theo DEC-022. Backup/restore vận hành thuộc hướng mở rộng. TC-09/13/16/19/21. [Bằng chứng migration](../project/status.md#single-database-migration-2026-11-20).
 
 <a id="nfr-004"></a>
 
 ## NFR-004 Media
 
-CONFIRMED: bắt đầu nghe ≤ 1 giây là phép đo tích hợp riêng, có seek/HTTP Range. Audio/ảnh theo BR-005 và [giới hạn xử lý local](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration). Request audio mới bị từ chối sau gỡ/khóa; request đã bắt đầu được hoàn tất. GET/HEAD audio, single Range/no-store và lỗi 404/503 đã chọn. Duration ceiling cần kiểm với MP3 CBR/VBR. Điểm đo, file mẫu, điều kiện mạng, HTTP ngoài phần đã chốt và recovery state còn DEC-015/017/022. TC-08/09/17/20.
+CONFIRMED: bắt đầu nghe ≤ 1 giây là phép đo tích hợp riêng, có seek/HTTP Range. Audio/ảnh theo BR-005 và [giới hạn xử lý local](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration). Request audio mới bị từ chối sau gỡ/khóa; request đã bắt đầu được hoàn tất. GET/HEAD audio, single Range/no-store và lỗi 404/503 đã chọn. Duration ceiling cần kiểm với MP3 CBR/VBR. Điểm đo, file mẫu, điều kiện mạng còn DEC-015. Điều kiện HTTP của audio theo [API-28/29](../api/tracks.md#api-28). TC-08/09/17/20.
 
 <a id="nfr-005"></a>
 

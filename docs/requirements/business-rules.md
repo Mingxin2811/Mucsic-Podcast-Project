@@ -1,6 +1,6 @@
 # Quy tắc nghiệp vụ
 
-Các kết quả được xác nhận theo [sổ quyết định](../decisions/open-decisions.md). Phần ghi `CONFIRMED` là lựa chọn nghiệp vụ. Chi tiết validation và hợp đồng HTTP chưa xác nhận giữ `DRAFT`. Bootstrap đã chạy và API nghiệp vụ vẫn `NOT_IMPLEMENTED`. [Hiện trạng](../project/status.md#registration-otp-decisions-2026-11-21).
+Các kết quả được xác nhận theo [sổ quyết định](../decisions/open-decisions.md). Phần ghi `CONFIRMED` là lựa chọn nghiệp vụ. Validation và hợp đồng HTTP local theo [DEC-017](../decisions/open-decisions.md#dec-017). Bootstrap đã chạy và API nghiệp vụ vẫn `NOT_IMPLEMENTED`. [Hiện trạng](../project/status.md#registration-otp-decisions-2026-11-21).
 
 <a id="br-001"></a>
 
@@ -24,7 +24,7 @@ CONFIRMED: Admin không khóa chính mình hoặc Admin khác trong MVP. Role kh
 
 CONFIRMED: đăng ký Listener, xác minh email rồi login/nộp hồ sơ riêng. none/rejected → pending; pending → approved/rejected. Một pending/user, pending không sửa; rejected nộp mới/giữ lịch sử. Hồ sơ có tên kênh/bio/lĩnh vực/ngày gửi/người-ngày duyệt/lý do từ chối; kênh đã duyệt sửa tên/bio không đổi quyền.
 
-`users.role` là nguồn quyền. `creatorStatus` suy từ hồ sơ mới nhất hoặc `none` nếu chưa có hồ sơ. API-25 dùng application ID và khóa hàng hồ sơ khi review; từ chối cần lý do. API-35/36/37 nộp, xem lịch sử và sửa dữ liệu kênh hiện tại. Ngày nộp được lưu trên hồ sơ. [DEC-005](../decisions/open-decisions.md#dec-005) chốt trường và giới hạn; thứ tự khóa giao dịch còn DEC-022. [Hợp đồng Creator](../api/creator-applications.md), [mô hình dữ liệu](../architecture/data-model.md#target-model).
+`users.role` là nguồn quyền. `creatorStatus` suy từ hồ sơ mới nhất hoặc `none` nếu chưa có hồ sơ. API-25 dùng application ID và khóa hàng hồ sơ khi review; từ chối cần lý do. API-35/36/37 nộp, xem lịch sử và sửa dữ liệu kênh hiện tại. Ngày nộp được lưu trên hồ sơ. [DEC-005](../decisions/open-decisions.md#dec-005) chốt trường và giới hạn. [Thứ tự khóa](../architecture/data-model.md#creator-review-transaction) theo DEC-022. [Hợp đồng Creator](../api/creator-applications.md), [mô hình dữ liệu](../architecture/data-model.md#target-model).
 
 <a id="br-003"></a>
 
@@ -36,7 +36,7 @@ Xác minh đăng ký chỉ tăng bộ đếm sai OTP khi mật khẩu đúng và
 
 Password 12–128 ký tự, cho khoảng trắng/không trim/không ép ký tự đặc biệt. scrypt bất đồng bộ Node, N=32768,r=8,p=3,maxmem=64 MiB, salt riêng/password/lưu thông số cùng hash. Seed Bcrypt chưa chuyển/kiểm chứng. Không trả hash/OTP/JWT trong JSON hoặc log bàn giao.
 
-JWT HS256/jose dùng secret ngẫu nhiên 32 byte qua môi trường. Phiên độc lập hết hạn tuyệt đối sau 24 giờ, không refresh. Logout thu hồi phiên hiện tại. Khóa/đổi/reset mật khẩu thu hồi các phiên của user; đổi khóa JWT thu hồi các phiên hiện có. Mở khóa yêu cầu đăng nhập lại. Mỗi request kiểm phiên, user, quyền DB và sở hữu. Cookie `soundwave_session` dùng HttpOnly/SameSite=Lax/path=/, tắt Secure cho HTTP local. Request ghi cần xác thực gửi `X-CSRF-Token` ổn định theo phiên, lấy qua API-39. Auth trước đăng nhập dùng JSON và kiểm Origin. Chi tiết HTTP thuộc DEC-017. [Xác thực](../architecture/security-and-media.md).
+JWT HS256/jose dùng secret ngẫu nhiên 32 byte qua môi trường. Phiên độc lập hết hạn tuyệt đối sau 24 giờ, không refresh. Logout thu hồi phiên hiện tại. Khóa/đổi/reset mật khẩu thu hồi các phiên của user; đổi khóa JWT thu hồi các phiên hiện có. Mở khóa yêu cầu đăng nhập lại. Mỗi request kiểm phiên, user, quyền DB và sở hữu. Cookie `soundwave_session` dùng HttpOnly/SameSite=Lax/path=/, tắt Secure cho HTTP local. Request ghi cần xác thực gửi `X-CSRF-Token` ổn định theo phiên, lấy qua API-39. Auth trước đăng nhập dùng JSON. Mọi request ghi kiểm Origin đúng APP_ORIGIN. Origin thiếu/sai hoặc CSRF thiếu/sai khi dùng phiên hợp lệ trả 403. [Xác thực](../architecture/security-and-media.md).
 
 <a id="br-004"></a>
 
@@ -52,9 +52,9 @@ Audio qua [API-28 GET/API-29 HEAD](../api/tracks.md#api-28), kiểm tra chính s
 
 CONFIRMED: MP3 bắt buộc tối đa 30 MiB (31.457.280 byte); cover JPG/PNG tùy chọn tối đa 5 MiB (5.242.880 byte). Cần title, artistName/host, genreId, trackType. creator_id từ user xác thực; Admin được upload, Creator phải approved. ffprobe đọc duration hữu hạn >0, lưu INT giây ceiling (243,7 → 244); client không gửi/sửa duration. ffprobe kiểm tra định dạng/codec MP3, FFmpeg giải mã toàn file, Sharp đọc/mã hóa lại JPG/PNG; tên UUID do server sinh. Chỉ thay cover/metadata, chưa thay audio. File lưu filesystem máy chủ, có vùng tạm, xử lý bù/dọn dở dang; audio không được phục vụ static để bỏ qua trạng thái.
 
-CONFIRMED bổ sung: file tạm/chính cùng filesystem, validation xong mới transaction kiểm tra lại → chuyển file chính → ghi DB/commit → 201. Rollback chắc chắn dọn file mới; commit không rõ kết quả phải đối chiếu DB trước xóa. Dọn lúc khởi động/mỗi 30 phút, chỉ file quá 24 giờ thuộc nhóm tạm hoặc không tham chiếu; bỏ thao tác active và kiểm tra cả soft delete, DB lỗi hoãn dọn. Không tự xóa audio soft delete, ảnh mặc định hoặc file còn tham chiếu. Cover mới lưu trước, DB khóa hàng/cập nhật/commit rồi mới đưa ảnh cũ vào danh sách dọn; rollback giữ ảnh cũ. [Vòng đời file](../architecture/security-and-media.md#file-lifecycle) sở hữu quy trình chi tiết.
+CONFIRMED bổ sung: file tạm/chính cùng filesystem, validation xong mới transaction kiểm tra lại → chuyển file chính → ghi DB/commit → 201. Rollback chắc chắn dọn file mới; commit không rõ kết quả phải đối chiếu DB trước xóa. Dọn lúc khởi động/mỗi 30 phút, chỉ file quá 24 giờ thuộc nhóm tạm hoặc không tham chiếu; bỏ thao tác active và kiểm tra cả soft delete, DB lỗi hoãn dọn. Không tự xóa audio soft delete, ảnh mặc định hoặc file còn tham chiếu. Cover mới được chuẩn bị trước khi khóa hàng. Sau commit, lượt quét mới xét cover cũ nếu đã hết tham chiếu. Rollback giữ ảnh cũ. [Vòng đời file](../architecture/security-and-media.md#file-lifecycle) sở hữu quy trình chi tiết.
 
-File sai 400, quá dung lượng 413. Vùng tạm được dọn an toàn. [Phiên bản và giới hạn xử lý](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration) thuộc DEC-014; MIME và mã lỗi thuộc DEC-017; trạng thái thao tác và danh sách dọn thuộc DEC-022.
+File sai 400, quá dung lượng 413. Vùng tạm được dọn an toàn. [Phiên bản và giới hạn xử lý](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration) thuộc DEC-014; MIME và mã lỗi theo [API-09](../api/tracks.md#api-09), [điều phối media và job dọn](../architecture/security-and-media.md#file-lifecycle) đã chốt theo DEC-022.
 
 <a id="br-006"></a>
 
@@ -62,13 +62,13 @@ File sai 400, quá dung lượng 413. Vùng tạm được dọn an toàn. [Phi�
 
 CONFIRMED: track_type music/podcast; lyrics/show notes plain text, thẻ HTML trả 400/không tự strip/luôn xử lý-hiển thị text. Music lyrics <=20.000 ký tự/description <=5.000; podcast description <=20.000/lyrics null. Field tùy chọn rỗng sau trim → null; PATCH omitted giữ nguyên. [05:20] chỉ chữ, không đồng bộ/seek trong MVP; không thêm API shuffle/repeat/tốc độ/tua client.
 
-[DEC-021](../decisions/open-decisions.md#dec-021) ACCEPTED; nhận diện HTML/đếm ký tự/validation podcast/code lỗi còn DEC-017. Không suy ra cột TEXT đã thực thi quy tắc.
+[DEC-021](../decisions/open-decisions.md#dec-021) ACCEPTED; API đếm độ dài theo điểm mã Unicode, từ chối thẻ HTML và chấp nhận dấu so sánh trong văn bản thường.
 
 <a id="br-007"></a>
 
 ## BR-007 Quyền sở hữu tài nguyên
 
-CONFIRMED: mọi thao tác playlist kiểm tra user_id đúng chủ, kể cả Admin. Creator chỉ sửa/gỡ track có creator_id của mình; Admin được can thiệp mọi track. Không đổi chủ qua cập nhật metadata. JWT không chứa quyền để làm nguồn quyết định; dùng user DB. Wire lỗi 403/404 theo từng endpoint còn DRAFT tại DEC-017, không tự thay tất cả bằng một mã chung.
+CONFIRMED: mọi thao tác playlist kiểm tra user_id đúng chủ, kể cả Admin. Creator chỉ sửa/gỡ track có creator_id của mình; Admin được can thiệp mọi track. Không đổi chủ qua cập nhật metadata. JWT không chứa quyền để làm nguồn quyết định; dùng user DB. Thiếu quyền theo vai trò trả `403`. Playlist khác chủ và thao tác của Creator trên track khác chủ trả `404`.
 
 <a id="br-008"></a>
 
@@ -76,7 +76,7 @@ CONFIRMED: mọi thao tác playlist kiểm tra user_id đúng chủ, kể cả A
 
 CONFIRMED theo [DEC-019](../decisions/open-decisions.md#dec-019): không trùng cặp playlist–track; từ 1/thêm cuối/gỡ đánh lại; khóa playlist trong transaction khi đổi thành viên/thứ tự. Track ẩn không hiện/không tính trackCount nhưng giữ liên kết; đọc thứ tự liên tục; playlist xóa không sửa.
 
-[API-38](../api/playlists.md#api-38) gửi và trả toàn bộ ID **đang hiển thị**. Backend kiểm đúng tập hiển thị, giữ liên kết ẩn ở cuối/hiện lại cuối; tập thay đổi trả 409 để tải lại. Hai reorder hợp lệ tuần tự, lần hoàn tất sau quyết định cuối; UNIQUE thứ tự kiểm lúc commit. Thêm lại track đang hiển thị giữ vị trí hiện tại. Gỡ lặp thành công khi playlist hợp lệ và thuộc người gọi. Thứ tự khóa với track/chủ đổi trạng thái còn DEC-022. [API-20/21](../api/playlists.md#api-20).
+[API-38](../api/playlists.md#api-38) gửi và trả toàn bộ ID **đang hiển thị**. Backend kiểm đúng tập hiển thị, giữ liên kết ẩn ở cuối/hiện lại cuối; tập thay đổi trả 409 để tải lại. Hai reorder hợp lệ tuần tự, lần hoàn tất sau quyết định cuối; UNIQUE thứ tự kiểm lúc commit. Thêm lại track đang hiển thị giữ vị trí hiện tại. Gỡ lặp thành công khi playlist hợp lệ và thuộc người gọi. Khi track hiện lại, đưa vào cuối nhóm hiển thị kể cả khi người dùng chưa reorder. [Giao dịch hiển thị](../architecture/data-model.md#playlist-visibility-transactions) dùng khóa chia sẻ cho playlist và độc quyền cho thay đổi hiển thị. [API-20/21](../api/playlists.md#api-20).
 
 <a id="br-009"></a>
 
@@ -84,4 +84,4 @@ CONFIRMED theo [DEC-019](../decisions/open-decisions.md#dec-019): không trùng 
 
 CONFIRMED: Trending play_count DESC,id DESC; newest created_at DESC,id DESC. [DEC-012](../decisions/open-decisions.md#dec-012) chọn search_text từ title/artist/host, một hàm chung chuẩn hóa Unicode/viết thường/bỏ dấu/đ → d/gom khoảng trắng; cập nhật cùng metadata. Keyword tương tự, tối đa 100 ký tự/10 từ, mọi từ có mặt không cần đúng thứ tự. %, _ và backslash là ký tự thường, escape LIKE/SQL tham số hóa. Admin dùng email/username hoặc title/artist theo API. Đo 1.000 track trước thêm pg_trgm nếu cần; chưa benchmark.
 
-[DEC-010](../decisions/open-decisions.md#dec-010): cửa sổ trượt 30 phút, client báo `listenedSeconds >= 10` và server kiểm input/cooldown. Thành viên dùng user ID; Guest dùng UUID trong cookie ký HMAC-SHA256 bằng khóa riêng. Đăng nhập chuyển user ID có thể thêm một lượt. Cooldown/đếm cùng transaction, lặp 200 với `counted: false`. Dữ liệu cooldown giữ bảy ngày. Thuộc tính cookie, validation và response ngoài phần đã chốt thuộc DEC-017; schema/giao dịch thuộc DEC-022.
+[DEC-010](../decisions/open-decisions.md#dec-010): cửa sổ trượt 30 phút, client báo `listenedSeconds >= 10` và server kiểm input/cooldown. Thành viên dùng user ID; Guest dùng UUID trong cookie ký HMAC-SHA256 bằng khóa riêng. Đăng nhập chuyển user ID có thể thêm một lượt. Cooldown/đếm cùng transaction, lặp 200 với `counted: false`. Dữ liệu cooldown giữ bảy ngày. Thuộc tính cookie, validation và response theo [API-08](../api/tracks.md#api-08). [Giao dịch đếm và lịch dọn](../architecture/data-model.md#listen-cooldown-transaction) đã chốt theo DEC-022.

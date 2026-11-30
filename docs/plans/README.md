@@ -30,3 +30,11 @@ Ngày 21/11: [đồng bộ quyết định OTP khôi phục mật khẩu](2026-1
 Ngày 22/11, [đồng bộ hợp đồng Auth/CSRF, Creator và playlist](2026-11-22-api-contract-decisions.md) theo DEC-005.
 
 Cùng ngày, [đồng bộ phạm vi local và toolchain](2026-11-22-local-runtime-decisions.md) theo DEC-014 và ADR-0010.
+
+Ngày 30/11/2026, [đồng bộ hợp đồng HTTP local](2026-11-30-http-contract-decisions.md) theo phần đã xác nhận của DEC-017.
+
+Cùng ngày, [đồng bộ giao dịch và phục hồi media](2026-11-30-database-transaction-decisions.md) theo DEC-022 và ADR-0011.
+
+Cùng ngày, [hoàn tất hợp đồng HTTP local](2026-11-30-close-http-contract.md) và chuyển DEC-017 sang `ACCEPTED`.
+
+Cùng ngày, [triển khai và kiểm chứng migration OTP nullable](2026-11-30-implement-otp-ip-nullable.md) theo DEC-022.

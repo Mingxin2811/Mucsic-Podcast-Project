@@ -23,3 +23,5 @@ Single Range đủ cho trình phát thông thường; multi-range bị bỏ qua 
 Thêm API-28 GET và API-29 HEAD, thay audioFilePath trong JSON đích bằng audioUrl, không sửa cột audio_file_path của SQL hiện có. Thêm yêu cầu volume tạm/chính cùng filesystem, dependency và dọn an toàn. DEC-014/017/022 giữ các lựa chọn còn thiếu về versions/limits, ảnh/conditional HTTP/validation và trạng thái thao tác/danh sách dọn; chưa thêm bảng hoặc queue ngầm định.
 
 Các TC-08/09/11/17/21 được bổ sung expected; tất cả NOT_RUN. Không cài công cụ, phát audio, benchmark hoặc chạy SQL trong công việc docs này. [Hiện trạng](../project/status.md), [kế hoạch](../plans/2026-11-17-media-contracts.md).
+
+Ngày 30/11/2026, [ADR-0011](adr-0011-database-transactions-and-media-recovery.md) bổ sung cách theo dõi thao tác đang chạy, phối hợp công bố/dọn file và đối chiếu COMMIT cho MVP local.

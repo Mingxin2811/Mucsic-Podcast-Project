@@ -1,6 +1,6 @@
 # Chiến lược kiểm thử backend và database
 
-Lựa chọn nghiệp vụ `CONFIRMED` theo [sổ DEC](../decisions/open-decisions.md). Protocol và wire chưa đủ giữ `DRAFT`. `npm test` dùng `node:test` để kiểm bootstrap HTTP và migration khởi tạo chín bảng. Phần DDL khởi tạo của TC-19 đã `PASS`. Các TC đầy đủ vẫn `NOT_RUN`. [Nghiệm thu](acceptance.md), [bằng chứng chạy](../project/status.md#single-database-migration-2026-11-20).
+Lựa chọn nghiệp vụ `CONFIRMED` theo [sổ DEC](../decisions/open-decisions.md). Hợp đồng HTTP local đã chốt. Protocol đo còn ở DEC-015. `npm test` dùng `node:test` để kiểm bootstrap HTTP và migration khởi tạo chín bảng. Phần DDL khởi tạo của TC-19 đã `PASS`. Các TC đầy đủ vẫn `NOT_RUN`. [Nghiệm thu](acceptance.md), [bằng chứng chạy](../project/status.md#single-database-migration-2026-11-20).
 
 ## Phạm vi
 
@@ -16,7 +16,7 @@ Kiểm thử tài khoản, API, phân quyền và sở hữu, lifecycle dữ li�
 | Database | FK, UNIQUE, CHECK, default, seed/sequence và rollback | Đúng engine/version, dữ liệu dùng riêng |
 | Media | File upload, thất bại từng phần, truy cập trực tiếp và Range | Nơi lưu, chính sách truy cập và file demo được xác nhận |
 | Nghiệm thu nghiệp vụ | Luồng Creator → tác phẩm → tìm kiếm → playlist → kiểm duyệt | Các hợp đồng liên quan ổn định và bằng chứng từng bước |
-| Hiệu năng/phục hồi file | Đạt ngưỡng local và giữ nhất quán DB/file khi lỗi | Protocol đo thuộc DEC-015; recovery file thuộc DEC-022. |
+| Hiệu năng/phục hồi file | Đạt ngưỡng local và giữ nhất quán DB/file khi lỗi | Protocol đo thuộc DEC-015. Phục hồi file đã chốt tại DEC-022 và chờ triển khai. |
 
 ## Dữ liệu và môi trường
 
@@ -62,12 +62,12 @@ Kiểm tra link/anchor và mã UC/BR/NFR/API/TC/DEC/ADR; JSON parse được, en
 
 ## Bổ sung kiểm chứng media
 
-GET/HEAD API-28/29 có thể kiểm thử bằng HTTP sau bootstrap; GET success là binary, HEAD không body cả lỗi và bỏ Range. Kiểm tra byte chính xác với fixture xác định kích thước, 200/206/400/416/404/503, no-store và audioUrl không lộ storage path. Không suy ra seek hoạt động chỉ từ JSON metadata.
+Khi API-28/29 đã triển khai, kiểm bằng HTTP; GET success là binary, HEAD không body cả lỗi và bỏ Range. Kiểm tra byte chính xác với fixture xác định kích thước, 200/206/400/416/404/503, no-store và audioUrl không lộ storage path. Thử cả đơn vị Range không hỗ trợ và If-Range không xác nhận được. Kiểm chứng seek bằng file audio thật.
 
-Các failpoint upload phải phân biệt rollback đã biết với COMMIT không rõ; chỉ fault injection trên môi trường dùng riêng. Job cleanup kiểm soát clock/trạng thái tham chiếu và không xóa file đang chạy; full decode/Sharp/ffprobe cần giới hạn tài nguyên đã được chốt tại DEC-014 trước thực thi. TC-08/09/11/17/21 được cập nhật, vẫn NOT_RUN. Phương pháp nhận biết active/recovery state cần DEC-022, không được tự chọn trong test.
+Các failpoint upload phải phân biệt rollback đã biết với COMMIT không rõ; chỉ fault injection trên môi trường dùng riêng. Job cleanup kiểm soát clock/trạng thái tham chiếu và không xóa file đang chạy; full decode/Sharp/ffprobe cần giới hạn tài nguyên đã được chốt tại DEC-014 trước thực thi. TC-08/09/11/17/21 được cập nhật, vẫn NOT_RUN. Theo DEC-022, điều khiển thời điểm giữ khóa media để thử job quét cạnh tranh với publish/thay cover. Ở hai nhánh COMMIT chưa rõ, xác minh job đọc tham chiếu bằng truy vấn mới sau khi lấy cùng khóa.
 
 ## Kiểm chứng lựa chọn đơn giản đã chấp nhận
 
 Nguồn [xác nhận](../decisions/open-decisions.md#evidence-simple-2026-11-17), không có runtime mới. node:test/fetch/PostgreSQL thử riêng/ESLint là công cụ đích. Cần fixture password biên 12–128/có khoảng trắng và scrypt salt khác nhau; Resend thật, user email_verified_at NULL, HMAC OTP/lượt gửi/cooldown; cookie soundwave_session/HS256/CSRF header-Origin; keyword 100 ký tự-10 từ/đ-Đ/Unicode/literal wildcard/search_text cập nhật cùng metadata; text theo type/HTML/rỗng-null; Guest UUID ký/login chuyển ID/cooldown trượt-bảy ngày; reorder hiển thị/ẩn cuối-hiện lại cuối/tập đổi 409/hai reorder hợp lệ tuần tự/UNIQUE lúc commit.
 
-Điều khiển clock và thứ tự transaction khi kiểm cooldown, hạn mức theo email, reset/thu hồi phiên, OTP gửi đồng thời và `failed`/`unknown`. Với TC-04 so sánh status, body và thời gian phản hồi. TC-21 kiểm dữ liệu qua restart, phát media local và lỗi DB/file. Nhánh thiếu expected về HTTP hoặc giao dịch ghi `BLOCKED` cùng DEC-017/022 tương ứng. [Vòng đời OTP](../architecture/security-and-media.md#otp-delivery), [phạm vi local](../decisions/open-decisions.md#evidence-local-runtime-2026-11-22).
+Điều khiển clock và thứ tự transaction khi kiểm cooldown, hạn mức theo email, reset/thu hồi phiên, OTP gửi đồng thời và `failed`/`unknown`. Với TC-04 so sánh status, body và thời gian phản hồi. TC-21 kiểm dữ liệu qua restart, phát media local và lỗi DB/file. Kiểm tra Origin thiếu/sai, CSRF thiếu/sai, quyền sở hữu và cấu trúc lỗi theo hợp đồng HTTP local. Đối chiếu thứ tự lỗi trên request chồng lỗi, challenge 401, response của 15 API và các nhánh điều kiện HTTP audio theo DEC-017. [Vòng đời OTP](../architecture/security-and-media.md#otp-delivery), [phạm vi local](../decisions/open-decisions.md#evidence-local-runtime-2026-11-22).

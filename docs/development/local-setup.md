@@ -16,7 +16,7 @@ Get-Content -Encoding UTF8 database/seed_data.sql
 | Phần | Đã chọn | Còn thiếu |
 | --- | --- | --- |
 | Runtime | Node.js 24.22.3 LTS, Express 5, JavaScript ESM và npm | Chạy `npm ci` để cài phiên bản đã khóa tại `backend/`. |
-| Validation và auth | Zod, jose/HS256 và scrypt bất đồng bộ của Node. Hash, thủ tục thay khóa JWT local và ký cookie Guest đã chốt theo DEC-014. | Chi tiết HTTP theo DEC-017. [Xác thực](../architecture/security-and-media.md). |
+| Validation và auth | Zod, jose/HS256 và scrypt bất đồng bộ của Node. Hash, thủ tục thay khóa JWT local và ký cookie Guest đã chốt theo DEC-014. | Các nhánh HTTP đã xác nhận tại [quy ước API](../api/README.md). [Xác thực](../architecture/security-and-media.md). |
 | DB và migration | Baseline PostgreSQL 18.7, `pg.Pool`, SQL tham số hóa, `node-pg-migrate` | Một pool cho backend, tối đa 5 kết nối và 3 giây chờ kết nối. [Schema chín bảng](../architecture/data-model.md#target-model). |
 | Test và lint | `node:test`, HTTP `fetch`, DB thử riêng và ESLint | Test bootstrap dùng fixture rollback. Giả lập Resend thuộc test của luồng auth khi có endpoint. |
 | Email | Resend HTTPS qua `fetch` | Tài khoản, API key và domain gửi xác minh cần khi bật OTP thật. |
@@ -50,12 +50,12 @@ Sau khi chuẩn bị DB local và `.env`, dùng `npm ci`, `npm run migrate` rồ
 
 ## Demo local và dữ liệu bền vững
 
-Demo dùng HTTP loopback. Khi có frontend dev proxy, cấu hình `APP_ORIGIN` theo origin mà trình duyệt truy cập. Gửi OTP thật từ máy local cần Internet và tài khoản, API key, domain gửi xác minh của Resend. Kiểm thử tích hợp dùng Resend giả lập. Triển khai online, backup/restore và hạn mức OTP theo IP thuộc hướng mở rộng. [ADR-0010](../decisions/adr-0010-local-runtime-scope.md).
+Demo dùng HTTP loopback. Khi có frontend dev proxy, cấu hình `APP_ORIGIN` theo origin mà trình duyệt truy cập. Khi gọi request ghi trực tiếp từ công cụ test, gửi header `Origin` khớp chính xác giá trị đó. Gửi OTP thật từ máy local cần Internet và tài khoản, API key, domain gửi xác minh của Resend. Kiểm thử tích hợp dùng Resend giả lập. Triển khai online, backup/restore và hạn mức OTP theo IP thuộc hướng mở rộng. [ADR-0010](../decisions/adr-0010-local-runtime-scope.md).
 
 Audio và ảnh lưu trên filesystem của máy chạy backend, bền qua restart, vùng tạm và chính thức cùng filesystem. Audio phục vụ qua API-28/29. [Vòng đời file](../architecture/security-and-media.md#file-lifecycle) sở hữu commit, đối chiếu và dọn lỗi. Phiên DB còn hạn tồn tại qua restart; cooldown lượt nghe giữ bảy ngày.
 
 ## SQL và thứ tự triển khai
 
-`node-pg-migrate` chạy [một migration](../../backend/migrations/20261120000000000_create-initial-schema.js) để tạo chín bảng nghiệp vụ trên PostgreSQL 18 trống. Nếu đã có DB dùng migration bootstrap ba bảng, giữ DB đó và trỏ `DATABASE_URL` hoặc `TEST_DATABASE_URL` sang một DB trống riêng cho baseline mới. Seed demo chạy riêng. SQL cũ có `DROP TABLE ... CASCADE` và `TRUNCATE ... RESTART IDENTITY CASCADE`. [ADR-0007](../decisions/adr-0007-single-initial-database-migration.md), [schema khởi tạo](../architecture/data-model.md#target-model).
+`node-pg-migrate` áp [migration khởi tạo chín bảng](../../backend/migrations/20261120000000000_create-initial-schema.js) rồi áp [migration OTP nullable](../../backend/migrations/20261130000000000_otp-request-ip-nullable.js). DB đã áp baseline chín bảng chỉ nhận migration mới. Nếu đã có DB dùng migration bootstrap ba bảng, giữ DB đó và trỏ `DATABASE_URL` hoặc `TEST_DATABASE_URL` sang một DB trống riêng cho baseline mới. Seed demo chạy riêng. SQL cũ có `DROP TABLE ... CASCADE` và `TRUNCATE ... RESTART IDENTITY CASCADE`. [ADR-0007](../decisions/adr-0007-single-initial-database-migration.md), [schema khởi tạo](../architecture/data-model.md#target-model).
 
-Thứ tự triển khai là migration cho phép `otp_challenges.request_ip` nhận `NULL` → đăng ký/OTP/login → Creator → upload/nghe → tìm kiếm → playlist. Kiểm thử từng luồng. Migration bổ sung, quy trình đo local, bộ demo và recovery file theo DEC-015/020/022. [Thay đổi schema](../architecture/data-model.md#reset-request-ip-storage).
+Migration để `otp_challenges.request_ip` nhận `NULL` đã kiểm chứng. Thứ tự triển khai API tiếp theo là đăng ký/OTP/login → Creator → upload/nghe → tìm kiếm → playlist. Kiểm thử từng luồng. Giao dịch nghiệp vụ và phục hồi file đã chốt tại [DEC-022](../decisions/open-decisions.md#dec-022) và chờ triển khai. Quy trình đo local và bộ demo còn DEC-015/020. [Thay đổi schema](../architecture/data-model.md#reset-request-ip-storage).
