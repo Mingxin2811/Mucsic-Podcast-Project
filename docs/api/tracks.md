@@ -1,6 +1,6 @@
 # API tracks
 
-Đồng bộ quyết định ngày 17/11/2026. Quy tắc CONFIRMED theo [sổ DEC](../decisions/open-decisions.md#evidence-simple-2026-11-17); field/validation/wire chưa đủ vẫn DRAFT theo [quy ước API](README.md). Ví dụ không phải kết quả chạy hoặc fixture.
+Hợp đồng HTTP local xác nhận ngày 30/11/2026 theo [DEC-017](../decisions/open-decisions.md#dec-017). Ví dụ minh họa hợp đồng.
 
 <a id="api-05"></a>
 
@@ -8,7 +8,7 @@
 
 `GET /api/tracks`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
 - Mục tiêu và UC: [UC03](../requirements/use-cases.md#uc03), [UC04](../requirements/use-cases.md#uc04).
 - Quyền đang được mô tả: `Public`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-009](../requirements/business-rules.md#br-009). Dữ liệu: [tracks](../architecture/data-model.md#tracks), [genres](../architecture/data-model.md#genres), [users](../architecture/data-model.md#users).
@@ -27,11 +27,11 @@ Query params:
 - page: int (mặc định 1), limit: int (mặc định 10)
 ```
 
-### Đầu ra minh họa
+### Đầu ra
 
 Mã thành công: 200 OK.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả mảng TrackSummary theo [cấu trúc response](README.md#response-models). Có `pagination` ở cấp ngoài `data`.
 
 ```json
 {
@@ -55,7 +55,8 @@ Mã thành công: 200 OK.
         "username": "Sơn Tùng M-TP",
         "channelName": "M-TP Official"
       },
-      "audioUrl": "/api/tracks/1/audio"
+      "audioUrl": "/api/tracks/1/audio",
+      "createdAt": "2026-10-12T08:00:00Z"
     }
   ],
   "pagination": {
@@ -66,20 +67,15 @@ Mã thành công: 200 OK.
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 400 Bad Request: Tham số phân trang page/limit không hợp lệ (phải là số nguyên > 0)
-- 500 Internal Server Error: Lỗi kết nối CSDL PostgreSQL
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`400 VALIDATION_ERROR` khi query không hợp lệ. Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: chỉ track chưa gỡ và chủ không khóa; newest created_at DESC,id DESC; trending play_count DESC,id DESC. Tìm title/artist/host không phân biệt hoa thường/dấu. search_text/keyword tối đa 100 ký tự-10 từ/mọi từ không cần thứ tự/escape literal theo BR-009; validation field/error còn DEC-017, schema/index DEC-022. audioUrl trỏ API-28; không trả storage path.
+CONFIRMED: chỉ track chưa gỡ và chủ không khóa; newest created_at DESC,id DESC; trending play_count DESC,id DESC. Tìm title/artist/host không phân biệt hoa thường/dấu. search_text/keyword tối đa 100 ký tự-10 từ/mọi từ không cần thứ tự/escape literal theo BR-009. Schema theo DEC-022. audioUrl trỏ API-28; không trả storage path.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-06](../testing/acceptance.md#tc-06), [TC-07](../testing/acceptance.md#tc-07). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-06](../testing/acceptance.md#tc-06), [TC-07](../testing/acceptance.md#tc-07).
 
 <a id="api-06"></a>
 
@@ -87,7 +83,7 @@ Kiểm thử dự kiến: [TC-06](../testing/acceptance.md#tc-06), [TC-07](../te
 
 `GET /api/tracks/trending`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
 - Mục tiêu và UC: [UC03](../requirements/use-cases.md#uc03).
 - Quyền đang được mô tả: `Public`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-009](../requirements/business-rules.md#br-009). Dữ liệu: [tracks](../architecture/data-model.md#tracks).
@@ -103,11 +99,11 @@ Query params:
 - limit: int (tùy chọn, mặc định 10)
 ```
 
-### Đầu ra minh họa
+### Đầu ra
 
 Mã thành công: 200 OK.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả `data.music` và `data.podcasts` là hai mảng TrackSummary theo [cấu trúc response](README.md#response-models). Giới hạn áp dụng riêng cho mỗi nhóm được yêu cầu.
 
 ```json
 {
@@ -118,36 +114,60 @@ Mã thành công: 200 OK.
         "id": 1,
         "title": "Nơi Này Có Anh",
         "artistName": "Sơn Tùng M-TP",
+        "coverImagePath": "/uploads/images/noi-nay-co-anh.jpg",
+        "duration": 260,
+        "trackType": "music",
         "playCount": 42100,
-        "coverImagePath": "..."
+        "genre": {
+          "id": 2,
+          "name": "Pop Ballad",
+          "slug": "pop-ballad"
+        },
+        "creator": {
+          "id": 2,
+          "username": "Sơn Tùng M-TP",
+          "channelName": "M-TP Official"
+        },
+        "audioUrl": "/api/tracks/1/audio",
+        "createdAt": "2026-10-12T08:00:00Z"
       }
     ],
     "podcasts": [
       {
         "id": 10,
-        "title": "TÂM SỰ KINH DOANH #88",
+        "title": "Tâm sự kinh doanh #88",
         "artistName": "Vietcetera Host",
+        "coverImagePath": "/uploads/images/default-cover.png",
+        "duration": 1560,
+        "trackType": "podcast",
         "playCount": 11200,
-        "coverImagePath": "..."
+        "genre": {
+          "id": 5,
+          "name": "Talkshow & Tâm Sự",
+          "slug": "talkshow-tam-su"
+        },
+        "creator": {
+          "id": 3,
+          "username": "host-demo",
+          "channelName": null
+        },
+        "audioUrl": "/api/tracks/10/audio",
+        "createdAt": "2026-10-11T05:00:00Z"
       }
     ]
   }
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 500 Internal Server Error: Lỗi truy vấn CSDL
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`400 VALIDATION_ERROR` khi type, limit hoặc query không hợp lệ. Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: sort play_count DESC,id DESC, loại track gỡ/chủ khóa. Mẫu data.music/data.podcasts là DRAFT cho trường hợp không có type; shape khi lọc một type còn DEC-017.
+CONFIRMED: sort play_count DESC,id DESC, loại track gỡ/chủ khóa. Luôn trả `data: {music, podcasts}`. Nếu có `type`, nhóm còn lại là `[]`. `limit` áp dụng riêng cho mỗi nhóm được yêu cầu, mặc định 10 và tối đa 100.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-06](../testing/acceptance.md#tc-06). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-06](../testing/acceptance.md#tc-06).
 
 <a id="api-07"></a>
 
@@ -155,7 +175,7 @@ Kiểm thử dự kiến: [TC-06](../testing/acceptance.md#tc-06). Chỉ phần 
 
 `GET /api/tracks/:id`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
 - Mục tiêu và UC: [UC04](../requirements/use-cases.md#uc04), [UC05](../requirements/use-cases.md#uc05), [UC06](../requirements/use-cases.md#uc06).
 - Quyền đang được mô tả: `Public`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-006](../requirements/business-rules.md#br-006). Dữ liệu: [tracks](../architecture/data-model.md#tracks), [genres](../architecture/data-model.md#genres), [users](../architecture/data-model.md#users).
@@ -169,11 +189,11 @@ Khối sau ghi kiểu, điều kiện hoặc trường của request; phần ch�
 Path param: id (int, ID tác phẩm)
 ```
 
-### Đầu ra minh họa
+### Đầu ra
 
 Mã thành công: 200 OK.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả TrackDetail theo [cấu trúc response](README.md#response-models).
 
 ```json
 {
@@ -186,8 +206,6 @@ Mã thành công: 200 OK.
     "duration": 260,
     "trackType": "music",
     "playCount": 42100,
-    "lyrics": "Lời bài hát mẫu",
-    "description": "Mô tả mẫu",
     "genre": {
       "id": 2,
       "name": "Pop Ballad",
@@ -195,28 +213,26 @@ Mã thành công: 200 OK.
     },
     "creator": {
       "id": 2,
+      "username": "Sơn Tùng M-TP",
       "channelName": "M-TP Official"
     },
-    "audioUrl": "/api/tracks/1/audio"
+    "audioUrl": "/api/tracks/1/audio",
+    "createdAt": "2026-10-12T08:00:00Z",
+    "lyrics": "Lời bài hát mẫu",
+    "description": "Mô tả mẫu"
   }
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 400 Bad Request: ID tác phẩm không đúng định dạng số nguyên
-- 404 Not Found: Tác phẩm không tồn tại hoặc đã bị xóa mềm
-- 500 Internal Server Error: Lỗi truy vấn CSDL
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`404 NOT_FOUND` khi track không tồn tại hoặc không khả dụng công khai. Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: trả metadata plain text và duration server; public không trả track gỡ/chủ khóa. audioUrl trỏ API-28 GET và API-29 HEAD đã chọn; JSON metadata không lộ storage path. Không đồng bộ lyrics. Text music/podcast/HTML/null theo BR-006 đã chốt; nhận diện HTML/đếm ký tự/field khác còn DEC-017.
+CONFIRMED: trả metadata plain text và duration server; public không trả track gỡ/chủ khóa. audioUrl trỏ API-28 GET và API-29 HEAD đã chọn; JSON metadata không lộ storage path. Không đồng bộ lyrics. Text music/podcast/HTML/null theo BR-006 và quy ước API.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-08](../testing/acceptance.md#tc-08), [TC-17](../testing/acceptance.md#tc-17). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-08](../testing/acceptance.md#tc-08), [TC-17](../testing/acceptance.md#tc-17).
 
 <a id="api-08"></a>
 
@@ -224,7 +240,7 @@ Kiểm thử dự kiến: [TC-08](../testing/acceptance.md#tc-08), [TC-17](../te
 
 `POST /api/tracks/:id/play`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: hợp đồng local `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
 - Mục tiêu và UC: [UC05](../requirements/use-cases.md#uc05).
 - Quyền đang được mô tả: `Public`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-009](../requirements/business-rules.md#br-009). Dữ liệu: [tracks](../architecture/data-model.md#tracks).
@@ -236,14 +252,14 @@ Khối sau ghi kiểu, điều kiện hoặc trường của request; phần ch�
 
 ```text
 Path param: id (int, ID tác phẩm)
-Body: {listenedSeconds: giá trị >=10}; numeric validation chi tiết còn DEC-017
+Body JSON: {listenedSeconds: số hữu hạn từ 10 trở lên}
 ```
 
 ### Đầu ra minh họa
 
 Mã thành công: 200 OK.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Luôn trả `data: {counted, playCount}`. `counted` là boolean và `playCount` là số lượt hiện tại, kể cả phản hồi lượt lặp.
 
 ```json
 {
@@ -256,20 +272,15 @@ Mã thành công: 200 OK.
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 404 Not Found: Tác phẩm không tồn tại
-- 500 Internal Server Error: Lỗi cập nhật lượt nghe
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`400 VALIDATION_ERROR` khi ID/body sai. `403 FORBIDDEN` khi Origin sai hoặc CSRF thiếu/sai với phiên hợp lệ. `404 NOT_FOUND` khi track không khả dụng. `503 SERVICE_UNAVAILABLE` khi DB không khả dụng, kể cả lúc kiểm phiên.
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: client listenedSeconds >=10, server kiểm input và cooldown trượt 30 phút. Thành viên dùng user ID; Guest dùng UUID trong cookie ký HMAC-SHA256 bằng khóa riêng. Login chuyển user ID có thể thêm lượt. Cooldown và tăng đếm cùng transaction; lặp trả 200 với `data.counted: false`, giữ cooldown bảy ngày. Thuộc tính cookie, validation và response ngoài phần xác nhận thuộc DEC-017; giao dịch và dọn thuộc DEC-022.
+CONFIRMED: client listenedSeconds >=10, server kiểm input và cooldown trượt 30 phút. Thành viên dùng user ID; Guest dùng UUID trong cookie ký HMAC-SHA256 bằng khóa riêng. Login chuyển user ID có thể thêm lượt. Cooldown và tăng đếm cùng transaction; lặp trả 200 với `data.counted: false`, giữ cooldown bảy ngày. Yêu cầu Origin. Phiên hợp lệ dùng user ID và cần CSRF. Thiếu phiên hợp lệ dùng Guest theo [quy ước API](README.md#write-request-order). Phiên hết hạn hoặc đã thu hồi dùng nhánh Guest và giữ cookie phiên để các route auth xử lý vòng đời. Sau khi request qua validation, cookie Guest thiếu, sai cấu trúc hoặc sai chữ ký được thay bằng UUID Guest mới có chữ ký. Phiên hợp lệ ưu tiên user ID. [Giao dịch cooldown](../architecture/data-model.md#listen-cooldown-transaction) dùng upsert có điều kiện và commit cùng bộ đếm.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-10](../testing/acceptance.md#tc-10). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-10](../testing/acceptance.md#tc-10).
 
 <a id="api-09"></a>
 
@@ -277,7 +288,7 @@ Kiểm thử dự kiến: [TC-10](../testing/acceptance.md#tc-10). Chỉ phần 
 
 `POST /api/tracks`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
 - Mục tiêu và UC: [UC08](../requirements/use-cases.md#uc08).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("creator", "admin"), Upload(Multer)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-001](../requirements/business-rules.md#br-001), [BR-005](../requirements/business-rules.md#br-005), [BR-006](../requirements/business-rules.md#br-006). Dữ liệu: [tracks](../architecture/data-model.md#tracks), [genres](../architecture/data-model.md#genres), [users](../architecture/data-model.md#users).
@@ -291,19 +302,19 @@ Khối sau ghi kiểu, điều kiện hoặc trường của request; phần ch�
 multipart/form-data:
 - audioFile: file .mp3 (bắt buộc, tối đa 30 MiB)
 - coverImage: file ảnh (tùy chọn, .jpg/.png tối đa 5 MiB)
-- title: string (bắt buộc, 1-150 ký tự)
-- artistName: string (bắt buộc, tên ca sĩ/người dẫn)
+- title: string (bắt buộc, 1–150 ký tự sau trim)
+- artistName: string (bắt buộc, 1–100 ký tự sau trim)
 - genreId: int (bắt buộc, ID thể loại)
 - trackType: "music" | "podcast" (bắt buộc)
 - lyrics: string (tùy chọn, lời bài hát cho music)
 - description: string (tùy chọn, show notes/timestamps cho podcast)
 ```
 
-### Đầu ra minh họa
+### Đầu ra
 
 Mã thành công: 201 Created.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả TrackDetail theo [cấu trúc response](README.md#response-models) với `playCount: 0`.
 
 ```json
 {
@@ -313,34 +324,37 @@ Mã thành công: 201 Created.
     "id": 13,
     "title": "Chúng Ta Của Tương Lai",
     "artistName": "Sơn Tùng M-TP",
-    "coverImagePath": "/uploads/images/cover-13.jpg",
+    "coverImagePath": "/uploads/images/default-cover.png",
     "duration": 245,
     "trackType": "music",
-    "genreId": 1,
-    "creatorId": 2,
+    "playCount": 0,
+    "genre": {
+      "id": 2,
+      "name": "Pop Ballad",
+      "slug": "pop-ballad"
+    },
+    "creator": {
+      "id": 2,
+      "username": "Sơn Tùng M-TP",
+      "channelName": "M-TP Official"
+    },
+    "audioUrl": "/api/tracks/13/audio",
     "createdAt": "2026-11-01T08:30:00Z",
-    "audioUrl": "/api/tracks/13/audio"
+    "lyrics": null,
+    "description": null
   }
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 400 Bad Request: Thiếu file audio/metadata bắt buộc hoặc nội dung file không hợp lệ (mã validation chi tiết còn DEC-017)
-- 401 Unauthorized: Chưa đăng nhập
-- 403 Forbidden: Không phải Admin hoặc Creator approved theo quyền hiện tại
-- 413 Payload Too Large: Dung lượng file vượt quá giới hạn 30 MiB
-- 500 Internal Server Error: Lỗi lưu file local hoặc ghi CSDL
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`400 VALIDATION_ERROR` khi phần multipart bắt buộc bị thiếu, phần lạ/lặp, file sai hoặc MIME cụ thể mâu thuẫn với nội dung. `413 PAYLOAD_TOO_LARGE` khi quá dung lượng, `415 UNSUPPORTED_MEDIA_TYPE` khi body không phải multipart. Công cụ không khả dụng hoặc timeout trả `503 SERVICE_UNAVAILABLE`. Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: MP3 ≤30 MiB và cover JPG/PNG ≤5 MiB. Duration đọc trên server, creator_id từ phiên; Creator cần approved, Admin được upload. ffprobe/FFmpeg kiểm tra MP3, Sharp mã hóa lại ảnh, tên UUID. Vùng tạm/chính cùng filesystem; publish rồi COMMIT mới trả 201. Rollback chắc chắn dọn mới; commit không rõ cần đối chiếu DB. audioUrl trỏ API-28. [Phiên bản và giới hạn local](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration), [vòng đời file](../architecture/security-and-media.md#file-lifecycle). Lỗi phụ và recovery thuộc DEC-017/022.
+CONFIRMED: MP3 ≤30 MiB và cover JPG/PNG ≤5 MiB. Duration đọc trên server, creator_id từ phiên; Creator cần approved, Admin được upload. ffprobe/FFmpeg kiểm tra MP3, Sharp mã hóa lại ảnh, tên UUID. Vùng tạm/chính cùng filesystem; publish rồi COMMIT mới trả 201. Rollback chắc chắn dọn mới; commit không rõ cần đối chiếu DB. audioUrl trỏ API-28. [Phiên bản và giới hạn local](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration), [vòng đời file](../architecture/security-and-media.md#file-lifecycle). Nếu kết quả upload chưa rõ, client kiểm [danh sách tác phẩm của mình](#api-12) trước khi gửi lại. Đối chiếu tham chiếu và dọn dưới cùng advisory lock media theo [vòng đời file](../architecture/security-and-media.md#file-lifecycle).
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-09](../testing/acceptance.md#tc-09). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-09](../testing/acceptance.md#tc-09).
 
 <a id="api-10"></a>
 
@@ -348,7 +362,7 @@ Kiểm thử dự kiến: [TC-09](../testing/acceptance.md#tc-09). Chỉ phần 
 
 `PATCH /api/tracks/:id`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
 - Mục tiêu và UC: [UC09](../requirements/use-cases.md#uc09).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("creator", "admin")`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-005](../requirements/business-rules.md#br-005), [BR-006](../requirements/business-rules.md#br-006), [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [tracks](../architecture/data-model.md#tracks), [genres](../architecture/data-model.md#genres).
@@ -360,21 +374,26 @@ Khối sau ghi kiểu, điều kiện hoặc trường của request; phần ch�
 
 ```text
 Path param: id (int)
-Body JSON (hoặc multipart nếu cập nhật ảnh bìa mới):
+Body JSON khi sửa metadata hoặc đặt lại cover:
 {
   "title": "string (tùy chọn; bỏ qua giữ nguyên)",
   "artistName": "string (tùy chọn; bỏ qua giữ nguyên)",
   "genreId": "int (tùy chọn; bỏ qua giữ nguyên)",
-  "lyrics": "string (tùy chọn)",
-  "description": "string (tùy chọn)"
+  "lyrics": "string hoặc null (tùy chọn, theo loại track)",
+  "description": "string hoặc null (tùy chọn)",
+  "coverImage": "null để về ảnh mặc định (tùy chọn)"
 }
 ```
 
-### Đầu ra minh họa
+Với multipart, phải có đúng một file `coverImage`, có thể kèm metadata. Thiếu file cover trả `400` dù metadata hợp lệ. Kiểm ID, quyền sửa và quyền sở hữu trước khi Multer ghi file tạm. Kiểm lại quyền trong transaction.
+
+Với `lyrics` và `description` dạng chuỗi, trim và đổi chuỗi rỗng thành `null`. Music nhận `lyrics` dạng chuỗi hoặc null. Podcast được bỏ qua `lyrics` hoặc gửi giá trị chuẩn hóa thành null. Giá trị khác trả `400 VALIDATION_ERROR`. Bỏ trường giữ giá trị cũ.
+
+### Đầu ra
 
 Mã thành công: 200 OK.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả TrackDetail đã cập nhật theo [cấu trúc response](README.md#response-models).
 
 ```json
 {
@@ -382,28 +401,39 @@ Mã thành công: 200 OK.
   "message": "Cập nhật thông tin tác phẩm thành công",
   "data": {
     "id": 1,
-    "title": "Nơi Này Có Anh (Remastered)"
+    "title": "Nơi Này Có Anh (Remastered)",
+    "artistName": "Sơn Tùng M-TP",
+    "coverImagePath": "/uploads/images/noi-nay-co-anh.jpg",
+    "duration": 260,
+    "trackType": "music",
+    "playCount": 42100,
+    "genre": {
+      "id": 2,
+      "name": "Pop Ballad",
+      "slug": "pop-ballad"
+    },
+    "creator": {
+      "id": 2,
+      "username": "Sơn Tùng M-TP",
+      "channelName": "M-TP Official"
+    },
+    "audioUrl": "/api/tracks/1/audio",
+    "createdAt": "2026-10-12T08:00:00Z",
+    "lyrics": "Lời bài hát mẫu",
+    "description": "Mô tả mẫu"
   }
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 400 Bad Request: Dữ liệu cập nhật không hợp lệ
-- 401 Unauthorized: Chưa xác thực
-- 403 Forbidden: Không có quyền sửa tác phẩm của Creator khác
-- 404 Not Found: Tác phẩm không tồn tại
-- 500 Internal Server Error: Lỗi cập nhật CSDL
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`400 VALIDATION_ERROR` khi PATCH/cover/MIME sai hoặc có phần multipart lạ/lặp. `404 NOT_FOUND` khi track đã gỡ, không tồn tại hoặc thuộc Creator khác. Quy tắc lỗi media áp dụng như [API-09](#api-09). Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: PATCH metadata/thay cover; omitted giữ nguyên, null chỉ xóa trường cho phép. Creator sửa của mình, Admin mọi track; không đổi chủ/thay audio. Cover mới được kiểm tra/lưu bằng UUID trước; transaction khóa hàng track, cập nhật/commit rồi mới đưa cover cũ vào danh sách dọn. Rollback giữ cover cũ. Không xóa ảnh mặc định/còn tham chiếu; chi tiết tại [vòng đời file](../architecture/security-and-media.md#file-lifecycle). Nullable/remove cover, wire multipart chi tiết và lỗi phụ còn DEC-017; recovery state còn DEC-022.
+CONFIRMED: PATCH metadata/thay cover; omitted giữ nguyên, null chỉ xóa trường cho phép. Creator sửa của mình, Admin mọi track; không đổi chủ/thay audio. Cover mới được kiểm tra/lưu bằng UUID trước; transaction khóa hàng track, cập nhật và commit rồi lượt quét sau mới có thể xét cover cũ. Rollback giữ cover cũ. Không xóa ảnh mặc định/còn tham chiếu; chi tiết tại [vòng đời file](../architecture/security-and-media.md#file-lifecycle). JSON `coverImage: null` đặt lại ảnh mặc định. Multipart dùng phần file `coverImage` để thay ảnh, kèm metadata tùy chọn. Title và artistName dùng giới hạn API-09. Ảnh đã mã hóa lại được phục vụ qua `/uploads/images/` sau khi được công bố. Thay và đặt lại cover dùng khóa media theo [vòng đời file](../architecture/security-and-media.md#file-lifecycle).
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11).
 
 <a id="api-11"></a>
 
@@ -411,7 +441,7 @@ Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11). Chỉ phần 
 
 `DELETE /api/tracks/:id`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: xóa mềm và gỡ lặp đúng quyền `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
 - Mục tiêu và UC: [UC09](../requirements/use-cases.md#uc09).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("creator", "admin")`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [tracks](../architecture/data-model.md#tracks).
@@ -427,24 +457,17 @@ Path param: id (int)
 
 ### Đầu ra minh họa
 
-**CONFIRMED: HTTP 204 No Content, không body và không JSON envelope.** Chi tiết cookie/headers nếu có theo DEC-017.
+**CONFIRMED: HTTP 204 No Content, không body và không JSON envelope.** Lỗi và header chung theo [quy ước API](README.md).
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 401 Unauthorized: Chưa đăng nhập
-- 403 Forbidden: Không có quyền xóa tác phẩm của người khác
-- 404 Not Found: Tác phẩm không tồn tại
-- 500 Internal Server Error: Lỗi cập nhật
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`404 NOT_FOUND` khi tài nguyên không tồn tại hoặc thuộc người khác. Gỡ lặp đúng quyền trả `204`. Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: soft delete theo sở hữu hoặc quyền Admin, giữ file/hàng/liên kết. Chặn audio mới, request đã bắt đầu được hoàn tất. Thành công 204 không body. Restore và hard delete ngoài MVP; audio đã có API-28/29, thao tác gỡ lặp còn DEC-017.
+CONFIRMED: soft delete theo sở hữu hoặc quyền Admin, giữ file/hàng/liên kết. Chặn audio mới, request đã bắt đầu được hoàn tất. Thành công 204 không body. Restore và hard delete ngoài MVP; audio đã có API-28/29, gỡ lặp trả `204` nếu vẫn đúng quyền.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11), [TC-16](../testing/acceptance.md#tc-16), [TC-17](../testing/acceptance.md#tc-17). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11), [TC-16](../testing/acceptance.md#tc-16), [TC-17](../testing/acceptance.md#tc-17).
 
 <a id="api-12"></a>
 
@@ -452,7 +475,7 @@ Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11), [TC-16](../te
 
 `GET /api/tracks/my-uploads`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
 - Mục tiêu và UC: [UC09](../requirements/use-cases.md#uc09).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("creator", "admin")`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [tracks](../architecture/data-model.md#tracks).
@@ -468,11 +491,11 @@ Query params:
 - page: int, limit: int
 ```
 
-### Đầu ra minh họa
+### Đầu ra
 
 Mã thành công: 200 OK.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả mảng TrackSummary theo [cấu trúc response](README.md#response-models). Có `pagination` ở cấp ngoài `data`.
 
 ```json
 {
@@ -481,9 +504,22 @@ Mã thành công: 200 OK.
     {
       "id": 1,
       "title": "Nơi Này Có Anh",
-      "playCount": 42100,
+      "artistName": "Sơn Tùng M-TP",
+      "coverImagePath": "/uploads/images/noi-nay-co-anh.jpg",
       "duration": 260,
       "trackType": "music",
+      "playCount": 42100,
+      "genre": {
+        "id": 2,
+        "name": "Pop Ballad",
+        "slug": "pop-ballad"
+      },
+      "creator": {
+        "id": 2,
+        "username": "Sơn Tùng M-TP",
+        "channelName": "M-TP Official"
+      },
+      "audioUrl": "/api/tracks/1/audio",
       "createdAt": "2026-10-12T08:00:00Z"
     }
   ],
@@ -495,21 +531,15 @@ Mã thành công: 200 OK.
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 401 Unauthorized: Chưa đăng nhập
-- 403 Forbidden: Tài khoản chưa phải là Creator
-- 500 Internal Server Error: Lỗi truy vấn
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`400 VALIDATION_ERROR` khi query không hợp lệ. Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: /api/tracks/my-uploads đọc creator_id của người xác thực, track chưa gỡ. Admin qua route cá nhân chỉ đọc của mình; quản lý kho qua API-26. Shape/validation còn DEC-017; quyền hiện tại từ DB.
+CONFIRMED: /api/tracks/my-uploads đọc creator_id của người xác thực, track chưa gỡ. Admin qua route cá nhân chỉ đọc của mình; quản lý kho qua API-26. Xếp `created_at DESC, id DESC`. Quyền hiện tại lấy từ DB.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11).
 
 
 <a id="api-28"></a>
@@ -518,18 +548,31 @@ Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11). Chỉ phần 
 
 `GET /api/tracks/:id/audio`
 
-- Đặc tả: contract bên dưới `CONFIRMED` ngày 17/11/2026; triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`.
+- Đặc tả: contract bên dưới `CONFIRMED` theo DEC-009 và DEC-017; triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`.
 - UC05, [BR-004](../requirements/business-rules.md#br-004)/[BR-005](../requirements/business-rules.md#br-005), [NFR-004](../requirements/quality.md#nfr-004); dữ liệu tracks/users và file máy chủ.
 - Quyền: public kể cả Guest khi track chưa gỡ và chủ không khóa. Không dùng cookie hợp lệ để bỏ qua trạng thái public. Request mới kiểm tra DB trước khi mở file; storage path không nhận từ client hoặc trả ra metadata.
 - Quyết định: [DEC-009](../decisions/open-decisions.md#dec-009), [DEC-011](../decisions/open-decisions.md#dec-011), [DEC-017](../decisions/open-decisions.md#dec-017); [ADR-0004](../decisions/adr-0004-audio-contract-and-file-lifecycle.md).
 
 ### Đầu vào
 
-Path id là định danh track; validation id chi tiết thuộc DEC-017. Range tùy chọn theo byte: một đoạn đóng `bytes=0-1023`, đoạn mở `bytes=1024-`, hoặc suffix `bytes=-1024`. Nhiều khoảng hợp lệ: bỏ qua Range và gửi toàn bộ bằng 200; không triển khai multipart/byteranges trong MVP. Range unit khác bytes, conditional If-Range/validator và giới hạn chi tiết header chưa chốt tại DEC-017.
+Path id là định danh track theo [quy ước API](README.md). Range tùy chọn theo byte: một đoạn đóng `bytes=0-1023`, đoạn mở `bytes=1024-`, hoặc suffix `bytes=-1024`. Nhiều khoảng hợp lệ: bỏ qua Range và gửi toàn bộ bằng 200; không triển khai multipart/byteranges trong MVP. Bỏ qua đơn vị Range không hỗ trợ. Nếu các điều kiện HTTP đã qua, GET có `If-Range` cùng `Range` mà validator không xác nhận được thì trả toàn file với `200`.
+
+### Điều kiện HTTP
+
+Kiểm trạng thái track/chủ, DB và khả năng mở file trước. Lỗi khả dụng trả status tương ứng trước khi xét điều kiện. Với audio khả dụng, đánh giá `If-Match` trước `If-None-Match`. API không sử dụng ngày sửa của đại diện audio nên bỏ qua `If-Unmodified-Since` và `If-Modified-Since`.
+
+| Điều kiện | Kết quả khi audio khả dụng |
+| --- | --- |
+| `If-Match: *` | Tiếp tục đánh giá các điều kiện còn lại. |
+| `If-Match` có tag cụ thể | `412 PRECONDITION_FAILED` khi không có tag khớp. |
+| `If-None-Match: *` | `304` không body nếu các điều kiện trước đã qua. |
+| `If-None-Match` có tag cụ thể | Tiếp tục khi không có tag khớp. |
+
+Chỉ xét Range/If-Range khi các điều kiện trên cho phép phục vụ file. Chuyển sang toàn file khi If-Range không xác nhận được. [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.2.2).
 
 ### Response thành công và header
 
-Audio thành công là **binary**, không JSON success/data envelope.
+GET trả audio nhị phân ở 200/206. Response 304 có `Cache-Control: no-store` và không có body.
 
 | Tình huống | Status/body | Header liên quan |
 | --- | --- | --- |
@@ -537,7 +580,7 @@ Audio thành công là **binary**, không JSON success/data envelope.
 | Single Range hợp lệ, có dữ liệu | 206, đúng đoạn byte | Content-Type audio/mpeg; Accept-Ranges bytes; Content-Length độ dài đoạn; Content-Range bytes start-end/size |
 | Multi-range hợp lệ | 200, toàn bộ file | Như full 200; bỏ qua Range |
 
-Tất cả response của endpoint dùng `Cache-Control: no-store`. Không dùng redirect sang static file hoặc URL lưu trữ. `audioUrl` trong API-05/07/09 trỏ endpoint này.
+Tất cả response của endpoint dùng `Cache-Control: no-store`. Không phát `ETag` hoặc `Last-Modified`. Không dùng redirect sang static file hoặc URL lưu trữ. `audioUrl` trong API-05/07/09 trỏ endpoint này.
 
 ### Lỗi và lỗi trong stream
 
@@ -546,16 +589,17 @@ Tất cả response của endpoint dùng `Cache-Control: no-store`. Không dùng
 | Track không có/đã gỡ hoặc chủ khóa | 404 | TRACK_NOT_AVAILABLE trong envelope JSON chung |
 | DB còn track hợp lệ nhưng file mất/không đọc được | 503 | MEDIA_UNAVAILABLE, ghi log nội bộ |
 | DB không khả dụng | 503 | SERVICE_UNAVAILABLE |
-| Range sai cú pháp | 400 | Envelope JSON; mã validation còn DEC-017 |
-| Single Range hợp lệ nhưng nằm ngoài file | 416 | Content-Range bytes */size; JSON error envelope, error code còn DEC-017 |
+| If-Match không thỏa | 412 | PRECONDITION_FAILED trong envelope JSON |
+| Range sai cú pháp | 400 | VALIDATION_ERROR trong envelope JSON |
+| Single Range hợp lệ nhưng nằm ngoài file | 416 | RANGE_NOT_SATISFIABLE trong envelope JSON, kèm Content-Range: bytes */size |
 
-Lỗi trước khi gửi audio dùng JSON error envelope; mã cụ thể của 400/416 còn DEC-017; không lộ path nội bộ. Nếu lỗi sau khi đã gửi header/audio: đóng stream và ghi log, không đổi status hoặc chèn JSON vào audio. Chính sách status/header trên chỉ được chốt cho audio, không tự áp vào toàn bộ API.
+Lỗi trước khi gửi audio dùng JSON error envelope và không chứa path nội bộ. Nếu lỗi sau khi đã gửi header/audio: đóng stream và ghi log, không đổi status hoặc chèn JSON vào audio. Chính sách status/header trên chỉ được chốt cho audio, không tự áp vào toàn bộ API.
 
 ### Gỡ/khóa và kiểm chứng
 
 Sau commit gỡ/khóa, từ chối request mới; request đã bắt đầu được hoàn tất. no-store không thu hồi byte hoặc buffer đã tải. Không tăng play_count chỉ vì GET audio; sự kiện lượt nghe vẫn API-08/DEC-010.
 
-[TC-08](../testing/acceptance.md#tc-08)/[TC-17](../testing/acceptance.md#tc-17)/[TC-21](../testing/acceptance.md#tc-21). Header/error wire ngoài phần đã chọn, conditional HTTP và chính sách ảnh còn DEC-017; không hứa đã kiểm chứng seek thực tế.
+[TC-08](../testing/acceptance.md#tc-08)/[TC-17](../testing/acceptance.md#tc-17)/[TC-21](../testing/acceptance.md#tc-21). Seek thực tế chờ nghiệm thu.
 
 <a id="api-29"></a>
 
@@ -569,9 +613,9 @@ Sau commit gỡ/khóa, từ chối request mới; request đã bắt đầu đư
 
 ### Request/response
 
-Path id theo API-28. **Bỏ qua Range**, trả header tương ứng GET toàn bộ file nhưng **không body**, kể cả lỗi. Khi file hợp lệ: 200, Content-Type audio/mpeg, Accept-Ranges bytes, Content-Length kích thước toàn file và Cache-Control no-store.
+Path id và điều kiện HTTP theo API-28. **Bỏ qua Range và If-Range**. HEAD không có body ở mọi status, kể cả 304 và 412. Khi file hợp lệ: 200, Content-Type audio/mpeg, Accept-Ranges bytes, Content-Length kích thước toàn file và Cache-Control no-store. Không phát ETag hoặc Last-Modified.
 
-Track không có/gỡ/chủ khóa: 404; file mất/không đọc được: 503; DB lỗi: 503, đều không JSON body. Error code của GET không được đưa thành body HEAD; header lỗi bổ sung chưa được chọn ở DEC-017. Không có response 206/416 chỉ do HEAD có Range.
+Track không có/gỡ/chủ khóa: 404; file mất/không đọc được: 503; DB lỗi: 503, đều không JSON body. HEAD giữ `Cache-Control: no-store` ở mọi response và không thêm header lỗi riêng. Không trả 206/416 do Range trên HEAD. Client cần đọc mã lỗi JSON có thể gọi GET.
 
 Kiểm chứng [TC-08](../testing/acceptance.md#tc-08)/[TC-17](../testing/acceptance.md#tc-17); mọi HEAD phải không body. Không tự tạo API metadata mới hoặc route cover.
 

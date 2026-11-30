@@ -26,7 +26,7 @@ Thông tin kênh hiện tại có dạng `{channelName, bio}`, trong đó `bio` 
 
 Listener đã xác minh, chưa khóa và đã đăng nhập. Yêu cầu CSRF/Origin. Body gồm `channelName` và `activityField` bắt buộc, mỗi trường là chuỗi 2–100 ký tự sau trim. `bio` tùy chọn, nhận chuỗi tối đa 1.000 ký tự hoặc `null`; bỏ qua thì lưu `null`.
 
-Trả `201` với `data` là [hồ sơ vừa nộp](#creator-application-response), trạng thái `pending`. Nếu đã có hồ sơ đang chờ, trả `409 CONFLICT`. Hồ sơ đang chờ giữ nguyên dữ liệu lúc nộp; người bị từ chối dùng API này nộp hồ sơ mới và giữ lịch sử.
+Trả `201` với `data` là [hồ sơ vừa nộp](#creator-application-response), trạng thái `pending`. Nếu đã có hồ sơ đang chờ, trả `409 CONFLICT`. Hồ sơ đang chờ giữ nguyên dữ liệu lúc nộp. Người bị từ chối dùng API này nộp hồ sơ mới và giữ lịch sử. Khóa hàng người nộp trước khi kiểm hồ sơ pending theo [giao dịch Creator](../architecture/data-model.md#creator-review-transaction).
 
 <a id="api-36"></a>
 

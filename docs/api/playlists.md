@@ -1,6 +1,6 @@
 # API playlists
 
-Đồng bộ quyết định ngày 17/11/2026. Quy tắc CONFIRMED theo [sổ DEC](../decisions/open-decisions.md#evidence-simple-2026-11-17); field/validation/wire chưa đủ vẫn DRAFT theo [quy ước API](README.md). Ví dụ không phải kết quả chạy hoặc fixture.
+Hợp đồng HTTP local xác nhận ngày 30/11/2026 theo [DEC-017](../decisions/open-decisions.md#dec-017). Ví dụ minh họa hợp đồng.
 
 <a id="api-15"></a>
 
@@ -8,7 +8,7 @@
 
 `GET /api/playlists`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
 - Mục tiêu và UC: [UC07](../requirements/use-cases.md#uc07).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [playlists](../architecture/data-model.md#playlists), [playlist_tracks](../architecture/data-model.md#playlist-tracks).
@@ -19,14 +19,14 @@
 Khối sau ghi kiểu, điều kiện hoặc trường của request; phần chú thích kiểu không phải payload có thể gửi nguyên văn.
 
 ```text
-Không có body; dùng cookie phiên. Protected request ghi gửi X-CSRF-Token/kiểm Origin theo quy ước; response/lifecycle còn DEC-017.
+Không có body. Dùng cookie phiên theo [quy ước API](README.md).
 ```
 
-### Đầu ra minh họa
+### Đầu ra
 
 Mã thành công: 200 OK.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả mảng PlaylistSummary theo [cấu trúc response](README.md#response-models).
 
 ```json
 {
@@ -44,20 +44,15 @@ Mã thành công: 200 OK.
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 401 Unauthorized: Chưa đăng nhập
-- 500 Internal Server Error: Lỗi truy vấn CSDL
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: playlist của user xác thực, chưa xóa; trackCount chỉ đếm track chưa gỡ/chủ không khóa. Admin không được đọc playlist người khác; thứ tự danh sách created_at giảm dần từ mô tả cũ vẫn DRAFT.
+CONFIRMED: playlist của user xác thực, chưa xóa; trackCount chỉ đếm track chưa gỡ/chủ không khóa. Admin không được đọc playlist người khác; xếp `created_at DESC, id DESC`. Danh sách này không phân trang.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../testing/acceptance.md#tc-14). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../testing/acceptance.md#tc-14).
 
 <a id="api-16"></a>
 
@@ -65,7 +60,7 @@ Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../te
 
 `POST /api/playlists`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
 - Mục tiêu và UC: [UC07](../requirements/use-cases.md#uc07).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [playlists](../architecture/data-model.md#playlists).
@@ -77,16 +72,16 @@ Khối sau ghi kiểu, điều kiện hoặc trường của request; phần ch�
 
 ```text
 {
-  "title": "string (bắt buộc, 1-100 ký tự)",
-  "description": "string (tùy chọn)"
+  "title": "string (bắt buộc, 1–100 ký tự sau trim)",
+  "description": "string hoặc null (tùy chọn, tối đa 5.000 ký tự sau trim)"
 }
 ```
 
-### Đầu ra minh họa
+### Đầu ra
 
 Mã thành công: 201 Created.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả PlaylistSummary với `trackCount: 0` theo [cấu trúc response](README.md#response-models).
 
 ```json
 {
@@ -97,27 +92,21 @@ Mã thành công: 201 Created.
     "title": "Podcast Buổi Sáng",
     "description": "Những bài học ngắn đầu ngày",
     "coverImagePath": "/uploads/images/default-playlist.png",
-    "userId": 6,
-    "createdAt": "2026-11-01T08:00:00Z"
+    "createdAt": "2026-11-01T08:00:00Z",
+    "trackCount": 0
   }
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 400 Bad Request: Tiêu đề playlist để trống hoặc quá 100 ký tự
-- 401 Unauthorized: Chưa đăng nhập
-- 500 Internal Server Error: Lỗi lưu CSDL
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: tạo playlist gắn user xác thực, thiếu ảnh dùng mặc định; 201. Không public/private; giới hạn tên/field null còn DRAFT theo DEC-017/DEC-022.
+CONFIRMED: tạo playlist gắn user xác thực, thiếu ảnh dùng mặc định; 201. Không public/private; mô tả rỗng sau trim lưu `null`.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12).
 
 <a id="api-17"></a>
 
@@ -125,7 +114,7 @@ Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12). Chỉ phần 
 
 `GET /api/playlists/:id`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
 - Mục tiêu và UC: [UC07](../requirements/use-cases.md#uc07).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-007](../requirements/business-rules.md#br-007), [BR-008](../requirements/business-rules.md#br-008). Dữ liệu: [playlists](../architecture/data-model.md#playlists), [playlist_tracks](../architecture/data-model.md#playlist-tracks), [tracks](../architecture/data-model.md#tracks).
@@ -139,11 +128,11 @@ Khối sau ghi kiểu, điều kiện hoặc trường của request; phần ch�
 Path param: id (int)
 ```
 
-### Đầu ra minh họa
+### Đầu ra
 
 Mã thành công: 200 OK.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả PlaylistDetail theo [cấu trúc response](README.md#response-models). Nếu không có track hiển thị, `tracks: []`.
 
 ```json
 {
@@ -151,14 +140,20 @@ Mã thành công: 200 OK.
   "data": {
     "id": 1,
     "title": "Nhạc Chill Học Bài & Lập Trình",
-    "description": "Giai điệu nhẹ nhàng...",
-    "userId": 6,
+    "description": "Giai điệu nhẹ nhàng tăng tập trung...",
+    "coverImagePath": "/uploads/images/playlist-study.jpg",
+    "trackCount": 2,
+    "createdAt": "2026-10-18T09:00:00Z",
     "tracks": [
       {
         "id": 6,
         "title": "Lạ Lùng",
         "artistName": "Vũ.",
+        "coverImagePath": "/uploads/images/default-cover.png",
         "duration": 258,
+        "trackType": "music",
+        "playCount": 13452,
+        "audioUrl": "/api/tracks/6/audio",
         "sortOrder": 1,
         "addedAt": "2026-10-18T09:10:00Z"
       },
@@ -166,7 +161,11 @@ Mã thành công: 200 OK.
         "id": 5,
         "title": "Bước Qua Nhau",
         "artistName": "Vũ.",
+        "coverImagePath": "/uploads/images/default-cover.png",
         "duration": 257,
+        "trackType": "music",
+        "playCount": 15654,
+        "audioUrl": "/api/tracks/5/audio",
         "sortOrder": 2,
         "addedAt": "2026-10-19T10:00:00Z"
       }
@@ -175,22 +174,15 @@ Mã thành công: 200 OK.
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 401 Unauthorized: Chưa đăng nhập
-- 403 Forbidden: Không có quyền xem playlist của tài khoản khác
-- 404 Not Found: Playlist không tồn tại hoặc đã bị xóa
-- 500 Internal Server Error: Lỗi truy vấn
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`404 NOT_FOUND` khi tài nguyên không tồn tại hoặc thuộc người khác. `404` khi playlist đã xóa. Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: chỉ chủ; không đọc playlist đã xóa. Track gỡ/chủ khóa bị loại, vẫn giữ liên kết; đọc thứ tự liên tục từ 1. Không thay đổi liên kết chỉ vì lọc hiển thị. [API-38](#api-38) nhận và trả thứ tự ID hiển thị; wire của API-17 còn DEC-017 và thứ tự khóa còn DEC-022.
+CONFIRMED: chỉ chủ; không đọc playlist đã xóa. Track gỡ/chủ khóa bị loại, vẫn giữ liên kết; đọc thứ tự liên tục từ 1. Không thay đổi liên kết chỉ vì lọc hiển thị. [API-38](#api-38) nhận và trả thứ tự ID hiển thị; thao tác ghi theo [giao dịch hiển thị](../architecture/data-model.md#playlist-visibility-transactions).
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../testing/acceptance.md#tc-14), [TC-16](../testing/acceptance.md#tc-16). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../testing/acceptance.md#tc-14), [TC-16](../testing/acceptance.md#tc-16).
 
 <a id="api-18"></a>
 
@@ -198,7 +190,7 @@ Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../te
 
 `PATCH /api/playlists/:id`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
 - Mục tiêu và UC: [UC07](../requirements/use-cases.md#uc07).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [playlists](../architecture/data-model.md#playlists).
@@ -212,16 +204,16 @@ Khối sau ghi kiểu, điều kiện hoặc trường của request; phần ch�
 Path param: id (int)
 Body JSON:
 {
-  "title": "string (tùy chọn; bỏ qua giữ nguyên)",
-  "description": "string (tùy chọn)"
+  "title": "string, 1–100 ký tự sau trim (tùy chọn)",
+  "description": "string hoặc null (tùy chọn, tối đa 5.000 ký tự sau trim)"
 }
 ```
 
-### Đầu ra minh họa
+### Đầu ra
 
 Mã thành công: 200 OK.
 
-Đây là cấu trúc ví dụ thành công, không phải kết quả chạy hoặc schema đã chốt. Giá trị mẫu không phải fixture nghiệm thu. Envelope và mã thành công theo quy ước đã chốt; required/null và lỗi chi tiết còn DEC-017.
+Trả PlaylistSummary đã cập nhật theo [cấu trúc response](README.md#response-models).
 
 ```json
 {
@@ -229,28 +221,24 @@ Mã thành công: 200 OK.
   "message": "Cập nhật playlist thành công",
   "data": {
     "id": 1,
-    "title": "Nhạc Chill Học Bài & Code Đồ Án"
+    "title": "Nhạc Chill Học Bài & Code Đồ Án",
+    "description": null,
+    "coverImagePath": "/uploads/images/playlist-study.jpg",
+    "trackCount": 4,
+    "createdAt": "2026-10-18T09:00:00Z"
   }
 }
 ```
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 400 Bad Request: Tiêu đề playlist để trống
-- 401 Unauthorized: Chưa đăng nhập
-- 403 Forbidden: Không phải playlist của tài khoản này
-- 404 Not Found: Playlist không tồn tại
-- 500 Internal Server Error: Lỗi cập nhật
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`404 NOT_FOUND` khi tài nguyên không tồn tại hoặc thuộc người khác. `404` khi playlist đã xóa. Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: chủ PATCH title/description trên playlist chưa xóa; omitted giữ nguyên, null chỉ xóa field được cho phép. PATCH rỗng 400 đã chốt; nullable field cụ thể/lỗi còn DEC-017; không can thiệp playlist người khác kể cả Admin.
+CONFIRMED: chủ PATCH title/description trên playlist chưa xóa; omitted giữ nguyên, null chỉ xóa field được cho phép. PATCH rỗng 400 đã chốt; mô tả nhận `null` hoặc chuỗi, rỗng sau trim thành `null`. Title khi gửi phải là chuỗi hợp lệ.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../testing/acceptance.md#tc-14). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../testing/acceptance.md#tc-14).
 
 <a id="api-19"></a>
 
@@ -258,7 +246,7 @@ Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../te
 
 `DELETE /api/playlists/:id`
 
-- Đặc tả: lựa chọn nghiệp vụ `CONFIRMED`, wire còn thiếu `DRAFT`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: xóa mềm và gỡ lặp đúng chủ `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
 - Mục tiêu và UC: [UC07](../requirements/use-cases.md#uc07).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [playlists](../architecture/data-model.md#playlists).
@@ -274,24 +262,17 @@ Path param: id (int)
 
 ### Đầu ra minh họa
 
-**CONFIRMED: HTTP 204 No Content, không body và không JSON envelope.** Chi tiết cookie/headers nếu có theo DEC-017.
+**CONFIRMED: HTTP 204 No Content, không body và không JSON envelope.** Lỗi và header chung theo [quy ước API](README.md).
 
-### Lỗi đang được mô tả
+### Lỗi
 
-- 401 Unauthorized: Chưa đăng nhập
-- 403 Forbidden: Không có quyền xóa playlist của người khác
-- 404 Not Found: Playlist không tồn tại
-- 500 Internal Server Error: Lỗi cập nhật
-
-Bảng lỗi là mapping DRAFT từ đặc tả cũ, chưa bao phủ email/CSRF/DB dịch vụ và mọi nhánh mới. Envelope lỗi đã chọn ở README; code/chi tiết từng lỗi còn DEC-017.
+`404 NOT_FOUND` khi tài nguyên không tồn tại hoặc thuộc người khác. Gỡ lặp đúng quyền trả `204`. Lỗi giao thức, quyền và dịch vụ theo [quy ước API](README.md).
 
 ### Tác động dữ liệu và giới hạn
 
-CONFIRMED: soft delete playlist đúng chủ, giữ track/liên kết; thành công 204 không body, không sửa playlist đã xóa. Restore ngoài MVP, thao tác lặp còn DEC-017/DEC-019.
+CONFIRMED: soft delete playlist đúng chủ, giữ track/liên kết; thành công 204 không body, không sửa playlist đã xóa. Restore ngoài MVP, gỡ lặp đúng chủ trả `204`.
 
-Khoảng trống liên quan: [danh mục cần đặc tả](README.md#contract-gaps).
-
-Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../testing/acceptance.md#tc-14), [TC-16](../testing/acceptance.md#tc-16). Chỉ phần đã xác nhận là ràng buộc; hoàn tất các ô wire còn thiếu trước triển khai endpoint cuối cùng.
+Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../testing/acceptance.md#tc-14), [TC-16](../testing/acceptance.md#tc-16).
 
 <a id="api-20"></a>
 
@@ -303,7 +284,7 @@ Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../te
 
 Path `:id` là ID playlist. Body nhận `{trackId}` với `trackId` là số nguyên bắt buộc. Thêm lần đầu trả `201` và đưa track vào cuối danh sách. Thêm lại track đang hiển thị trả `200` với vị trí hiện tại và giữ nguyên liên kết. Cả hai trả `data: {playlistId, trackId, sortOrder}`. Track không khả dụng, gồm track bị ẩn hoặc đã gỡ, trả `404 NOT_FOUND`.
 
-Thao tác khóa playlist trong transaction. Thứ tự hiển thị bắt đầu từ 1; track ẩn không xuất hiện và không tính vào số track. Thứ tự khóa giữa playlist và trạng thái track/chủ thuộc DEC-022; lỗi HTTP ngoài phần đã chốt thuộc DEC-017. [DEC-005](../decisions/open-decisions.md#dec-005), [TC-13](../testing/acceptance.md#tc-13)/[TC-14](../testing/acceptance.md#tc-14).
+Thao tác giữ khóa chia sẻ cho trạng thái hiển thị rồi khóa playlist trong transaction. Thứ tự hiển thị bắt đầu từ 1; track ẩn không xuất hiện và không tính vào số track. Thứ tự khóa theo [giao dịch hiển thị](../architecture/data-model.md#playlist-visibility-transactions), quyền sở hữu và lỗi HTTP theo [quy ước API](README.md). [DEC-005](../decisions/open-decisions.md#dec-005), [TC-13](../testing/acceptance.md#tc-13)/[TC-14](../testing/acceptance.md#tc-14).
 
 <a id="api-21"></a>
 
@@ -315,7 +296,7 @@ Thao tác khóa playlist trong transaction. Thứ tự hiển thị bắt đầu
 
 Path `:id` và `:trackId` lần lượt là ID playlist và ID track. Sau khi kiểm tra playlist tồn tại, chưa xóa và thuộc người gọi, trả `204` không body khi gỡ thành công hoặc khi liên kết đã vắng. Khi liên kết tồn tại, xóa liên kết và đánh lại thứ tự trong transaction khóa playlist. Track được giữ lại trong kho.
 
-Lỗi quyền và tài nguyên ngoài phần đã chốt thuộc DEC-017; thứ tự khóa thuộc DEC-022. [DEC-005](../decisions/open-decisions.md#dec-005), [TC-13](../testing/acceptance.md#tc-13)/[TC-14](../testing/acceptance.md#tc-14).
+Quyền sở hữu và lỗi tài nguyên theo [quy ước API](README.md), thứ tự khóa theo [giao dịch hiển thị](../architecture/data-model.md#playlist-visibility-transactions). [DEC-005](../decisions/open-decisions.md#dec-005), [TC-13](../testing/acceptance.md#tc-13)/[TC-14](../testing/acceptance.md#tc-14).
 
 <a id="api-38"></a>
 
@@ -327,4 +308,4 @@ Lỗi quyền và tài nguyên ngoài phần đã chốt thuộc DEC-017; thứ 
 
 Body nhận `{trackIds}`, là mảng số nguyên dương không trùng, chứa toàn bộ ID đang hiển thị. Mảng sai kiểu, phần tử sai kiểu hoặc trùng ID trả `400 VALIDATION_ERROR`. Backend khóa playlist và so tập ID với tập đang hiển thị. Tập khác trả `409 CONFLICT` để client tải lại. Mảng rỗng thành công khi playlist không có track hiển thị.
 
-Trả `200` với `data: {playlistId, trackIds}`, trong đó `trackIds` theo thứ tự hiển thị đã lưu. Liên kết ẩn giữ ở cuối và hiện lại ở cuối; các track hiển thị được đọc theo thứ tự liên tục từ 1. Hai lượt reorder hợp lệ chạy tuần tự, lần hoàn tất sau quyết định thứ tự cuối. DDL đã có UNIQUE kiểm tại commit. Thứ tự khóa với trạng thái track/chủ còn DEC-022. [Schema](../architecture/data-model.md#target-model), [TC-13](../testing/acceptance.md#tc-13)/[TC-14](../testing/acceptance.md#tc-14).
+Trả `200` với `data: {playlistId, trackIds}`, trong đó `trackIds` theo thứ tự hiển thị đã lưu. Liên kết ẩn giữ ở cuối và hiện lại ở cuối; các track hiển thị được đọc theo thứ tự liên tục từ 1. Hai lượt reorder hợp lệ chạy tuần tự, lần hoàn tất sau quyết định thứ tự cuối. DDL đã có UNIQUE kiểm tại commit. Track vừa hiện lại vào cuối nhóm hiển thị kể cả khi không có request reorder trong lúc bị ẩn. [Giao dịch hiển thị](../architecture/data-model.md#playlist-visibility-transactions). [Schema](../architecture/data-model.md#target-model), [TC-13](../testing/acceptance.md#tc-13)/[TC-14](../testing/acceptance.md#tc-14).

@@ -223,3 +223,37 @@ DEC-005 đã `ACCEPTED`. Tại mốc này đã đồng bộ JSON, validation và
 ## Xác nhận phạm vi local ngày 22/11/2026
 
 DEC-014 đã `ACCEPTED`. Phạm vi local trên Windows/PowerShell giữ OTP theo email và demo qua Resend. Online, backup/restore và hạn mức OTP theo IP thuộc hướng mở rộng. Đã chốt định dạng hash, thao tác đổi khóa JWT local, ký cookie Guest và cấu hình media. Migration khởi tạo vẫn có `request_ip NOT NULL`; migration tiến cho phép `NULL` còn `NOT_IMPLEMENTED`. Phiên bản media là lựa chọn cho mốc upload. Các API nghiệp vụ `NOT_IMPLEMENTED`, các TC đầy đủ `NOT_RUN`. Hiện có 39 API-ID, 17 DEC `ACCEPTED`, 5 DEC `OPEN` và 10 ADR. [Xác nhận](../decisions/open-decisions.md#evidence-local-runtime-2026-11-22), [kế hoạch và kiểm tra](../plans/2026-11-22-local-runtime-decisions.md).
+
+<a id="http-contract-decisions-2026-11-30"></a>
+
+## Xác nhận hợp đồng HTTP local ngày 30/11/2026
+
+Đã xác nhận Origin/CSRF, cookie Guest, mapping lỗi, validation, response login/Trending/lượt nghe, thao tác gỡ lặp, multipart/cover và Range/If-Range. DEC-017 giữ `OPEN` cho các trường hợp cấp endpoint chưa có lựa chọn. Bộ docs vẫn có 39 API-ID, 17 DEC `ACCEPTED`, 5 DEC `OPEN` và 10 ADR. API nghiệp vụ vẫn `NOT_IMPLEMENTED`, các TC đầy đủ vẫn `NOT_RUN`. [Xác nhận](../decisions/open-decisions.md#evidence-http-contracts-2026-11-30), [kế hoạch và kiểm tra](../plans/2026-11-30-http-contract-decisions.md).
+
+<a id="database-transactions-2026-11-30"></a>
+
+## Xác nhận giao dịch và phục hồi media ngày 30/11/2026
+
+DEC-022 chuyển sang `ACCEPTED` cho MVP local. Đã xác nhận migration riêng cho `request_ip` nhận `NULL`, thứ tự khóa khi duyệt Creator và khi đổi trạng thái hiển thị playlist, giao dịch đếm và lịch dọn cooldown, cùng phục hồi media bằng advisory lock và kiểm tra tham chiếu. Migration khởi tạo vẫn là file chín bảng đã chạy theo bằng chứng ngày 20/11. Migration OTP nullable, API nghiệp vụ và job dọn còn `NOT_IMPLEMENTED`. Cả 21 TC đầy đủ vẫn `NOT_RUN`. Bộ tài liệu có 39 API-ID, 18 DEC `ACCEPTED`, 4 DEC `OPEN` và 11 ADR. [Xác nhận](../decisions/open-decisions.md#evidence-database-transactions-2026-11-30), [kế hoạch và kiểm tra](../plans/2026-11-30-database-transaction-decisions.md).
+
+<a id="http-contract-closure-2026-11-30"></a>
+
+## Hoàn tất hợp đồng HTTP local ngày 30/11/2026
+
+DEC-017 chuyển sang `ACCEPTED` cho MVP local. Đã đồng bộ thứ tự kiểm tra request, challenge 401, lỗi trường, Guest, PATCH cover, điều kiện audio, slug, hành vi quản trị và response của 15 API. Sổ có 19 DEC `ACCEPTED`, 3 DEC `OPEN` (DEC-015/016/020), 11 ADR và 39 API-ID. API nghiệp vụ vẫn `NOT_IMPLEMENTED`, 21 TC đầy đủ vẫn `NOT_RUN`. [Xác nhận](../decisions/open-decisions.md#evidence-http-contract-closure-2026-11-30), [kết quả kiểm tra tài liệu](../plans/2026-11-30-close-http-contract.md).
+
+<a id="otp-ip-nullable-2026-11-30"></a>
+
+## Triển khai migration OTP nullable ngày 30/11/2026
+
+Run ID **OTP-SCHEMA-20261130-01**, Asia/Saigon. Windows/PowerShell, Node.js 24.14.1, npm 11.11.0, PostgreSQL 18.4. Cụm PostgreSQL thử riêng dùng loopback và xác thực SCRAM. Một DB làm kiểm tra nâng cấp/rollback, một DB trống chạy bộ test. Đã dừng cụm và dọn dữ liệu thử. [Migration tiến](../../backend/migrations/20261130000000000_otp-request-ip-nullable.js), [kế hoạch](../plans/2026-11-30-implement-otp-ip-nullable.md).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| Nâng cấp DB đã áp baseline chín bảng | `PASS` | Cột chuyển từ NOT NULL sang nullable. Hàng OTP đã có và định nghĩa từng index giữ nguyên. Chèn OTP có IP NULL thành công. Hai dòng lịch sử, chạy lại không áp thêm. |
+| Rollback khi còn OTP có IP NULL | `PASS` | Migration down trả SQLSTATE `23502`. Dữ liệu, index, nullability và hai dòng lịch sử giữ nguyên. |
+| Rollback khi IP đều khác NULL, rồi áp lại | `PASS` | Down đặt lại NOT NULL, giữ hàng OTP có IP và index, để lại một dòng lịch sử. Chèn NULL bị từ chối. Up áp lại thành công. |
+| `npm test` trên DB trống và `npm run migrate` trên DB đã nâng cấp | `PASS` | Bốn test qua, 0 lỗi. Chín bảng, hai migration, chèn OTP cả NULL và IP cũ. CLI báo không có migration mới trên DB đã nâng cấp. |
+| `npm run lint` | `PASS` | ESLint thoát 0. |
+
+Phần DDL OTP nullable của TC-19 đã qua. TC-19 đầy đủ vẫn `NOT_RUN` do seed/demo và DDL/seed cũ chưa chạy. API OTP vẫn `NOT_IMPLEMENTED`.

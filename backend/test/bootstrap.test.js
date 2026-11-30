@@ -30,7 +30,7 @@ test('the bootstrap server connects to PostgreSQL and responds over HTTP', async
   await response.text();
 });
 
-test('one migration installs all nine tables and can be rerun', async () => {
+test('the migration chain installs all nine tables and can be rerun', async () => {
   const tables = [
     'auth_sessions', 'creator_applications', 'genres', 'listen_cooldowns', 'otp_challenges',
     'playlist_tracks', 'playlists', 'tracks', 'users',
@@ -41,8 +41,11 @@ test('one migration installs all nine tables and can be rerun', async () => {
     ORDER BY table_name
   `);
   assert.deepEqual(rows.map(({ table_name }) => table_name), tables);
-  const history = await pool.query('SELECT name FROM public.pgmigrations');
-  assert.deepEqual(history.rows, [{ name: '20261120000000000_create-initial-schema' }]);
+  const history = await pool.query('SELECT name FROM public.pgmigrations ORDER BY id');
+  assert.deepEqual(history.rows, [
+    { name: '20261120000000000_create-initial-schema' },
+    { name: '20261130000000000_otp-request-ip-nullable' },
+  ]);
 
   const indexes = [
     'auth_sessions_user_id_idx',
@@ -92,19 +95,21 @@ test('the account schema enforces identity, ownership and OTP invariants', async
     const otpSql = `
       INSERT INTO public.otp_challenges (
         id, user_id, purpose, code_digest, request_ip, delivery_status, created_at, expires_at
-      ) VALUES ($1, $2, 'verify_email', $3, '127.0.0.1', 'reserved', now(), now() + interval '5 minutes')
-      RETURNING failed_attempts
+      ) VALUES ($1, $2, 'verify_email', $3, $4, 'reserved', now(), now() + interval '5 minutes')
+      RETURNING failed_attempts, host(request_ip) AS request_ip
     `;
     const firstOtp = randomUUID();
     const digest = Buffer.alloc(32);
-    const { rows: [otp] } = await client.query(otpSql, [firstOtp, user.id, digest]);
+    const { rows: [otp] } = await client.query(otpSql, [firstOtp, user.id, digest, null]);
     assert.equal(otp.failed_attempts, 0);
-    await expectConstraintError(client, '23505', otpSql, [randomUUID(), user.id, digest]);
+    assert.equal(otp.request_ip, null);
+    await expectConstraintError(client, '23505', otpSql, [randomUUID(), user.id, digest, null]);
     await expectConstraintError(client, '23514', 'UPDATE public.otp_challenges SET failed_attempts = 4 WHERE id = $1', [firstOtp]);
     await expectConstraintError(client, '23514', 'UPDATE public.otp_challenges SET code_digest = $1 WHERE id = $2', [Buffer.alloc(31), firstOtp]);
     await expectConstraintError(client, '23514', 'UPDATE public.otp_challenges SET consumed_at = now(), invalidated_at = now() WHERE id = $1', [firstOtp]);
     await client.query('UPDATE public.otp_challenges SET invalidated_at = now() WHERE id = $1', [firstOtp]);
-    await client.query(otpSql, [randomUUID(), user.id, digest]);
+    const { rows: [replacementOtp] } = await client.query(otpSql, [randomUUID(), user.id, digest, '127.0.0.1']);
+    assert.equal(replacementOtp.request_ip, '127.0.0.1');
 
     const sessionSql = `
       INSERT INTO public.auth_sessions (id, user_id, csrf_token, created_at, expires_at)

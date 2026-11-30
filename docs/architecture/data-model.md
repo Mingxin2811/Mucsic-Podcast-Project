@@ -98,7 +98,7 @@ DDL chưa có CHECK format slug hoặc phân loại genre riêng cho music/podca
 | lyrics | TEXT | Có | NULL | Lời bài hát |
 | description | TEXT | Có | NULL | Mô tả/show notes |
 
-Không có constraint đảm bảo creator đã duyệt, phân biệt lyrics theo type hoặc file tồn tại. Quy tắc duration/file đích đã chọn tại DEC-009/DEC-011; DDL quan sát chưa thực thi các quy tắc đó. Chính sách text theo DEC-021 đã chốt ở BR-006; nhận diện HTML/đếm ký tự còn DEC-017. `artist_name` là metadata biểu diễn, không thay thế `creator_id` khi kiểm tra sở hữu.
+Không có constraint đảm bảo creator đã duyệt, phân biệt lyrics theo type hoặc file tồn tại. Quy tắc duration/file đích đã chọn tại DEC-009/DEC-011; DDL quan sát chưa thực thi các quy tắc đó. Chính sách text theo DEC-021 đã chốt ở BR-006; kiểm tra thẻ HTML và đếm điểm mã Unicode theo [quy ước API](../api/README.md). `artist_name` là metadata biểu diễn, không thay thế `creator_id` khi kiểm tra sở hữu.
 
 <a id="playlists"></a>
 
@@ -162,20 +162,20 @@ Hướng dẫn thao tác dữ liệu ở [local setup](../development/local-setu
 
 Mô hình đầy đủ giữ năm bảng nghiệp vụ và bổ sung bốn bảng. [Migration khởi tạo](../../backend/migrations/20261120000000000_create-initial-schema.js) tạo đủ chín bảng. Năm bảng/40 cột/chín index phía trên mô tả DDL reset cũ. [ADR-0007](../decisions/adr-0007-single-initial-database-migration.md).
 
-| Thành phần | CONFIRMED | Chi tiết còn OPEN |
+| Thành phần | CONFIRMED | Tham chiếu và phần còn lại |
 | --- | --- | --- |
-| users | Email trim/lowercase UNIQUE, email_verified_at NULL lúc đăng ký, password scrypt và users.role là nguồn quyền. [Schema khởi tạo](#initial-auth-schema). | Chi tiết wire DEC-017. |
-| otp_challenges | Mục đích đăng ký/reset, HMAC với secret riêng, thời hạn/số lần sai và trạng thái gửi. Đếm lượt cấp theo user và mục đích. [Schema khởi tạo](#initial-auth-schema). | [Thay đổi local dự kiến](#reset-request-ip-storage) cho phép `request_ip` nhận `NULL`. |
-| auth_sessions | UUID/user/thời hạn/thu hồi/CSRF, 24 giờ tuyệt đối, nhiều phiên, bền qua restart. [Schema khởi tạo](#initial-auth-schema). | Wire và Origin DEC-017. |
-| creator_applications | Hồ sơ, dữ liệu kênh hiện tại, một pending và một approved/user | Thứ tự khóa khi review và thao tác đồng thời DEC-022. |
-| genres, tracks | Genre có tên và slug UNIQUE. Track có FK thể loại/chủ, thời lượng dương, lượt nghe không âm và `search_text` bắt buộc. | `pg_trgm` chỉ xem xét sau phép đo DEC-012. Recovery media còn DEC-022. |
-| listen_cooldowns | Một định danh user hoặc Guest UUID, một hàng theo cặp track/định danh, index mốc đếm | Giao dịch đếm đồng thời và scheduler còn DEC-022. |
-| playlists, playlist_tracks | Playlist thuộc user. PK cặp, sort_order >0, UNIQUE thứ tự kiểm lúc commit | Thứ tự khóa với trạng thái track/user và đọc reorder ở DEC-022. |
+| users | Email trim/lowercase UNIQUE, email_verified_at NULL lúc đăng ký, password scrypt và users.role là nguồn quyền. [Schema khởi tạo](#initial-auth-schema). | [Response đăng nhập và /me](../api/auth.md#api-04) lấy thông tin kênh từ hồ sơ đã duyệt. |
+| otp_challenges | Mục đích đăng ký/reset, HMAC với secret riêng, thời hạn/số lần sai và trạng thái gửi. Đếm lượt cấp theo user và mục đích. [Schema khởi tạo](#initial-auth-schema). | [Migration OTP nullable](#reset-request-ip-storage) cho phép `request_ip` nhận `NULL`. |
+| auth_sessions | UUID/user/thời hạn/thu hồi/CSRF, 24 giờ tuyệt đối, nhiều phiên, bền qua restart. [Schema khởi tạo](#initial-auth-schema). | [Hợp đồng Origin và cookie](../api/README.md). |
+| creator_applications | Hồ sơ, dữ liệu kênh hiện tại, một pending và một approved/user | [Giao dịch duyệt](#creator-review-transaction). |
+| genres, tracks | Genre có tên và slug UNIQUE. Track có FK thể loại/chủ, thời lượng dương, lượt nghe không âm và `search_text` bắt buộc. | `pg_trgm` chỉ xem xét sau phép đo DEC-012. [Phục hồi media](security-and-media.md#file-lifecycle). |
+| listen_cooldowns | Một định danh user hoặc Guest UUID, một hàng theo cặp track/định danh, index mốc đếm | [Giao dịch đếm và lịch dọn](#listen-cooldown-transaction). |
+| playlists, playlist_tracks | Playlist thuộc user. PK cặp, sort_order >0, UNIQUE thứ tự kiểm lúc commit | [Giao dịch playlist và hiển thị](#playlist-visibility-transactions). |
 | Chung | TIMESTAMPTZ/UTC, ảnh mặc định do app cấp, soft delete giữ hàng-file-liên kết, seed riêng | Wire và vận hành thuộc các DEC tương ứng. |
 
 `creatorStatus` suy ra từ hồ sơ mới nhất theo `submitted_at DESC, id DESC`, hoặc `none` nếu chưa có hồ sơ. `users.role` cấp quyền. API-25 dùng application ID. Cột `submitted_channel_name`/`submitted_bio` giữ dữ liệu lúc nộp. Hồ sơ đã duyệt lưu `channel_name`/`channel_bio` cho kênh hiện tại. Hồ sơ đã xét cần người duyệt và mốc duyệt. `rejection_reason` chỉ dùng cho hồ sơ bị từ chối.
 
-Giao dịch auth lấy khóa hàng user trước theo [vòng đời auth](security-and-media.md#auth-transaction-order). Review khóa hàng hồ sơ, cooldown và tăng `play_count` cùng transaction. Ban tạm ẩn track của Creator. Unban chỉ hiện lại track chưa bị gỡ và yêu cầu đăng nhập lại. Thứ tự khóa giữa các bảng nghiệp vụ sau auth còn ở DEC-022.
+Giao dịch auth lấy khóa hàng user trước theo [vòng đời auth](security-and-media.md#auth-transaction-order). Thứ tự khóa và các giao dịch liên quan được xác nhận tại [DEC-022](../decisions/open-decisions.md#dec-022).
 
 <a id="initial-auth-schema"></a>
 
@@ -195,7 +195,7 @@ Migration biểu diễn mục đích OTP bằng `verify_email` và `reset_passwo
 
 ### Cột IP trong bản local
 
-Migration khởi tạo chín bảng khai báo `request_ip inet NOT NULL` và index `(request_ip, created_at)`. DEC-014/022 xác nhận migration tiến bỏ ràng buộc `NOT NULL` để bản local lưu `NULL`. Thay đổi còn chờ triển khai. Bảng riêng đếm mọi yêu cầu reset theo IP đã chọn ở mốc 21/11 nay thuộc hướng mở rộng tương lai. [Xác nhận local](../decisions/open-decisions.md#evidence-local-runtime-2026-11-22).
+Migration khởi tạo chín bảng khai báo `request_ip inet NOT NULL` và index `(request_ip, created_at)`. DEC-014/022 xác nhận migration tiến riêng chạy `ALTER TABLE public.otp_challenges ALTER COLUMN request_ip DROP NOT NULL` để bản local lưu `NULL`. Migration giữ index, dữ liệu và file khởi tạo. Khi rollback, `SET NOT NULL` chỉ thành công nếu cột không còn giá trị `NULL`. Nếu còn `NULL`, để rollback thất bại và giữ dữ liệu. [Migration tiến](../../backend/migrations/20261130000000000_otp-request-ip-nullable.js) đã được kiểm chứng trên PostgreSQL 18.4 thử riêng. [Kết quả](../project/status.md#otp-ip-nullable-2026-11-30). Bảng riêng đếm mọi yêu cầu reset theo IP đã chọn ở mốc 21/11 nay thuộc hướng mở rộng tương lai. [Xác nhận local](../decisions/open-decisions.md#evidence-local-runtime-2026-11-22).
 
 ### Schema sáu bảng nghiệp vụ bổ sung
 
@@ -210,9 +210,36 @@ Các FK dùng `ON DELETE RESTRICT`. Cột tự sinh của `creator_applications`
 | `playlists` | Có chủ và tên. Mô tả, cover và `deleted_at` nullable. |
 | `playlist_tracks` | PK `(playlist_id, track_id)`, `sort_order > 0`, UNIQUE vị trí `DEFERRABLE INITIALLY DEFERRED`. |
 
+<a id="business-transactions"></a>
+
+### Giao dịch nghiệp vụ
+
+Theo [DEC-022](../decisions/open-decisions.md#dec-022), dùng transaction ngắn ở `READ COMMITTED` và dùng cùng một client `pg` từ `BEGIN` đến `COMMIT` hoặc `ROLLBACK`. Nếu cần advisory lock, lấy trước khóa hàng. Thứ tự khóa hàng là `users` → `tracks` → `playlists` → các hàng phụ thuộc của luồng. Khóa nhiều hàng cùng bảng theo ID tăng dần. Kiểm lại điều kiện và quyền dựa trên dữ liệu đã khóa. Trả thành công sau commit. Giữ thao tác gọi Resend, băm mật khẩu và kiểm tra file ngoài khoảng giữ khóa theo từng luồng. [Giao dịch auth và OTP](security-and-media.md#auth-transaction-order).
+
+<a id="creator-review-transaction"></a>
+
+#### Creator
+
+Khi nộp hồ sơ, khóa hàng người nộp rồi kiểm tra lại tài khoản và hồ sơ pending. Khi review, khóa hàng Admin và người nộp theo ID tăng dần rồi khóa hàng hồ sơ. Kiểm lại quyền Admin, trạng thái người nộp và hồ sơ vẫn pending. Khi approve, cập nhật hồ sơ và `users.role` cùng transaction. Nếu hai Admin cùng review, lần sau nhận `409 CONFLICT` khi hồ sơ đã được xử lý. [API-25](../api/admin.md#api-25).
+
+<a id="playlist-visibility-transactions"></a>
+
+#### Playlist và trạng thái hiển thị
+
+- Dùng một advisory lock cấp transaction cho trạng thái hiển thị track trong playlist. Thao tác ghi playlist lấy khóa chia sẻ. Gỡ track hoặc khóa/mở khóa Creator lấy khóa độc quyền. Cả hai lấy khóa này trước khóa hàng. Khi có nhiều playlist bị ảnh hưởng, khóa các hàng playlist theo ID tăng dần.
+- Reorder lấy khóa playlist rồi đọc lại tập ID hiển thị. Nếu tập không khớp payload, trả `409`. Khi khớp, ghi thứ tự hiển thị đã gửi, tiếp theo là các liên kết ẩn. Thêm track đưa vào cuối nhóm hiển thị, gỡ liên kết thì đánh lại thứ tự.
+- Khi track bị ẩn, chuyển liên kết xuống nhóm ẩn. Khi track hiện lại, đặt sau các track đang hiển thị và trước nhóm vẫn ẩn, kể cả khi người dùng chưa reorder. Giữ thứ tự tương đối trong mỗi nhóm. Chỉ cập nhật các playlist chưa xóa có liên kết bị ảnh hưởng, trong cùng giao dịch với thay đổi trạng thái. Mở khóa chỉ ảnh hưởng các track chưa bị gỡ riêng.
+- Dùng `sort_order` từ 1 và giữ UNIQUE kiểm lúc commit. Khi đọc playlist, bỏ track ẩn khỏi kết quả và `trackCount`, đồng thời trả thứ tự hiển thị liên tục. [API-38](../api/playlists.md#api-38).
+
+<a id="listen-cooldown-transaction"></a>
+
+#### Lượt nghe
+
+Khóa hàng chủ track rồi hàng track. Kiểm tra lại trạng thái của cả hai. Lấy mốc giờ DB sau khi đã có khóa, rồi upsert theo khóa `(track_id, user_id, guest_id)` hiện có. Chỉ ghi mốc mới nếu chưa có hàng hoặc mốc lần trước cách ít nhất 30 phút. Chỉ tăng `play_count` nếu upsert thực sự ghi. Hai thay đổi commit cùng nhau. Job dọn cooldown quá 7 ngày chạy khi khởi động và mỗi giờ. [API-08](../api/tracks.md#api-08).
+
 ### Media và recovery state
 
-[File lifecycle](security-and-media.md#file-lifecycle): publish trước COMMIT/đối chiếu kết quả chưa rõ/dọn startup-30 phút->24 giờ/bỏ active-tham chiếu kể cả soft delete/cover cũ sau commit giữ nguyên. Active/commit outcome/danh sách dọn/chống scan-delete race còn DEC-014/022; chưa chọn queue/journal. Chín bảng nghiệp vụ không đóng câu hỏi dữ liệu kỹ thuật bổ sung.
+[Vòng đời file](security-and-media.md#file-lifecycle) sở hữu quy tắc khóa công bố/dọn, đối chiếu tham chiếu sau COMMIT chưa rõ, xử lý cover cũ và lịch quét. Các quy tắc dùng các tham chiếu hiện có trong schema. Triển khai và kiểm chứng còn chờ mốc upload.
 
 ### Migration khởi tạo
 

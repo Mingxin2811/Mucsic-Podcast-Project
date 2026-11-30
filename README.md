@@ -2,7 +2,7 @@
 
 Soundwave là dự án website nghe nhạc và podcast trong học phần Quản lý dự án phần mềm tại PTIT. [Docs](docs/README.md) quản lý yêu cầu, backend, database, kiểm thử và quản lý dự án; chưa đặc tả frontend.
 
-Backend có cấu hình local, entrypoint HTTP, một migration khởi tạo chín bảng nghiệp vụ và kiểm thử tích hợp. Frontend vẫn là khung thư mục. [Thiết lập local](docs/development/local-setup.md), [kết quả kiểm chứng](docs/project/status.md#single-database-migration-2026-11-20).
+Backend có cấu hình local, entrypoint HTTP, migration khởi tạo chín bảng, migration OTP nullable và kiểm thử tích hợp. Frontend vẫn là khung thư mục. [Thiết lập local](docs/development/local-setup.md), [kết quả kiểm chứng](docs/project/status.md#otp-ip-nullable-2026-11-30).
 
 - Thành viên mới: [tổng quan](docs/project/overview.md) → [mục lục](docs/README.md).
 - Coding agent: [AGENTS](AGENTS.md) → [workflow](docs/development/workflow.md) → [sổ DEC](docs/decisions/open-decisions.md).
