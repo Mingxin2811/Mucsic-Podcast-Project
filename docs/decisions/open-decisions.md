@@ -106,6 +106,8 @@ Sau khi xác nhận phương án bổ sung bao phủ các mục còn mở và gi
 | [DEC-020](#dec-020) | Bộ dữ liệu demo và media | `OPEN` |
 | [DEC-021](#dec-021) | Định dạng lyrics và show notes | `ACCEPTED` |
 | [DEC-022](#dec-022) | Ràng buộc schema đích | `ACCEPTED` |
+| [DEC-023](#dec-023) | Modular Monolith và ranh giới module backend | `ACCEPTED` |
+| [DEC-024](#dec-024) | Prisma Client cho repository Auth | `ACCEPTED` |
 
 <a id="dec-001"></a>
 
@@ -458,6 +460,8 @@ Cần xác nhận hệ quản trị đích, phiên bản hỗ trợ và môi tr�
 
 ## DEC-014 Toolchain backend và database
 
+Phần truy cập dữ liệu backend hiện hành được cập nhật tại [DEC-024](#dec-024). `node-pg-migrate` tiếp tục quản lý schema.
+
 Trạng thái: `ACCEPTED`. Người dùng trong phiên xác nhận ngày **22/11/2026**. [Bằng chứng](#evidence-local-runtime-2026-11-22), [ADR-0010](adr-0010-local-runtime-scope.md).
 
 ### Kết quả hiện hành đã xác nhận
@@ -743,3 +747,19 @@ Cần tên/kiểu cột, FK/index/default/null, lưu OTP an toàn, quan hệ rol
 SQL hiện dùng `sort_order DEFAULT 1`; có mô tả dữ liệu dùng mặc định 0. Các cột ảnh có DEFAULT nhưng vẫn cho phép NULL; quy tắc nghiệp vụ về giá trị thiếu chưa đầy đủ. Duration/play_count/sort_order chưa có CHECK không âm; chưa có ràng buộc đồng bộ role–creator_status. Cơ chế soft delete được yêu cầu nhưng FK CASCADE chỉ tác động khi DELETE vật lý.
 
 Cần xác nhận schema đích, ràng buộc đặt tại database hay nghiệp vụ, chính sách xóa vật lý/khôi phục và thứ tự trong playlist. Bản từ điển dữ liệu ghi nguyên SQL hiện có; việc ghi nhận này không chốt giữ nguyên thiết kế. Ảnh hưởng: toàn bộ schema, BR-002/BR-004/BR-008, TC-13/TC-16/TC-19. Người chốt/kết quả: chưa xác định; không có mặc định.
+
+<a id="dec-023"></a>
+
+## DEC-023 Modular Monolith và ranh giới module backend
+
+Trạng thái `ACCEPTED`. Ngày 01/12/2026, người dùng yêu cầu thực hiện kế hoạch chuyển Auth sang Modular Monolith sau khi xem phạm vi và các tiêu chí kiểm chứng. [Kế hoạch đã xác nhận](../plans/2026-12-01-modular-monolith-auth.md).
+
+Chọn Auth, Creator, Tracks và Playlists làm ranh giới nghiệp vụ trong một backend Express dùng chung PostgreSQL. Mỗi module dùng ba tầng và giao diện `index.js`. Tầng ứng dụng điều phối giao dịch liên module theo DEC-022. Auth/OTP là phần chuyển mã của đợt này. Creator, Tracks và Playlists là thiết kế đích. [ADR-0012](adr-0012-modular-monolith.md), [hiện trạng](../project/status.md#modular-monolith-auth-2026-12-01).
+
+<a id="dec-024"></a>
+
+## DEC-024 Prisma Client cho repository Auth
+
+Trạng thái `ACCEPTED`. Ngày 01/12/2026, người dùng yêu cầu thực hiện kế hoạch chuyển repository sang Prisma. [Kế hoạch đã xác nhận](../plans/2026-12-01-adopt-prisma-auth.md).
+
+Prisma 7.10.1 và adapter PostgreSQL thay cách gọi `pg` trực tiếp trong hai repository Auth. `node-pg-migrate` tiếp tục áp migration. Repository giữ SQL tham số hóa qua Prisma cho thao tác chuyên biệt. Quy tắc giao dịch DEC-022 áp dụng trên cùng Prisma transaction client. [ADR-0013](adr-0013-prisma-auth-repositories.md), [hiện trạng](../project/status.md#prisma-auth-2026-12-01).

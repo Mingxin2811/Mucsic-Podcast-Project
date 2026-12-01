@@ -1,6 +1,6 @@
 # Hiện trạng và bằng chứng
 
-Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [migration chín bảng đã chạy](#single-database-migration-2026-11-20), [hợp đồng API](#api-contract-decisions-2026-11-22) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
+Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
 
 ## Kiểm kê và kiểm tra lịch sử 11/11/2026
 
@@ -257,3 +257,52 @@ Run ID **OTP-SCHEMA-20261130-01**, Asia/Saigon. Windows/PowerShell, Node.js 24.1
 | `npm run lint` | `PASS` | ESLint thoát 0. |
 
 Phần DDL OTP nullable của TC-19 đã qua. TC-19 đầy đủ vẫn `NOT_RUN` do seed/demo và DDL/seed cũ chưa chạy. API OTP vẫn `NOT_IMPLEMENTED`.
+
+<a id="listener-registration-2026-12-01"></a>
+
+## Triển khai đăng ký Listener và OTP ngày 01/12/2026
+
+Run ID **LISTENER-AUTH-20261201-01**, Asia/Saigon. Codex chạy trên checkout `438620d` cùng working tree triển khai. Môi trường Windows/PowerShell, Node.js 24.14.1, npm 11.11.0 và PostgreSQL 18.4. Cụm thử riêng lắng nghe loopback với SCRAM, DB trống nhận hai migration hiện có. Suite đi qua HTTP và giả lập Resend ở lớp `fetch`. Dữ liệu thử được tách theo email và dọn sau mỗi test. [Kế hoạch](../plans/2026-12-01-implement-listener-registration.md), [suite](../../backend/test/registration.test.js).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm test` trên DB thử mới | `PASS` | 16 qua, 0 lỗi. Gồm 4 test bootstrap/schema và 12 test đăng ký/OTP. Sau khi dọn fixture, số hàng `pgmigrations/users/otp_challenges/auth_sessions` là `2/0/0/0`. |
+| TC-01 | `PASS` | `201` tạo Listener chờ xác minh. Email trùng được chuẩn hóa và chỉ tạo một hàng khi hai request cạnh tranh. Nhánh đủ 24 giờ trả `202` trên cùng ID và đổi tên/hash. Đã kiểm tra validation HTTP, lỗi gửi `503` và trạng thái tài khoản. |
+| TC-02 với Resend giả lập | `PASS` | OTP đúng chỉ dùng được một lần. Mã hết hạn, bị thay hoặc sai đến lần ba xử lý đúng trạng thái. Sai mật khẩu giữ bộ đếm. Đã kiểm tra hạn mức chung, tranh lượt cuối, cửa sổ 15 giây, timeout, cập nhật kết quả muộn, dọn lịch sử đăng ký và `request_ip = NULL`. |
+| `npm run lint` | `PASS` | ESLint thoát 0. |
+| `git diff --check` và kiểm tra tĩnh | `PASS` | Không có lỗi khoảng trắng ở phần thay đổi và 6 file mới. Kiểm tra đích của 64 liên kết tương đối trong phần docs cập nhật. |
+
+API-01/30/31 là `PRESENT`. Phần gửi và nhận email thật của TC-02 vẫn `NOT_RUN`. Các phép thử hạn mức và dọn dùng mốc thời gian trong DB. Phần dọn kiểm tra trực tiếp thao tác được job gọi mỗi giờ. Đã dừng và dọn cụm PostgreSQL thử. [Nghiệm thu](../testing/acceptance.md#tc-02).
+
+<a id="modular-monolith-auth-2026-12-01"></a>
+
+## Chuyển Auth sang Modular Monolith ngày 01/12/2026
+
+Run ID **AUTH-MODULE-20261201-01**, Asia/Saigon. Nền `438620d` cùng working tree đã có API-01/30/31. Codex chạy trên Windows/PowerShell, Node.js 24.14.1, npm 11.11.0 và PostgreSQL 18.4. Dùng hai DB trống trong cụm PostgreSQL thử riêng với loopback và SCRAM. Test HTTP giả lập Resend ở lớp `fetch`. Đã dừng và dọn cụm thử. [Kế hoạch](../plans/2026-12-01-modular-monolith-auth.md), [ADR-0012](../decisions/adr-0012-modular-monolith.md).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm test` trước refactor | `PASS` | 16 qua, 0 lỗi. Bootstrap/schema và Auth/OTP chạy với hai migration hiện có. |
+| `npm test` sau refactor | `PASS` | 20 qua, 0 lỗi. Giữ 16 test hồi quy, gồm TC-01 và phần giả lập của TC-02. Sau khi dọn fixture, số hàng `pgmigrations/users/otp_challenges/auth_sessions` là `2/0/0/0`. |
+| Kiểm tra ranh giới module trong `npm test` | `PASS` | 4 test. Chấp nhận import qua `index.js`, phát hiện import/re-export trực tiếp vào nội bộ, phát hiện phụ thuộc vòng và kiểm tra mã backend hiện tại. |
+| `npm run lint` | `PASS` | ESLint thoát 0. |
+| `git diff --check` và kiểm tra tĩnh | `PASS` | Kiểm tra khoảng trắng ở diff và file mới, 96 liên kết trong phần docs thay đổi và danh mục 20 DEC `ACCEPTED`, 3 DEC `OPEN`, 12 ADR. |
+
+Auth có ba tầng và giao diện `index.js`. Creator, Tracks và Playlists là thiết kế đích. Gửi và nhận OTP thật giữ trạng thái `NOT_RUN` của TC-02. [Cấu trúc và ranh giới](../architecture/overview.md#modular-monolith).
+
+<a id="prisma-auth-2026-12-01"></a>
+
+## Chuyển repository Auth sang Prisma ngày 01/12/2026
+
+Run ID **AUTH-PRISMA-20261201-01**, Asia/Saigon. Nền `438620d` cùng working tree Auth theo Modular Monolith. Codex chạy trên Windows/PowerShell, Node.js 24.14.1, npm 11.11.0, PostgreSQL 18.4 và Prisma 7.10.1. Dùng hai DB thử riêng cùng cụm loopback/SCRAM và Resend giả lập. Đã dừng và dọn cụm thử. [DEC-024](../decisions/open-decisions.md#dec-024), [kế hoạch](../plans/2026-12-01-adopt-prisma-auth.md).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `prisma db pull`, `prisma validate`, `npm run prisma:generate` | `PASS` | Đọc chín bảng nghiệp vụ và `pgmigrations`. Client ESM sinh ra được nạp trực tiếp bằng Node.js 24. Đọc `User` và `OtpChallenge` qua Prisma, rồi xác nhận pool do ứng dụng sở hữu vẫn dùng được sau `$disconnect()`. |
+| `npm test` trước chuyển | `PASS` | 20 qua, 0 lỗi. |
+| `npm test` sau chuyển | `PASS` | 22 qua, 0 lỗi. Gồm hồi quy TC-01/02, OTP dùng lại được sau khi cập nhật tài khoản thất bại và rollback, và `503` khi ngắt kết nối DB qua proxy thử. Sau khi dọn fixture, số hàng `pgmigrations/users/otp_challenges/auth_sessions` là `2/0/0/0`. |
+| `pg_dump --schema-only` trước và sau | `PASS` | Cùng SHA-256 `B4F99D2A0EBE6B86B7CAF8BC6D80C518AEA924422775FAC82633061B6D58C64E`. DDL, ràng buộc và index vật lý khớp. |
+| `npm run lint` | `PASS` | ESLint thoát 0. |
+| `git diff --check` và kiểm tra tĩnh | `PASS` | 129 liên kết tài liệu đã đối chiếu. Hai migration giữ nguyên và client sinh ra nằm ngoài Git. |
+
+API-01/30/31 chạy qua Prisma Client trên pool `pg`. `node-pg-migrate` tiếp tục sở hữu hai migration. Prisma bỏ qua model `ListenCooldown` do khóa duy nhất có cột nullable. Phần gửi OTP thật của TC-02 vẫn `NOT_RUN`. [Ánh xạ schema](../architecture/data-model.md#prisma-schema-mapping), [nghiệm thu](../testing/acceptance.md#tc-02).

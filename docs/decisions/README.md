@@ -72,3 +72,7 @@ Ngày 30/11/2026 xác nhận quy tắc HTTP local và các nhánh của DEC-017 
 Cùng ngày, [ADR-0011](adr-0011-database-transactions-and-media-recovery.md) ghi thứ tự khóa giao dịch, phục hồi media và migration OTP nullable. DEC-022 chuyển sang `ACCEPTED`. Sổ hiện có 18 `ACCEPTED` và 4 `OPEN`. [Bằng chứng](open-decisions.md#evidence-database-transactions-2026-11-30).
 
 Cùng ngày, người dùng xác nhận hoàn tất hợp đồng HTTP local. DEC-017 chuyển sang `ACCEPTED`. Hiện có 19 `ACCEPTED` và 3 `OPEN` (DEC-015/016/020). [Bằng chứng](open-decisions.md#evidence-http-contract-closure-2026-11-30).
+
+Ngày 01/12/2026, [DEC-023](open-decisions.md#dec-023) và [ADR-0012](adr-0012-modular-monolith.md) ghi cấu trúc Modular Monolith và ranh giới module. Sổ có 20 `ACCEPTED` và 3 `OPEN` (DEC-015/016/020).
+
+Cùng ngày, [DEC-024](open-decisions.md#dec-024) và [ADR-0013](adr-0013-prisma-auth-repositories.md) ghi Prisma Client cho Auth và giữ `node-pg-migrate` quản lý schema. Sổ có 21 `ACCEPTED` và 3 `OPEN`.

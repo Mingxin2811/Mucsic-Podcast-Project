@@ -17,14 +17,16 @@ Get-Content -Encoding UTF8 database/seed_data.sql
 | --- | --- | --- |
 | Runtime | Node.js 24.22.3 LTS, Express 5, JavaScript ESM và npm | Chạy `npm ci` để cài phiên bản đã khóa tại `backend/`. |
 | Validation và auth | Zod, jose/HS256 và scrypt bất đồng bộ của Node. Hash, thủ tục thay khóa JWT local và ký cookie Guest đã chốt theo DEC-014. | Các nhánh HTTP đã xác nhận tại [quy ước API](../api/README.md). [Xác thực](../architecture/security-and-media.md). |
-| DB và migration | Baseline PostgreSQL 18.7, `pg.Pool`, SQL tham số hóa, `node-pg-migrate` | Một pool cho backend, tối đa 5 kết nối và 3 giây chờ kết nối. [Schema chín bảng](../architecture/data-model.md#target-model). |
+| DB và migration | Baseline PostgreSQL 18.7, Prisma 7.10.1 trên `pg.Pool`, `node-pg-migrate` | Một pool cho backend, tối đa 5 kết nối và 3 giây chờ kết nối. Auth dùng Prisma và SQL tham số hóa. [Schema chín bảng](../architecture/data-model.md#target-model), [DEC-024](../decisions/open-decisions.md#dec-024). |
 | Test và lint | `node:test`, HTTP `fetch`, DB thử riêng và ESLint | Test bootstrap dùng fixture rollback. Giả lập Resend thuộc test của luồng auth khi có endpoint. |
-| Email | Resend HTTPS qua `fetch` | Tài khoản, API key và domain gửi xác minh cần khi bật OTP thật. |
+| Email | Resend HTTPS qua `fetch` cho OTP đăng ký | Tài khoản, API key và domain gửi đã xác minh cần cho demo thật. |
 | Media | Filesystem của máy chạy backend. Thêm Multer 2.5.0, ffprobe/FFmpeg 8.1.3 và Sharp 0.35.5 ở mốc upload. | Các công cụ và [giới hạn xử lý](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration) đã chọn ở mức đặc tả. |
 
 ## Biến môi trường
 
-Tạo `.env` từ [`.env.example`](../../backend/.env.example) trong `backend/` khi chưa có file cấu hình. Điền URL của PostgreSQL 18 dành riêng cho Soundwave. Với test, đặt `TEST_DATABASE_URL` trong `.env.test` hoặc truyền qua môi trường đến một DB thử riêng. Giữ biến khóa JWT/OTP và Resend trống trong giai đoạn bootstrap. Backend dùng `APP_ORIGIN` ở dạng origin HTTP(S) chính tắc, ví dụ `http://127.0.0.1:3000`.
+Tạo `.env` từ [`.env.example`](../../backend/.env.example) trong `backend/` khi chưa có file cấu hình. Điền URL của PostgreSQL 18 dành riêng cho Soundwave. Với test, đặt `TEST_DATABASE_URL` trong `.env.test` hoặc truyền qua môi trường đến một DB thử riêng. Backend dùng `APP_ORIGIN` ở dạng origin HTTP(S) chính tắc, ví dụ `http://127.0.0.1:3000`.
+
+Để gọi API đăng ký và gửi lại, đặt `OTP_HMAC_SECRET_BASE64URL`, `RESEND_API_KEY` và `RESEND_FROM`. Xác minh email bằng mã đã cấp chỉ cần khóa HMAC. Thiếu cấu hình cần cho một API OTP thì API đó trả `503`. Có thể khởi động HTTP bootstrap để kiểm tra kết nối DB với ba biến này để trống. Bộ test cung cấp biến giả lập riêng.
 
 | Biến | Vai trò |
 | --- | --- |
@@ -38,15 +40,20 @@ Tạo `.env` từ [`.env.example`](../../backend/.env.example) trong `backend/` 
 
 ## Lệnh tại `backend/`
 
+Trong PowerShell trên Windows, dùng `npm.cmd` khi execution policy chặn `npm.ps1`. Ví dụ, `npm.cmd run prisma:generate` chạy script sinh Prisma Client.
+
 | Lệnh | Hành vi |
 | --- | --- |
 | `npm run dev` | Đọc `.env` và chạy Node watch. Kiểm tra kết nối DB trước khi lắng nghe HTTP. |
 | `npm start` | Chạy backend với biến môi trường cấp cho process. |
 | `npm run migrate` | Đọc `.env` nếu có, lấy `DATABASE_URL` rồi chạy các migration còn thiếu trong transaction với khóa migration. Chạy riêng trước khi khởi động app. |
-| `npm test` | Đọc `.env.test` nếu có, yêu cầu `TEST_DATABASE_URL`, áp migration lên DB thử rồi chạy `node:test` và HTTP `fetch`. Chạy tuần tự, fixture dữ liệu được rollback. |
+| `npm run prisma:generate` | Sinh Prisma Client từ schema đã commit, chạy được khi chưa cấu hình `DATABASE_URL`. Chạy sau khi cài package và sau khi cập nhật schema Prisma. |
+| `npm test` | Đọc `.env.test` nếu có, yêu cầu `TEST_DATABASE_URL`, áp migration lên DB thử rồi chạy `node:test` và HTTP `fetch`. Chạy tuần tự. Fixture schema rollback, fixture HTTP dọn theo email thử. |
 | `npm run lint` | Chạy ESLint trên mã backend. |
 
-Sau khi chuẩn bị DB local và `.env`, dùng `npm ci`, `npm run migrate` rồi `npm run dev`. Bootstrap trả HTTP 404 ở `/` vì chưa có route nghiệp vụ. Khi `DATABASE_URL` cũng có mặt, test từ chối URL thử trùng host, port và tên DB. Dùng DB thử riêng cho mỗi lần chạy đồng thời ở các tiến trình khác nhau. [Kiểm thử bootstrap](../../backend/test/bootstrap.test.js).
+Sau khi chuẩn bị DB local và `.env`, chạy `npm.cmd ci`, `npm.cmd run prisma:generate`, `npm.cmd run migrate` rồi `npm.cmd run dev`. Khi chỉ chạy kiểm thử, sinh client trước `npm.cmd test`. Thư mục `generated/prisma/` được Git bỏ qua, Node.js 24 nạp client TypeScript sinh ra từ mã JavaScript ESM. Đường dẫn `/` trả HTTP 404. Khi `DATABASE_URL` cũng có mặt, test từ chối URL thử trùng host, port và tên DB. Dùng DB thử riêng cho mỗi lần chạy đồng thời ở các tiến trình khác nhau. [Kiểm thử bootstrap](../../backend/test/bootstrap.test.js), [kiểm thử OTP](../../backend/test/registration.test.js).
+
+Khi đổi schema, viết và chạy migration trên DB đã chuẩn bị. Đặt `DATABASE_URL` của DB này trong PowerShell rồi chạy `.\node_modules\.bin\prisma.cmd db pull --print` tại `backend/` để xem ánh xạ. Cập nhật `schema.prisma` sau khi đối chiếu tên và ràng buộc, rồi sinh lại client. [Ánh xạ và ràng buộc](../architecture/data-model.md#prisma-schema-mapping).
 
 ## Demo local và dữ liệu bền vững
 

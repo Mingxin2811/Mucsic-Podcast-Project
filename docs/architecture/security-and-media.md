@@ -1,6 +1,6 @@
 # Xác thực và vòng đời media
 
-Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Triển khai NOT_IMPLEMENTED, kiểm chứng NOT_RUN. Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md).
+Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Đăng ký, xác minh, gửi lại OTP và dọn lịch sử đăng ký đã triển khai, kiểm chứng với Resend giả lập. Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md), kết quả ở [hiện trạng](../project/status.md#listener-registration-2026-12-01).
 
 ## Email, đăng ký và mật khẩu
 
@@ -116,4 +116,4 @@ Sau commit gỡ/khóa từ chối request mới, request đã bắt đầu đư�
 
 ## Bằng chứng cần có
 
-TC-02/TC-04: email thật, OTP dùng lại/sai/hết hạn/gửi lại, lỗi provider; TC-05: cookie/CSRF, thu hồi từng/tất cả phiên, restart và DB lỗi; TC-09: file giả, duration/CBR/VBR, file–DB lỗi, COMMIT không rõ và dọn rác; TC-11: cover cạnh tranh/rollback; TC-17: HTTP trực tiếp/HEAD/Range/cache sau gỡ/khóa; TC-18: quyền trước/sau review. Các scenario tại [acceptance](../testing/acceptance.md) đều NOT_RUN; thiếu expected wire thì báo BLOCKED khi thực thi, không tự chọn đáp án.
+TC-02/TC-04: email thật, OTP dùng lại/sai/hết hạn/gửi lại, lỗi provider. Các tình huống đăng ký đã chạy với Resend giả lập được ghi tại [hiện trạng](../project/status.md#listener-registration-2026-12-01). TC-05: cookie/CSRF, thu hồi từng/tất cả phiên, restart và DB lỗi. TC-09: file giả, duration/CBR/VBR, file–DB lỗi, COMMIT không rõ và dọn rác. TC-11: cover cạnh tranh/rollback. TC-17: HTTP trực tiếp/HEAD/Range/cache sau gỡ/khóa. TC-18: quyền trước/sau review. Xem trạng thái từng kịch bản tại [nghiệm thu](../testing/acceptance.md).

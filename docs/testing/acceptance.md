@@ -1,6 +1,6 @@
 # Kịch bản nghiệm thu backend
 
-Các kịch bản đầy đủ vẫn **NOT_RUN**. Backend đã có `npm test` chạy bằng `node:test` trên DB thử riêng. Lần chạy ngày 20/11/2026 có bốn test bootstrap và schema qua. Phần DDL khởi tạo của [TC-19](#tc-19) đã `PASS` theo lần chạy đó. Seed/demo và các kịch bản API nghiệp vụ vẫn chờ kiểm chứng. [Thiết lập test](../development/local-setup.md), [bằng chứng lần chạy](../project/status.md#single-database-migration-2026-11-20).
+[TC-01](#tc-01) và phần tích hợp giả lập của [TC-02](#tc-02) đã qua trên PostgreSQL thử riêng. Gửi OTP thật trong TC-02 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng đăng ký Listener](../project/status.md#listener-registration-2026-12-01).
 
 Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực thi nhánh còn thiếu kết quả mong đợi, ghi `BLOCKED` theo DEC tương ứng. [Chiến lược kiểm thử](strategy.md).
 
@@ -34,7 +34,7 @@ Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực t
 
 ## TC-01 Đăng ký và trùng email
 
-Trạng thái: `NOT_RUN`.
+Trạng thái `PASS` trên PostgreSQL 18.4 thử riêng, qua HTTP với Resend giả lập. [Run LISTENER-AUTH-20261201-01](../project/status.md#listener-registration-2026-12-01).
 
 **Đầu vào và thao tác** — API-01, API-30/31. Thử username trùng và các biên 1/2/50/51 ký tự sau trim, email trùng hoặc khác hoa thường, password 11/12/128/129 ký tự, password có khoảng trắng và lỗi gửi xác định. Thử đăng ký lại với email đã xác minh và email chưa xác minh ở hai phía mốc 24 giờ. Đối chiếu ID, tên, hash và số bản ghi. Gửi API-01 với Origin thiếu, sai và null, Content-Type sai, JSON hỏng và trường lạ. So schema lỗi trường với các đầu vào lỗi trường và JSON hỏng.
 
@@ -50,7 +50,7 @@ Trạng thái: `NOT_RUN`.
 
 ## TC-02 OTP đăng ký
 
-Trạng thái: `NOT_RUN`.
+Trạng thái phần tích hợp với Resend giả lập là `PASS`. Phần demo gửi và nhận email thật giữ `NOT_RUN`. [Run LISTENER-AUTH-20261201-01](../project/status.md#listener-registration-2026-12-01).
 
 **Đầu vào và thao tác** — Dùng Resend giả lập khi test tích hợp và gửi thật riêng khi demo. Thử xác minh/gửi lại với mật khẩu đúng/sai, OTP đúng/sai/hết hạn/đã dùng, mốc 60 giây, lượt thứ sáu/email và hai yêu cầu đồng thời cùng email khi còn một lượt. Thử timeout, lỗi gửi, `reserved` trước/sau 15 giây và dọn OTP sau bảy ngày. Thử gửi lại hoặc xác minh với Origin sai.
 
@@ -60,7 +60,7 @@ Ghi mã trước khi gọi Resend với timeout năm giây. Lỗi gửi xác đ�
 
 **Kiểm tra theo DEC-017 đã xác nhận** — Origin thiếu/sai hoặc null trả 403 FORBIDDEN.
 
-**Phụ thuộc** — API OTP chờ triển khai. [Migration OTP nullable](../project/status.md#otp-ip-nullable-2026-11-30) đã qua kiểm tra DDL.
+**Phụ thuộc** — Demo cần cấu hình Resend thật và địa chỉ nhận email thử. [Thiết lập local](../development/local-setup.md).
 
 **Bằng chứng cần có:** Clock/counters/user/OTP đã che trước-sau, email thật đã che mã, không dùng mock làm bằng chứng gửi mail thật.
 
@@ -96,7 +96,7 @@ API-33 thành công trả `204`, đồng thời đổi hash scrypt, đánh dấu
 
 **Kiểm tra theo DEC-017 đã xác nhận** — Origin không hợp lệ trả 403 FORBIDDEN. Với Origin hợp lệ giữ các nhánh OTP và phản hồi 202 chung đã xác nhận.
 
-**Phụ thuộc** — API OTP chờ triển khai. [Migration OTP nullable](../project/status.md#otp-ip-nullable-2026-11-30) đã qua kiểm tra DDL.
+**Phụ thuộc** — API OTP đặt lại mật khẩu chờ triển khai. [Migration OTP nullable](../project/status.md#otp-ip-nullable-2026-11-30) đã qua kiểm tra DDL.
 
 **Bằng chứng cần có** — Password/OTP/hash được che, status/body và thời gian phản hồi giữa các nhánh, bộ đếm email, kết quả job, user/phiên trước và sau reset, đăng nhập riêng sau reset.
 

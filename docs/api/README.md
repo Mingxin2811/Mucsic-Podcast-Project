@@ -1,6 +1,6 @@
 # Danh mục và quy ước API backend
 
-Danh mục có **39 API-ID**. Hợp đồng HTTP cho MVP local đã được xác nhận tại [DEC-017](../decisions/open-decisions.md#evidence-http-contract-closure-2026-11-30). Các API nghiệp vụ vẫn `NOT_IMPLEMENTED` và `NOT_RUN`.
+Danh mục có **39 API-ID**. Hợp đồng HTTP cho MVP local đã được xác nhận tại [DEC-017](../decisions/open-decisions.md#evidence-http-contract-closure-2026-11-30). API-01/30/31 đã triển khai và kiểm chứng với Resend giả lập. Các API nghiệp vụ còn lại `NOT_IMPLEMENTED` và `NOT_RUN`. [Bằng chứng](../project/status.md#listener-registration-2026-12-01).
 
 ## Quy ước chung CONFIRMED
 
@@ -143,4 +143,4 @@ Mọi trường được liệt kê là bắt buộc xuất hiện. Trường ch
 
 ## Quyết định liên quan và hiện trạng triển khai
 
-DEC-017 đã `ACCEPTED` cho hợp đồng HTTP local. Các API nghiệp vụ còn chờ triển khai. [Migration OTP nullable](../architecture/data-model.md#reset-request-ip-storage) đã được kiểm chứng trên DB thử. [DEC-022](../decisions/open-decisions.md#dec-022) chốt giao dịch và phục hồi file. Điều kiện đo thuộc DEC-015, bộ demo thuộc DEC-020 và quản trị dự án thuộc DEC-016. [Hiện trạng](../project/status.md#http-contract-closure-2026-11-30), [truy xuất](../requirements/traceability.md), [kiểm thử](../testing/acceptance.md).
+DEC-017 đã `ACCEPTED` cho hợp đồng HTTP local. [Migration OTP nullable](../architecture/data-model.md#reset-request-ip-storage) và ba API đăng ký, xác minh, gửi lại OTP đã được kiểm chứng trên DB thử. [DEC-022](../decisions/open-decisions.md#dec-022) chốt giao dịch và phục hồi file. Điều kiện đo thuộc DEC-015, bộ demo thuộc DEC-020 và quản trị dự án thuộc DEC-016. [Hiện trạng](../project/status.md#listener-registration-2026-12-01), [truy xuất](../requirements/traceability.md), [kiểm thử](../testing/acceptance.md).

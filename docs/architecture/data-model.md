@@ -210,11 +210,32 @@ Các FK dùng `ON DELETE RESTRICT`. Cột tự sinh của `creator_applications`
 | `playlists` | Có chủ và tên. Mô tả, cover và `deleted_at` nullable. |
 | `playlist_tracks` | PK `(playlist_id, track_id)`, `sort_order > 0`, UNIQUE vị trí `DEFERRABLE INITIALLY DEFERRED`. |
 
+<a id="module-data-ownership"></a>
+
+### Sở hữu dữ liệu theo module
+
+| Module | Bảng sở hữu |
+| --- | --- |
+| Auth | `users`, `otp_challenges`, `auth_sessions` |
+| Creator | `creator_applications` |
+| Tracks | `genres`, `tracks`, `listen_cooldowns` |
+| Playlists | `playlists`, `playlist_tracks` |
+
+Các bảng tiếp tục dùng chung PostgreSQL. Mỗi module thực hiện ghi qua repository nội bộ. Luồng ghi nhiều module gọi giao diện của từng module với cùng Prisma transaction client `tx`, theo thứ tự khóa bên dưới. Ví dụ, duyệt Creator phối hợp ghi `creator_applications` và `users.role`. [DEC-023](../decisions/open-decisions.md#dec-023), [DEC-024](../decisions/open-decisions.md#dec-024).
+
+<a id="prisma-schema-mapping"></a>
+
+### Ánh xạ schema Prisma
+
+[Schema Prisma](../../backend/prisma/schema.prisma) ánh xạ chín bảng nghiệp vụ và bảng lịch sử `pgmigrations`. Dùng `@map` và `@@map` để giữ tên vật lý khi Prisma dùng tên model và trường khác. `pgmigrations` được đánh dấu `@@ignore` vì thuộc `node-pg-migrate`. Prisma cũng bỏ qua `listen_cooldowns` vì khóa duy nhất chứa cột nullable. Luồng đếm khi triển khai sẽ giữ SQL nguyên tử qua Prisma để dùng `UNIQUE NULLS NOT DISTINCT` của bảng này.
+
+SQL migration là nguồn chuẩn cho `CHECK`, các partial index và `UNIQUE DEFERRABLE` của playlist. Khi đọc lại schema, đối chiếu cả hai partial unique index của hồ sơ Creator và quan hệ một người dùng có nhiều hồ sơ. Lần đọc hiện tại chỉ đưa một trong hai index vào schema tự sinh và đã được hiệu chỉnh theo DDL. [Kiểm chứng trước và sau](../project/status.md#prisma-auth-2026-12-01).
+
 <a id="business-transactions"></a>
 
 ### Giao dịch nghiệp vụ
 
-Theo [DEC-022](../decisions/open-decisions.md#dec-022), dùng transaction ngắn ở `READ COMMITTED` và dùng cùng một client `pg` từ `BEGIN` đến `COMMIT` hoặc `ROLLBACK`. Nếu cần advisory lock, lấy trước khóa hàng. Thứ tự khóa hàng là `users` → `tracks` → `playlists` → các hàng phụ thuộc của luồng. Khóa nhiều hàng cùng bảng theo ID tăng dần. Kiểm lại điều kiện và quyền dựa trên dữ liệu đã khóa. Trả thành công sau commit. Giữ thao tác gọi Resend, băm mật khẩu và kiểm tra file ngoài khoảng giữ khóa theo từng luồng. [Giao dịch auth và OTP](security-and-media.md#auth-transaction-order).
+Theo [DEC-022](../decisions/open-decisions.md#dec-022), dùng transaction ngắn ở `READ COMMITTED` trên cùng một kết nối PostgreSQL từ `BEGIN` đến `COMMIT` hoặc `ROLLBACK`. Với Prisma, dùng cùng `tx` cho truy vấn theo model và SQL tham số hóa. Auth chờ lấy transaction tối đa 3 giây và thực thi tối đa 5 giây. Nếu cần advisory lock, lấy trước khóa hàng. Thứ tự khóa hàng là `users` → `tracks` → `playlists` → các hàng phụ thuộc của luồng. Khóa nhiều hàng cùng bảng theo ID tăng dần. Kiểm lại điều kiện và quyền dựa trên dữ liệu đã khóa. Trả thành công sau commit. Giữ thao tác gọi Resend, băm mật khẩu và kiểm tra file ngoài khoảng giữ khóa theo từng luồng. [Giao dịch auth và OTP](security-and-media.md#auth-transaction-order), [DEC-024](../decisions/open-decisions.md#dec-024).
 
 <a id="creator-review-transaction"></a>
 

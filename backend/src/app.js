@@ -1,30 +1,47 @@
 import { once } from 'node:events';
 import { promisify } from 'node:util';
 import express from 'express';
-import { createDatabasePool } from './config/database.js';
+import { createDatabasePool, createPrismaClient } from './config/database.js';
+import { createAuthModule } from './modules/auth/index.js';
 
-export async function startServer({ databaseUrl, host, port }) {
+export async function startServer(config, { fetchEmail = fetch } = {}) {
+  const { databaseUrl, host, port } = config;
   const app = express();
   app.disable('x-powered-by');
 
   const pool = createDatabasePool(databaseUrl);
+  const prisma = createPrismaClient(pool);
+  const auth = createAuthModule({ prisma, config, fetchEmail });
+  app.use('/api/auth', auth.router);
+
+  async function closeDatabase() {
+    try {
+      await prisma.$disconnect();
+    } finally {
+      await pool.end();
+    }
+  }
+
   let server;
   try {
-    await pool.query('SELECT 1');
+    await prisma.$queryRaw`SELECT 1`;
     server = app.listen(port, host);
     await once(server, 'listening');
   } catch (error) {
-    await pool.end();
+    await closeDatabase();
     throw error;
   }
 
+  const stopOtpCleanup = auth.startOtpCleanup();
   return {
     server,
     async close() {
+      const cleanup = stopOtpCleanup();
       try {
         await promisify(server.close).call(server);
       } finally {
-        await pool.end();
+        await cleanup;
+        await closeDatabase();
       }
     },
   };
