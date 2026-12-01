@@ -4,18 +4,9 @@ import { after, before, test } from 'node:test';
 import { migrateDatabase } from '../scripts/migrations.js';
 import { startServer } from '../src/app.js';
 import { createDatabasePool } from '../src/config/database.js';
-import { readDatabaseUrl } from '../src/config/env.js';
+import { readTestDatabaseUrl } from '../src/config/env.js';
 
-const testDatabaseUrl = readDatabaseUrl('TEST_DATABASE_URL');
-
-function databaseTarget(connectionString) {
-  const { hostname, port, pathname } = new URL(connectionString);
-  return `${hostname.toLowerCase()}:${port || '5432'}${decodeURIComponent(pathname)}`;
-}
-
-if (process.env.DATABASE_URL && databaseTarget(testDatabaseUrl) === databaseTarget(process.env.DATABASE_URL)) {
-  throw new Error('TEST_DATABASE_URL must target a database separate from DATABASE_URL.');
-}
+const testDatabaseUrl = readTestDatabaseUrl();
 
 const pool = createDatabasePool(testDatabaseUrl);
 before(() => migrateDatabase(testDatabaseUrl));

@@ -1,0 +1,183 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  previewFeatures     = ["partialIndexes"]
+  importFileExtension = "ts"
+  moduleFormat        = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model AuthSession {
+  id        String    @id @db.Uuid
+  userId    Int       @map("user_id")
+  csrfToken Bytes     @map("csrf_token")
+  createdAt DateTime  @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onUpdate: NoAction)
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+model CreatorApplication {
+  id                   Int       @id @default(autoincrement())
+  userId               Int       @map("user_id")
+  submittedChannelName String    @map("submitted_channel_name")
+  submittedBio         String?   @map("submitted_bio")
+  activityField        String    @map("activity_field")
+  status               String    @default("pending")
+  submittedAt          DateTime  @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  reviewedBy           Int?      @map("reviewed_by")
+  reviewedAt           DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  rejectionReason      String?   @map("rejection_reason")
+  channelName          String?   @map("channel_name")
+  channelBio           String?   @map("channel_bio")
+  reviewer             User?     @relation("CreatorApplicationReviewer", fields: [reviewedBy], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  applicant            User      @relation("CreatorApplicationApplicant", fields: [userId], references: [id], onUpdate: NoAction)
+
+  @@unique([userId], map: "creator_applications_pending_user_idx", where: raw("(status = 'pending'::text)"))
+  @@unique([userId], map: "creator_applications_approved_user_idx", where: raw("(status = 'approved'::text)"))
+  @@index([userId, submittedAt(sort: Desc), id(sort: Desc)], map: "creator_applications_history_idx")
+  @@index([reviewedBy])
+  @@map("creator_applications")
+}
+
+model Genre {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  slug        String  @unique
+  description String?
+  tracks      Track[]
+
+  @@map("genres")
+}
+
+/// PostgreSQL enforces listener identity through UNIQUE NULLS NOT DISTINCT.
+/// Nullable identifier columns prevent a Prisma Client delegate for this model.
+model ListenCooldown {
+  trackId       Int      @map("track_id")
+  userId        Int?     @map("user_id")
+  guestId       String?  @map("guest_id") @db.Uuid
+  lastCountedAt DateTime @map("last_counted_at") @db.Timestamptz(6)
+  track         Track    @relation(fields: [trackId], references: [id], onUpdate: NoAction)
+  user          User?    @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([trackId, userId, guestId], map: "listen_cooldowns_track_listener_key")
+  @@index([lastCountedAt])
+  @@index([userId], where: raw("(user_id IS NOT NULL)"))
+  @@map("listen_cooldowns")
+  @@ignore
+}
+
+model OtpChallenge {
+  id             String    @id @db.Uuid
+  userId         Int       @map("user_id")
+  purpose        String
+  codeDigest     Bytes     @map("code_digest")
+  failedAttempts Int       @default(0) @map("failed_attempts") @db.SmallInt
+  requestIp      String?   @map("request_ip") @db.Inet
+  deliveryStatus String    @map("delivery_status")
+  createdAt      DateTime  @map("created_at") @db.Timestamptz(6)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt     DateTime? @map("consumed_at") @db.Timestamptz(6)
+  invalidatedAt  DateTime? @map("invalidated_at") @db.Timestamptz(6)
+  user           User      @relation(fields: [userId], references: [id], onUpdate: NoAction)
+
+  @@unique([userId, purpose], map: "otp_challenges_open_user_purpose_idx", where: raw("((consumed_at IS NULL) AND (invalidated_at IS NULL))"))
+  @@index([requestIp, createdAt], map: "otp_challenges_ip_created_at_idx")
+  @@index([userId, createdAt], map: "otp_challenges_user_created_at_idx")
+  @@map("otp_challenges")
+}
+
+/// Migration history is owned by node-pg-migrate.
+model PgMigration {
+  id    Int      @id @default(autoincrement())
+  name  String   @db.VarChar(255)
+  runOn DateTime @map("run_on") @db.Timestamp(6)
+
+  @@map("pgmigrations")
+  @@ignore
+}
+
+/// PostgreSQL defers playlist_tracks_position_key until commit.
+model PlaylistTrack {
+  playlistId Int      @map("playlist_id")
+  trackId    Int      @map("track_id")
+  sortOrder  Int      @map("sort_order")
+  addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onUpdate: NoAction)
+  track      Track    @relation(fields: [trackId], references: [id], onUpdate: NoAction)
+
+  @@id([playlistId, trackId])
+  @@unique([playlistId, sortOrder], map: "playlist_tracks_position_key")
+  @@index([trackId])
+  @@map("playlist_tracks")
+}
+
+model Playlist {
+  id             Int             @id @default(autoincrement())
+  userId         Int             @map("user_id")
+  title          String
+  description    String?
+  coverImagePath String?         @map("cover_image_path")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt      DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  playlistTracks PlaylistTrack[]
+  user           User            @relation(fields: [userId], references: [id], onUpdate: NoAction)
+
+  @@index([userId])
+  @@map("playlists")
+}
+
+model Track {
+  id              Int              @id @default(autoincrement())
+  title           String
+  artistName      String           @map("artist_name")
+  genreId         Int              @map("genre_id")
+  creatorId       Int              @map("creator_id")
+  trackType       String           @map("track_type")
+  duration        Int
+  audioFilePath   String           @map("audio_file_path")
+  coverImagePath  String?          @map("cover_image_path")
+  searchText      String           @map("search_text")
+  playCount       Int              @default(0) @map("play_count")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt       DateTime?        @map("deleted_at") @db.Timestamptz(6)
+  lyrics          String?
+  description     String?
+  listenCooldowns ListenCooldown[] @ignore
+  playlistTracks  PlaylistTrack[]
+  creator         User             @relation(fields: [creatorId], references: [id], onUpdate: NoAction)
+  genre           Genre            @relation(fields: [genreId], references: [id], onUpdate: NoAction)
+
+  @@index([creatorId])
+  @@index([genreId])
+  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "tracks_newest_idx", where: raw("(deleted_at IS NULL)"))
+  @@index([playCount(sort: Desc), id(sort: Desc)], map: "tracks_trending_idx", where: raw("(deleted_at IS NULL)"))
+  @@map("tracks")
+}
+
+model User {
+  id                          Int                  @id @default(autoincrement())
+  username                    String               @db.VarChar(50)
+  email                       String               @unique @db.VarChar(254)
+  passwordHash                String               @map("password_hash")
+  role                        String               @default("listener")
+  createdAt                   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  emailVerifiedAt             DateTime?            @map("email_verified_at") @db.Timestamptz(6)
+  deletedAt                   DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  avatarUrl                   String?              @map("avatar_url")
+  authSessions                AuthSession[]
+  reviewedCreatorApplications CreatorApplication[] @relation("CreatorApplicationReviewer")
+  creatorApplications         CreatorApplication[] @relation("CreatorApplicationApplicant")
+  listenCooldowns             ListenCooldown[]     @ignore
+  otpChallenges               OtpChallenge[]
+  playlists                   Playlist[]
+  tracks                      Track[]
+
+  @@map("users")
+}

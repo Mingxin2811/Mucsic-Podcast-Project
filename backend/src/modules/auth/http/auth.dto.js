@@ -1,0 +1,14 @@
+import { z } from 'zod';
+
+const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
+const textLength = (schema, min, max) => schema.refine((value) => {
+  const length = Array.from(value).length;
+  return length >= min && length <= max;
+}, `Độ dài phải từ ${min} đến ${max} ký tự.`);
+const password = textLength(z.string(), 12, 128);
+const username = textLength(z.string().trim(), 2, 50)
+  .refine((value) => !value.includes('\0'), 'Tên hiển thị chứa ký tự không được hỗ trợ.');
+
+export const registerBody = z.strictObject({ username, email, password });
+export const resendBody = z.strictObject({ email, password });
+export const verifyBody = resendBody.extend({ otp: z.string().regex(/^[0-9]{6}$/) });

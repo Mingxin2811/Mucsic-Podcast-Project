@@ -1,6 +1,6 @@
 # Chiến lược kiểm thử backend và database
 
-Lựa chọn nghiệp vụ `CONFIRMED` theo [sổ DEC](../decisions/open-decisions.md). Hợp đồng HTTP local đã chốt. Protocol đo còn ở DEC-015. `npm test` dùng `node:test` để kiểm bootstrap HTTP và migration khởi tạo chín bảng. Phần DDL khởi tạo của TC-19 đã `PASS`. Các TC đầy đủ vẫn `NOT_RUN`. [Nghiệm thu](acceptance.md), [bằng chứng chạy](../project/status.md#single-database-migration-2026-11-20).
+Lựa chọn nghiệp vụ `CONFIRMED` theo [sổ DEC](../decisions/open-decisions.md). Hợp đồng HTTP local đã chốt. Protocol đo còn ở DEC-015. `npm test` dùng `node:test` để kiểm bootstrap HTTP, migration và các API OTP đăng ký. TC-01 và phần tích hợp của TC-02 đã `PASS` với Resend giả lập. Phần DDL của TC-19 có bằng chứng riêng. [Nghiệm thu](acceptance.md), [bằng chứng chạy](../project/status.md#listener-registration-2026-12-01).
 
 ## Phạm vi
 

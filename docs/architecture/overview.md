@@ -6,13 +6,20 @@ Lựa chọn kiến trúc được ghi tại [sổ DEC](../decisions/open-decisi
 
 ```mermaid
 flowchart LR
-    C[Ben su dung API local] -->|HTTP loopback va cookie| B[Backend REST]
-    B --> A[Xac thuc phien va quyen hien tai]
-    B --> N[Nghiep vu va quyen so huu]
+    C[Client local] -->|HTTP loopback và cookie| B
+    subgraph Backend[Ứng dụng Express]
+        B[app.js]
+        B --> A[Auth]
+        B --> R[Creator]
+        B --> T[Tracks]
+        B --> P[Playlists]
+    end
     A --> D[(PostgreSQL 18)]
-    N --> D
-    N --> M[Filesystem ben vung may chu]
-    B --> E[Dich vu gui email that]
+    R --> D
+    T --> D
+    P --> D
+    T --> M[Filesystem]
+    A --> E[Resend]
 ```
 
 Sơ đồ là kiến trúc đích. Bản hiện tại chạy local trên Windows/PowerShell. Bộ docs không đặc tả màn hình hoặc triển khai frontend; origin và cookie là ràng buộc tích hợp HTTP.
@@ -23,12 +30,29 @@ Sơ đồ là kiến trúc đích. Bản hiện tại chạy local trên Windows
 | Auth | JWT + auth_sessions PostgreSQL, cookie/CSRF, user/quyền DB | [API-39](../api/auth.md#api-39) có response và lỗi phiên. [Quy ước API](../api/README.md) chốt cookie chỉ thuộc host cấp, Origin và lỗi CSRF cho request ghi. |
 | Email | OTP đăng ký/reset qua email thật khi demo | Resend HTTPS/fetch, kiểm thử qua giả lập. [Vòng đời OTP](security-and-media.md#otp-delivery) dùng hạn mức email; DEC-022 ghi migration cho phép `request_ip` nhận `NULL`. |
 | Nghiệp vụ | Listener → hồ sơ Creator → upload/nghe/playlist/quản trị | UC và BR đã đồng bộ; [DEC-005](../decisions/open-decisions.md#dec-005) chốt hợp đồng bổ sung cho Auth, Creator và playlist. |
-| Database | PostgreSQL 18.7, pg, SQL tham số hóa, migration phiên bản | [Chín bảng nghiệp vụ](data-model.md#target-model) trong một migration khởi tạo. [Thứ tự khóa giao dịch](data-model.md#business-transactions) đã được xác nhận theo DEC-022. |
+| Database | PostgreSQL 18.7, Prisma Client trên pool `pg` và migration phiên bản | `node-pg-migrate` sở hữu schema. Auth dùng truy vấn Prisma và SQL tham số hóa. [Ánh xạ Prisma](data-model.md#prisma-schema-mapping), [thứ tự khóa giao dịch](data-model.md#business-transactions). |
 | Media | Filesystem của máy chạy backend; audio kiểm tra trạng thái/Range | GET/HEAD audio, Range và cleanup đã chốt. [Công cụ và giới hạn local](security-and-media.md#upload-kiem-tra-file-va-duration) ở mức đặc tả. Range/If-Range và mã lỗi theo [API-28/29](../api/tracks.md#api-28). [Phục hồi media local](security-and-media.md#file-lifecycle) đã được xác nhận theo DEC-022. |
 
 ## Tổ chức mã đã có
 
-[Entrypoint](../../backend/src/server.js) đọc cấu hình và khởi động [HTTP server](../../backend/src/app.js) với PostgreSQL. `controllers`, `middlewares`, `routes` và `uploads` vẫn là thư mục khung. Local mặc định bind loopback. Demo gửi OTP qua Resend. Audio nằm trên filesystem của máy chạy backend.
+[Entrypoint](../../backend/src/server.js) đọc cấu hình và khởi động [HTTP server](../../backend/src/app.js) với PostgreSQL. Local mặc định bind loopback. `app.js` lắp router và job OTP của Auth qua [giao diện module](../../backend/src/modules/auth/index.js). Auth xử lý đăng ký, xác minh và gửi lại OTP. Dịch vụ Resend dùng cho demo và được giả lập khi kiểm thử tích hợp. [Bằng chứng Modular Monolith](../project/status.md#modular-monolith-auth-2026-12-01).
+
+<a id="modular-monolith"></a>
+
+## Modular Monolith
+
+Một tiến trình Express dùng chung PostgreSQL. Mỗi module có điểm vào `index.js`, tầng `http/` cho Route, Controller và DTO, `application/` cho use case và giao dịch, `infrastructure/` cho repository và adapter. Module chỉ cung cấp qua `index.js` những thao tác bên ngoài cần gọi. [DEC-023](../decisions/open-decisions.md#dec-023), [ADR-0012](../decisions/adr-0012-modular-monolith.md).
+
+| Module | Trách nhiệm | Hiện trạng |
+| --- | --- | --- |
+| Auth | Tài khoản, vai trò, OTP, phiên và thông tin xác thực | API-01/30/31 và job dọn OTP đăng ký đã chuyển. Phiên và API Auth còn lại theo hợp đồng đích. |
+| Creator | Nộp, duyệt, xem lịch sử hồ sơ và quản lý thông tin kênh | Thiết kế đích |
+| Tracks | Thể loại, tìm kiếm, upload, phát audio và đếm lượt nghe | Thiết kế đích |
+| Playlists | Playlist cá nhân, thành viên và thứ tự track | Thiết kế đích |
+
+Các route quản trị gọi nghiệp vụ của module tương ứng. Khi ghi liên module, tầng ứng dụng điều phối các thao tác qua giao diện module và truyền cùng Prisma transaction client `tx`. Khi đọc tổng hợp như `/me`, tầng ứng dụng ghép thông tin tài khoản và kênh từ Auth và Creator. [Sở hữu dữ liệu](data-model.md#module-data-ownership), [giao dịch](data-model.md#business-transactions).
+
+[Kiểm tra kiến trúc](../../backend/test/module-boundaries.test.js) đọc import và re-export ESM tương đối trong mã `src/`, gồm `import()` với chuỗi tường minh. Kiểm tra yêu cầu mã bên ngoài chỉ đi qua `index.js` và phát hiện phụ thuộc vòng giữa các module.
 
 ## Luồng dữ liệu chính
 

@@ -4,9 +4,15 @@ Bộ docs phục vụ giao việc backend, database, kiểm thử và quản lý
 
 ## Hiện hành sau xác nhận phạm vi local
 
-Ngày 20/11/2026 đã chốt migration khởi tạo chín bảng. Ngày 22/11/2026 đã chốt hợp đồng Auth/CSRF, Creator và playlist, cập nhật nền tảng theo phạm vi chạy local trên Windows/PowerShell. Hiện **39 API-ID, 19 DEC ACCEPTED/3 OPEN, 11 ADR**, với 12 UC/9 BR/5 NFR/21 TC. [Xác nhận local](decisions/open-decisions.md#evidence-local-runtime-2026-11-22).
+Ngày 20/11/2026 đã chốt migration khởi tạo chín bảng. Ngày 22/11/2026 đã chốt hợp đồng Auth/CSRF, Creator và playlist, cập nhật nền tảng theo phạm vi chạy local trên Windows/PowerShell. Hiện **39 API-ID, 21 DEC ACCEPTED/3 OPEN, 13 ADR**, với 12 UC/9 BR/5 NFR/21 TC. [Xác nhận local](decisions/open-decisions.md#evidence-local-runtime-2026-11-22).
 
-Ngày 30/11/2026 đã xác nhận quy tắc HTTP local, Origin/CSRF, lỗi chung, Trending, cover và Range. Cùng ngày, đã chốt migration riêng cho OTP nullable, thứ tự khóa giao dịch, đếm lượt nghe và phục hồi media local. Migration OTP nullable đã kiểm chứng trên PostgreSQL thử riêng. Các API và job nghiệp vụ còn chờ triển khai. [Kết quả migration](project/status.md#otp-ip-nullable-2026-11-30) DEC-017 đã hoàn tất hợp đồng HTTP local, gồm 15 response, thứ tự kiểm tra request và điều kiện audio. Ba quyết định còn mở là cách đo local, quản trị dự án và bộ demo. Online, backup/restore và hạn mức OTP theo IP thuộc hướng mở rộng. [Xác nhận hoàn tất HTTP local](decisions/open-decisions.md#evidence-http-contract-closure-2026-11-30), [xác nhận giao dịch và media](decisions/open-decisions.md#evidence-database-transactions-2026-11-30), [hợp đồng API](api/README.md).
+Ngày 30/11/2026 đã xác nhận quy tắc HTTP local, Origin/CSRF, lỗi chung, Trending, cover và Range. Cùng ngày, đã chốt migration riêng cho OTP nullable, thứ tự khóa giao dịch, đếm lượt nghe và phục hồi media local. Migration OTP nullable đã kiểm chứng trên PostgreSQL thử riêng. DEC-017 đã hoàn tất hợp đồng HTTP local, gồm 15 response, thứ tự kiểm tra request và điều kiện audio. Ba quyết định còn mở là cách đo local, quản trị dự án và bộ demo. Online, backup/restore và hạn mức OTP theo IP thuộc hướng mở rộng. [Kết quả migration](project/status.md#otp-ip-nullable-2026-11-30), [xác nhận hoàn tất HTTP local](decisions/open-decisions.md#evidence-http-contract-closure-2026-11-30), [xác nhận giao dịch và media](decisions/open-decisions.md#evidence-database-transactions-2026-11-30), [hợp đồng API](api/README.md).
+
+Ngày 01/12/2026 đã triển khai và kiểm thử API-01/30/31 cho đăng ký Listener, xác minh email và gửi lại OTP. Kiểm thử tích hợp dùng PostgreSQL thử riêng và Resend giả lập. [Kết quả triển khai](project/status.md#listener-registration-2026-12-01).
+
+Cùng ngày, Auth/OTP đã chuyển sang Modular Monolith và giữ ba endpoint đã kiểm chứng. Creator, Tracks và Playlists đã có ranh giới trong thiết kế đích. [Kiến trúc](architecture/overview.md#modular-monolith), [kiểm thử sau khi chuyển](project/status.md#modular-monolith-auth-2026-12-01).
+
+Hai repository Auth đã chuyển sang Prisma 7.10.1 theo DEC-024. `node-pg-migrate` tiếp tục quản lý schema. [Kiểm thử sau khi dùng Prisma](project/status.md#prisma-auth-2026-12-01).
 
 ## Bắt đầu đọc
 

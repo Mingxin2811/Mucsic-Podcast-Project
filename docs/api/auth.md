@@ -8,7 +8,7 @@ Hợp đồng HTTP local xác nhận ngày 30/11/2026 theo [DEC-017](../decision
 
 `POST /api/auth/register`
 
-- Đặc tả: hợp đồng local `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
+- Hợp đồng local `CONFIRMED`. Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng và Resend giả lập. [Bằng chứng](../project/status.md#listener-registration-2026-12-01).
 - Mục tiêu và UC: [UC01](../requirements/use-cases.md#uc01).
 - Quyền đang được mô tả: `Public`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-002](../requirements/business-rules.md#br-002), [BR-003](../requirements/business-rules.md#br-003). Dữ liệu: [users](../architecture/data-model.md#users).
@@ -172,7 +172,7 @@ Kiểm thử dự kiến: [TC-03](../testing/acceptance.md#tc-03), [TC-05](../te
 
 `POST /api/auth/verify-email`
 
-Đặc tả CONFIRMED trong phạm vi ghi dưới, triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`. [Xác nhận](../decisions/open-decisions.md#evidence-api-contracts-2026-11-22), [quy ước](README.md), [BR-003](../requirements/business-rules.md#br-003).
+Hợp đồng local `CONFIRMED`. Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng và Resend giả lập. [Xác nhận](../decisions/open-decisions.md#evidence-api-contracts-2026-11-22), [BR-003](../requirements/business-rules.md#br-003), [bằng chứng](../project/status.md#listener-registration-2026-12-01).
 
 Public, JSON và kiểm Origin. Body `{email,otp,password}`. `password` phải khớp mật khẩu của lần đăng ký hiện tại. Khi mã sáu số còn hạn, đúng và chưa dùng, xác minh ghi `email_verified_at` và đánh dấu mã đã dùng trong cùng transaction rồi trả `200` với `{"success":true,"data":{"emailVerified":true}}`. User đăng nhập riêng. Mã hạn năm phút và bị vô hiệu hóa ở lần nhập sai thứ ba theo BR-003.
 
@@ -184,7 +184,7 @@ Mật khẩu không khớp hoặc OTP sai, hết hạn, đã dùng hoặc bị t
 
 `POST /api/auth/resend-verification`
 
-Đặc tả CONFIRMED trong phạm vi ghi dưới, triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`. [Xác nhận](../decisions/open-decisions.md#evidence-api-contracts-2026-11-22), [quy ước](README.md), [BR-003](../requirements/business-rules.md#br-003).
+Hợp đồng local `CONFIRMED`. Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng và Resend giả lập. [Xác nhận](../decisions/open-decisions.md#evidence-api-contracts-2026-11-22), [BR-003](../requirements/business-rules.md#br-003), [bằng chứng](../project/status.md#listener-registration-2026-12-01).
 
 Public, JSON và kiểm Origin. Body `{email,password}`. User phải chưa xác minh và mật khẩu phải khớp lần đăng ký hiện tại. Sai mật khẩu trả `400 VALIDATION_ERROR`. Khi cấp mã mới, vô hiệu hóa mã cũ. Trả `202` với `{"success":true,"data":{"emailVerified":false}}` khi tiếp nhận, kể cả khi kết quả gửi chưa rõ. API-31 dùng chung hạn mức với API-01. Vượt năm lượt cấp mã/email/giờ hoặc chưa đủ 60 giây trả `429 RATE_LIMITED` kèm `Retry-After`. Lỗi gửi xác định trả `503 SERVICE_UNAVAILABLE` và user tiếp tục chờ xác minh. [Vòng đời OTP](../architecture/security-and-media.md#otp-delivery), [TC-02](../testing/acceptance.md#tc-02).
 

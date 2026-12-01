@@ -38,3 +38,9 @@ Cùng ngày, [đồng bộ giao dịch và phục hồi media](2026-11-30-databa
 Cùng ngày, [hoàn tất hợp đồng HTTP local](2026-11-30-close-http-contract.md) và chuyển DEC-017 sang `ACCEPTED`.
 
 Cùng ngày, [triển khai và kiểm chứng migration OTP nullable](2026-11-30-implement-otp-ip-nullable.md) theo DEC-022.
+
+Ngày 01/12/2026, [triển khai đăng ký Listener và OTP](2026-12-01-implement-listener-registration.md) cho API-01/30/31 và kiểm chứng TC-01/02 với Resend giả lập.
+
+Cùng ngày, [chuyển Auth sang Modular Monolith](2026-12-01-modular-monolith-auth.md) và kiểm chứng ranh giới module theo DEC-023.
+
+Cùng ngày, [chuyển repository Auth sang Prisma](2026-12-01-adopt-prisma-auth.md) và kiểm chứng giao dịch, lỗi kết nối và schema theo DEC-024.
