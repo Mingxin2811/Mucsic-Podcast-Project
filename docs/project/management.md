@@ -74,7 +74,7 @@ Không xem số quy đổi là tiền đã chi hoặc ngân sách được duy�
 | R03 | Xung đột mã nguồn khi tích hợp | 2 × 2 = 4 | Thay đổi tập trung, review trước tích hợp |
 | R04 | Quyền sử dụng nội dung demo không rõ | 1 × 2 = 2 | Xác nhận giấy phép và bộ media ở DEC-020 |
 | R05 | Mất dữ liệu hoặc hết dung lượng ổ đĩa trên máy chạy local | Chưa chấm điểm | Kiểm tra dữ liệu sau restart và xử lý DB/file khi lỗi, DEC-009/022. |
-| R06 | Email OTP không tới người dùng/provider gián đoạn | Chưa chấm điểm | Resend HTTPS đã chọn; thiết lập domain/key, lỗi/resend và kiểm chứng email thật DEC-003/014 |
+| R06 | Email OTP không tới người dùng/provider gián đoạn | Chưa chấm điểm | Cấu hình Gmail và Mật khẩu ứng dụng, kiểm lỗi gửi, gửi lại và email thật theo DEC-025 |
 
 Thang P/I 1–3 và phân loại điểm 6 chưa nhất quán; giữ điểm đề xuất, chưa chốt mức ưu tiên rủi ro. Khả năng phát sinh, chủ sở hữu và ngày rà soát cần cập nhật bằng bằng chứng thực tế.
 
@@ -84,4 +84,4 @@ Có kế hoạch trao đổi hàng tuần qua Zalo, sprint planning/review và k
 
 Tiêu chí nghiệm thu local gồm đúng phạm vi cam kết, kiểm thử phù hợp, không còn Critical/High, có review và bằng chứng. Diễn tập backup/restore thuộc hướng mở rộng. Định nghĩa severity, protocol đo và người nghiệm thu thuộc DEC-015/016. [Workflow](../development/workflow.md), [nghiệm thu](../testing/acceptance.md).
 
-Đợt [đơn giản hóa 17/11](../decisions/open-decisions.md#evidence-simple-2026-11-17) chọn công cụ và thứ tự triển khai, không bổ nhiệm RACI/đổi deadline/duyệt chi phí. Resend cần tài khoản/key/domain gửi xác minh chưa có; không coi chọn provider là đã có ngân sách/online hoặc nghiệm thu.
+Đợt [đơn giản hóa 17/11](../decisions/open-decisions.md#evidence-simple-2026-11-17) chọn công cụ và thứ tự triển khai, không bổ nhiệm RACI/đổi deadline/duyệt chi phí. Tình trạng cấu hình và bằng chứng OTP thật được ghi tại [hiện trạng](status.md#gmail-smtp-2026-12-02).

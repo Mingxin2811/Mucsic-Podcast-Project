@@ -27,12 +27,12 @@ after(async () => {
   }
 });
 
-function acceptedByResend() {
-  return Response.json({ id: randomUUID() });
+function acceptedBySmtp({ to }) {
+  return { accepted: [to.address] };
 }
 
-function rejectedByResend() {
-  return Response.json({ message: 'Synthetic provider error' }, { status: 422 });
+function smtpRejection() {
+  return Object.assign(new Error('Synthetic SMTP rejection'), { responseCode: 550 });
 }
 
 async function fixture(t, environment = {}) {
@@ -40,38 +40,39 @@ async function fixture(t, environment = {}) {
   const emails = [email];
   const sentOtps = [];
   let stubError;
-  let providerResult = acceptedByResend;
+  let providerResult = acceptedBySmtp;
   const config = readServerConfig({
     DATABASE_URL: databaseUrl,
     APP_ORIGIN: appOrigin,
     OTP_HMAC_SECRET_BASE64URL: Buffer.alloc(32, 9).toString('base64url'),
-    RESEND_API_KEY: 'synthetic-test-key',
-    RESEND_FROM: 'Soundwave <sender@example.test>',
+    GMAIL_SMTP_USER: 'sender@gmail.com',
+    GMAIL_SMTP_APP_PASSWORD: 'abcd efgh ijkl mnop',
     ...environment,
   });
   const app = await startServer({ ...config, port: 0 }, {
-    async fetchEmail(url, request) {
-      try {
-        assert.equal(url, 'https://api.resend.com/emails');
-        assert.equal(request.method, 'POST');
-        assert.equal(request.headers['Content-Type'], 'application/json');
-        assert.ok(request.signal instanceof AbortSignal);
-
-        const payload = JSON.parse(request.body);
-        assert.equal(request.headers.Authorization, 'Bearer synthetic-test-key');
-        assert.equal(payload.from, 'Soundwave <sender@example.test>');
-        assert.equal(payload.to.length, 1);
-        assert.ok(emails.includes(payload.to[0]));
-        const otp = payload.text.match(/\b[0-9]{6}\b/)?.[0];
-        assert.ok(otp);
-        const [stored] = await challenges(payload.to[0]);
-        assert.equal(stored?.delivery_status, 'reserved');
-        sentOtps.push(otp);
-      } catch (error) {
-        stubError = error;
-        throw error;
-      }
-      return providerResult();
+    createMailTransport(options) {
+      assert.deepEqual(options, {
+        host: 'smtp.gmail.com', port: 465, secure: true,
+        auth: { user: 'sender@gmail.com', pass: 'abcdefghijklmnop' },
+      });
+      return {
+        async sendMail(message) {
+          try {
+            assert.deepEqual(message.from, { name: 'Soundwave', address: 'sender@gmail.com' });
+            assert.ok(emails.includes(message.to.address));
+            assert.ok(message.signal instanceof AbortSignal);
+            const otp = message.text.match(/\b[0-9]{6}\b/)?.[0];
+            assert.ok(otp);
+            const [stored] = await challenges(message.to.address);
+            assert.equal(stored?.delivery_status, 'reserved');
+            sentOtps.push(otp);
+          } catch (error) {
+            stubError = error;
+            throw error;
+          }
+          return providerResult(message);
+        },
+      };
     },
   });
   t.after(async () => {
@@ -326,7 +327,7 @@ test('TC-02 shares the 60-second and rolling-hour limits across registration and
 
 test('TC-01/02 records a rejected send, counts it and accepts an OTP after an uncertain send', async (t) => {
   const f = await fixture(t);
-  f.provider(rejectedByResend);
+  f.provider(() => { throw smtpRejection(); });
   assertError(await f.register(), 503, 'SERVICE_UNAVAILABLE');
   const [failed] = await challenges(f.email);
   assert.equal(failed.delivery_status, 'failed');
@@ -336,12 +337,14 @@ test('TC-01/02 records a rejected send, counts it and accepts an OTP after an un
   assertRetry(await f.resend(), 60);
 
   await age(failed.id, 61);
-  f.provider(() => Response.json({}, { status: 502 }));
+  f.provider(() => { throw new Error('Synthetic dropped SMTP connection'); });
   assert.equal((await f.resend()).status, 202);
-  const [gatewayError] = await challenges(f.email);
-  assert.equal(gatewayError.delivery_status, 'unknown');
-  await age(gatewayError.id, 61);
-  f.provider(() => { throw new DOMException('Synthetic timeout', 'TimeoutError'); });
+  const [connectionError] = await challenges(f.email);
+  assert.equal(connectionError.delivery_status, 'unknown');
+  await age(connectionError.id, 61);
+  f.provider(({ signal }) => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+  }));
   const result = await f.resend();
   assert.equal(result.status, 202);
   assert.deepEqual(result.body, pending);
@@ -356,9 +359,10 @@ test('TC-02 retries a fresh reservation, then preserves consumption on a late pr
   const f = await fixture(t);
   const entered = Promise.withResolvers();
   const providerResponse = Promise.withResolvers();
-  f.provider(() => {
+  f.provider(async () => {
     entered.resolve();
-    return providerResponse.promise;
+    await providerResponse.promise;
+    throw smtpRejection();
   });
   const registering = f.register();
   try {
@@ -373,7 +377,7 @@ test('TC-02 retries a fresh reservation, then preserves consumption on a late pr
     assert.deepEqual((await f.verify(f.sentOtps[0])).body, verified);
     assert.equal((await challenges(f.email))[0].delivery_status, 'unknown');
   } finally {
-    providerResponse.resolve(rejectedByResend());
+    providerResponse.resolve();
     await registering;
   }
   assertError(await registering, 503, 'SERVICE_UNAVAILABLE');
@@ -402,7 +406,7 @@ test('TC-02 removes registration history older than seven days and keeps newer o
 });
 
 test('registration refuses to mutate data without configuration', async (t) => {
-  const f = await fixture(t, { OTP_HMAC_SECRET_BASE64URL: 'invalid', RESEND_API_KEY: '' });
+  const f = await fixture(t, { OTP_HMAC_SECRET_BASE64URL: 'invalid', GMAIL_SMTP_APP_PASSWORD: '' });
   assertError(await f.register(), 503, 'SERVICE_UNAVAILABLE');
   assertError(await f.verify('012345'), 503, 'SERVICE_UNAVAILABLE');
   assertError(await f.resend(), 503, 'SERVICE_UNAVAILABLE');
@@ -413,7 +417,7 @@ test('registration refuses to mutate data without configuration', async (t) => {
 test('verification of an existing OTP only needs the HMAC configuration', async (t) => {
   const f = await fixture(t);
   assert.equal((await f.register()).status, 201);
-  const withoutSender = await fixture(t, { RESEND_API_KEY: '' });
+  const withoutSender = await fixture(t, { GMAIL_SMTP_APP_PASSWORD: '' });
   assertError(await withoutSender.resend({ email: f.email }), 503, 'SERVICE_UNAVAILABLE');
   const result = await withoutSender.verify(f.sentOtps[0], { email: f.email });
   assert.equal(result.status, 200);

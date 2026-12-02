@@ -1,6 +1,8 @@
 # Use case nghiệp vụ và trách nhiệm backend
 
-Lựa chọn nghiệp vụ và hợp đồng HTTP local đã xác nhận tại [sổ DEC](../decisions/open-decisions.md). Triển khai NOT_IMPLEMENTED, kiểm chứng NOT_RUN. Danh mục 12 UC giữ nguyên; mức cam kết MVP theo DEC-001, không suy ra đã nghiệm thu toàn bộ trải nghiệm sản phẩm.
+Lựa chọn nghiệp vụ và hợp đồng HTTP local đã xác nhận tại [sổ DEC](../decisions/open-decisions.md). Mức cam kết MVP của 12 use case theo [DEC-001](../decisions/open-decisions.md#dec-001).
+
+UC01 đã triển khai đăng ký Listener, xác minh email và gửi lại OTP qua API-01/30/31. TC-01 và phần tích hợp của TC-02 đã qua với SMTP giả lập. Phần gửi và nhận OTP thật vẫn `NOT_RUN`. Các API nghiệp vụ còn lại đang ở mức đặc tả. [Hiện trạng và bằng chứng](../project/status.md#gmail-smtp-2026-12-02).
 
 ## Danh mục
 
@@ -25,7 +27,7 @@ Lựa chọn nghiệp vụ và hợp đồng HTTP local đã xác nhận tại [
 
 **CONFIRMED** — Tạo Listener có `email_verified_at` là `NULL`. Username 2–50 ký tự sau trim và có thể trùng. Email trim/lowercase và duy nhất. Password 12–128 ký tự. Xác minh email cần OTP và mật khẩu của lần đăng ký hiện tại, sau đó user đăng nhập riêng. Gửi lại cũng cần mật khẩu hiện tại. Email chưa xác minh có thể bắt đầu lại trên cùng tài khoản sau 24 giờ kể từ lượt cấp mã gần nhất. [BR-003](business-rules.md#br-003), [vòng đời OTP](../architecture/security-and-media.md#otp-delivery).
 
-BR-002/003 và TC-01/02. API-01/30/31 trả `emailVerified`; nhánh đăng ký trùng còn chờ xác minh hướng sang gửi lại. Local tính hạn mức theo email. Demo OTP thật cần tài khoản, API key và domain gửi xác minh của Resend. [API-01](../api/auth.md#api-01), [API-30](../api/auth.md#api-30), [API-31](../api/auth.md#api-31).
+BR-002/003 và TC-01/02. API-01/30/31 trả `emailVerified`; nhánh đăng ký trùng còn chờ xác minh hướng sang gửi lại. Local tính hạn mức theo email. Demo OTP thật cần tài khoản Gmail gửi và Mật khẩu ứng dụng. [API-01](../api/auth.md#api-01), [API-30](../api/auth.md#api-30), [API-31](../api/auth.md#api-31).
 
 <a id="uc02"></a>
 
@@ -33,7 +35,7 @@ BR-002/003 và TC-01/02. API-01/30/31 trả `emailVerified`; nhánh đăng ký t
 
 **CONFIRMED:** login email/password khi verified/chưa khóa; JWT HS256/jose + auth_sessions 24 giờ/cookie soundwave_session, không refresh. Mỗi request kiểm phiên/user/quyền DB; logout riêng phiên, khóa/đổi/reset thu hồi tất cả, mở khóa login lại, approve quyền request kế tiếp. scrypt/CSRF/Origin theo BR-003/[security](../architecture/security-and-media.md).
 
-Reset dùng Resend cho user đã xác minh và chưa khóa. Áp hạn mức email riêng và trả phản hồi chung `202` cho email hợp lệ về cú pháp, kể cả khi gửi lỗi. User đăng nhập riêng sau verify/reset. Đổi nhận `currentPassword` và `newPassword`, thành công thu hồi phiên và xóa cookie. Reset đổi hash, đánh dấu OTP và thu hồi phiên cùng transaction. Quy ước HTTP đã xác nhận tại [API](../api/README.md). Migration để OTP local lưu `NULL` ở `request_ip` thuộc DEC-022. [Auth API](../api/auth.md), [TC-04](../testing/acceptance.md#tc-04).
+Reset gửi OTP đến user đã xác minh và chưa khóa. Áp hạn mức email riêng và trả phản hồi chung `202` cho email hợp lệ về cú pháp, kể cả khi gửi lỗi. User đăng nhập riêng sau verify/reset. Đổi nhận `currentPassword` và `newPassword`, thành công thu hồi phiên và xóa cookie. Reset đổi hash, đánh dấu OTP và thu hồi phiên cùng transaction. Quy ước HTTP đã xác nhận tại [API](../api/README.md). Migration để OTP local lưu `NULL` ở `request_ip` thuộc DEC-022. [Auth API](../api/auth.md), [TC-04](../testing/acceptance.md#tc-04).
 
 <a id="uc03"></a>
 

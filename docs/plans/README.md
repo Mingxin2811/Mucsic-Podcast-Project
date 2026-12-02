@@ -44,3 +44,5 @@ Ngày 01/12/2026, [triển khai đăng ký Listener và OTP](2026-12-01-implemen
 Cùng ngày, [chuyển Auth sang Modular Monolith](2026-12-01-modular-monolith-auth.md) và kiểm chứng ranh giới module theo DEC-023.
 
 Cùng ngày, [chuyển repository Auth sang Prisma](2026-12-01-adopt-prisma-auth.md) và kiểm chứng giao dịch, lỗi kết nối và schema theo DEC-024.
+
+Ngày 02/12/2026, [chuyển luồng gửi OTP đăng ký sang Gmail SMTP](2026-12-02-use-gmail-smtp-for-otp.md) theo DEC-025.

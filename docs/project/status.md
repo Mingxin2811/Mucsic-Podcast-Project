@@ -1,6 +1,6 @@
 # Hiện trạng và bằng chứng
 
-Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
+Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
 
 ## Kiểm kê và kiểm tra lịch sử 11/11/2026
 
@@ -306,3 +306,23 @@ Run ID **AUTH-PRISMA-20261201-01**, Asia/Saigon. Nền `438620d` cùng working t
 | `git diff --check` và kiểm tra tĩnh | `PASS` | 129 liên kết tài liệu đã đối chiếu. Hai migration giữ nguyên và client sinh ra nằm ngoài Git. |
 
 API-01/30/31 chạy qua Prisma Client trên pool `pg`. `node-pg-migrate` tiếp tục sở hữu hai migration. Prisma bỏ qua model `ListenCooldown` do khóa duy nhất có cột nullable. Phần gửi OTP thật của TC-02 vẫn `NOT_RUN`. [Ánh xạ schema](../architecture/data-model.md#prisma-schema-mapping), [nghiệm thu](../testing/acceptance.md#tc-02).
+
+<a id="gmail-smtp-2026-12-02"></a>
+
+## Chuyển OTP đăng ký sang Gmail SMTP ngày 02/12/2026
+
+Run ID **GMAIL-OTP-20261202-01**, Asia/Saigon. Checkout `d7aa59a` và working tree triển khai. Windows/PowerShell, Node.js 24.14.1, npm 11.11.0 và PostgreSQL 18.4 thử riêng trên loopback với SCRAM. Nodemailer 10.6.2 theo lockfile. [DEC-025](../decisions/open-decisions.md#dec-025), [kế hoạch](../plans/2026-12-02-use-gmail-smtp-for-otp.md).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm test` trước và sau khi đổi | `PASS` | Mỗi lần 22 test qua, 0 lỗi. Sau khi đổi dùng SMTP giả lập trong test HTTP. Kiểm cấu hình TLS, địa chỉ người gửi và người nhận, hạn năm giây, lỗi từ chối, mất phản hồi và OTP vẫn xác minh được khi thiếu cấu hình gửi. Sau lần chạy cuối, `pgmigrations/users/otp_challenges/auth_sessions` có `2/0/0/0` hàng. |
+| Nodemailer kết nối SMTP thử trên loopback | `PASS` | Chạy thử bằng Node.js với máy chủ SMTP giả lập trên `node:net`. Đã kiểm nội dung mã và kết quả khi máy chủ trả `250`, trả `550` hoặc giữ phản hồi cuối đến quá hạn. Máy chủ thử dùng kết nối local không mã hóa. |
+| `npm run lint` | `PASS` | ESLint thoát 0. |
+
+<a id="gmail-smtp-live-2026-12-02"></a>
+
+### Gửi và nhận email thử qua Gmail SMTP thật
+
+Run ID **GMAIL-OTP-LIVE-20261202-01**, ngày 02/12/2026 (Asia/Saigon). Trên Windows/PowerShell, chạy trực tiếp adapter Gmail SMTP của backend bằng cấu hình local và gửi một mã thử đến hộp thư Gmail. Máy chủ SMTP trả `250` và chấp nhận một người nhận. Ảnh người dùng cung cấp xác nhận thư đã vào **Hộp thư đến**, hiển thị tên **Soundwave** và địa chỉ Gmail gửi.
+
+Gửi và nhận email thử qua Gmail SMTP thật đạt `PASS`. Mã thử được tạo cho lần kiểm tra SMTP. Kịch bản gọi API đăng ký hoặc gửi lại, nhận mã qua Gmail và dùng mã đó để xác minh tài khoản vẫn `NOT_RUN`. [TC-02](../testing/acceptance.md#tc-02), [cấu hình local](../development/local-setup.md).

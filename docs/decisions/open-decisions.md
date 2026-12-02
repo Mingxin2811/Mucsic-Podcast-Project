@@ -108,6 +108,7 @@ Sau khi xác nhận phương án bổ sung bao phủ các mục còn mở và gi
 | [DEC-022](#dec-022) | Ràng buộc schema đích | `ACCEPTED` |
 | [DEC-023](#dec-023) | Modular Monolith và ranh giới module backend | `ACCEPTED` |
 | [DEC-024](#dec-024) | Prisma Client cho repository Auth | `ACCEPTED` |
+| [DEC-025](#dec-025) | Gmail SMTP cho OTP local | `ACCEPTED` |
 
 <a id="dec-001"></a>
 
@@ -157,7 +158,7 @@ Trạng thái: `ACCEPTED`. Phạm vi hiện hành theo [xác nhận local ngày 
 
 ### Kết quả hiện hành đã xác nhận
 
-Local áp tối đa năm lượt cấp mã đã ghi/email/giờ, giãn ít nhất 60 giây; đăng ký và gửi lại dùng chung bộ đếm, reset dùng bộ đếm riêng. API-01/31 chạm hạn mức email trả `429 RATE_LIMITED` kèm `Retry-After`. API-32 trả phản hồi chung `202` với mọi email hợp lệ về cú pháp, kể cả khi chạm hạn mức email hoặc Resend lỗi. Hạn mức IP và việc dọn bản ghi đếm IP thuộc hướng mở rộng tương lai. Lịch dọn lịch sử OTP mỗi giờ với thời hạn giữ bảy ngày vẫn áp dụng. Chi tiết legacy và các quy tắc vòng đời còn hiệu lực được lưu ở mốc 21/11 bên dưới; khi đọc hợp đồng local dùng [API Auth](../api/auth.md) và [vòng đời OTP](../architecture/security-and-media.md#otp-delivery).
+Local áp tối đa năm lượt cấp mã đã ghi/email/giờ, giãn ít nhất 60 giây; đăng ký và gửi lại dùng chung bộ đếm, reset dùng bộ đếm riêng. API-01/31 chạm hạn mức email trả `429 RATE_LIMITED` kèm `Retry-After`. API-32 trả phản hồi chung `202` với mọi email hợp lệ về cú pháp, kể cả khi chạm hạn mức email hoặc dịch vụ gửi OTP lỗi. Hạn mức IP và việc dọn bản ghi đếm IP thuộc hướng mở rộng tương lai. Lịch dọn lịch sử OTP mỗi giờ với thời hạn giữ bảy ngày vẫn áp dụng. Chi tiết legacy và các quy tắc vòng đời còn hiệu lực được lưu ở mốc 21/11 bên dưới; khi đọc hợp đồng local dùng [API Auth](../api/auth.md) và [vòng đời OTP](../architecture/security-and-media.md#otp-delivery).
 
 ### Chính sách và xác nhận đến 21/11/2026
 
@@ -318,7 +319,7 @@ Trạng thái: `ACCEPTED`. Xác nhận: người dùng trong phiên làm việc,
 
 ### Kết quả đã xác nhận
 
-Nhạc/podcast lưu trên filesystem của máy chạy backend, qua đường dẫn cấu hình được. Bản hiện tại chạy local. OTP vẫn dùng email thật qua Resend khi demo. [Xác nhận phạm vi local](#evidence-local-runtime-2026-11-22).
+Nhạc/podcast lưu trên filesystem của máy chạy backend, qua đường dẫn cấu hình được. Bản hiện tại chạy local. OTP dùng email thật qua Gmail SMTP khi demo theo [DEC-025](#dec-025). [Xác nhận phạm vi local](#evidence-local-runtime-2026-11-22).
 
 ### Phần còn thiếu và giới hạn
 
@@ -460,7 +461,7 @@ Cần xác nhận hệ quản trị đích, phiên bản hỗ trợ và môi tr�
 
 ## DEC-014 Toolchain backend và database
 
-Phần truy cập dữ liệu backend hiện hành được cập nhật tại [DEC-024](#dec-024). `node-pg-migrate` tiếp tục quản lý schema.
+Phần truy cập dữ liệu backend hiện hành được cập nhật tại [DEC-024](#dec-024). Dịch vụ gửi email hiện hành theo [DEC-025](#dec-025). `node-pg-migrate` tiếp tục quản lý schema.
 
 Trạng thái: `ACCEPTED`. Người dùng trong phiên xác nhận ngày **22/11/2026**. [Bằng chứng](#evidence-local-runtime-2026-11-22), [ADR-0010](adr-0010-local-runtime-scope.md).
 
@@ -472,7 +473,7 @@ Ngày 18/11/2026 đã chọn Node.js 24.22.3 LTS/PostgreSQL 18.7 làm baseline. 
 
 ### Xác nhận bổ sung ngày 22/11/2026
 
-- Windows/PowerShell là môi trường local mục tiêu. Backend mặc định bind `127.0.0.1:3000`, tắt `trust proxy`, dùng PostgreSQL và DB kiểm thử riêng. Resend thật dùng cho demo; kiểm thử tích hợp dùng Resend giả lập. [Thiết lập local](../development/local-setup.md).
+- Windows/PowerShell là môi trường local mục tiêu. Backend mặc định bind `127.0.0.1:3000`, tắt `trust proxy`, dùng PostgreSQL và DB kiểm thử riêng. Dịch vụ gửi OTP thật dùng cho demo và được giả lập trong kiểm thử tích hợp. [Thiết lập local](../development/local-setup.md).
 - Hash dùng `scrypt$v1$N=32768,r=8,p=3$<salt>$<digest>` với salt và digest base64url. Đổi khóa JWT local theo trình tự dừng backend, thu hồi phiên, thay khóa, khởi động lại. Cookie Guest ký HMAC-SHA256 với khóa riêng; wire cookie theo DEC-017. [Xác thực](../architecture/security-and-media.md).
 - Media dùng Multer 2.5.0, Sharp 0.35.5 và FFmpeg/ffprobe 8.1.3 tại mốc upload. Tối đa hai tác vụ upload/thay cover đồng thời; timeout ffprobe/FFmpeg/Sharp lần lượt 5/120/15 giây. Giữ MP3 30 MiB, JPG/PNG 5 MiB; ảnh đầu vào tối đa 4.096 px mỗi cạnh và 16 triệu pixel, đầu ra tối đa 1.024 px cạnh dài. Vùng tạm và chính thức cùng filesystem. [Media](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration).
 - Triển khai online, backup/restore vận hành và hạn mức OTP theo IP là hướng mở rộng tương lai. Phương án local giữ hạn mức OTP theo email và chọn migration tiến cho phép `request_ip` nhận `NULL`. [DEC-003](#dec-003), [DEC-022](#dec-022).
@@ -763,3 +764,11 @@ Chọn Auth, Creator, Tracks và Playlists làm ranh giới nghiệp vụ trong 
 Trạng thái `ACCEPTED`. Ngày 01/12/2026, người dùng yêu cầu thực hiện kế hoạch chuyển repository sang Prisma. [Kế hoạch đã xác nhận](../plans/2026-12-01-adopt-prisma-auth.md).
 
 Prisma 7.10.1 và adapter PostgreSQL thay cách gọi `pg` trực tiếp trong hai repository Auth. `node-pg-migrate` tiếp tục áp migration. Repository giữ SQL tham số hóa qua Prisma cho thao tác chuyên biệt. Quy tắc giao dịch DEC-022 áp dụng trên cùng Prisma transaction client. [ADR-0013](adr-0013-prisma-auth-repositories.md), [hiện trạng](../project/status.md#prisma-auth-2026-12-01).
+
+<a id="dec-025"></a>
+
+## DEC-025 Gmail SMTP cho OTP local
+
+Trạng thái `ACCEPTED`. Ngày 02/12/2026 (Asia/Saigon), người dùng chọn Gmail SMTP sau khi đối chiếu các dịch vụ cần xác minh tên miền hoặc khai địa chỉ tổ chức. Gmail SMTP cho phép dùng tài khoản Gmail của dự án làm địa chỉ gửi.
+
+Quyết định cập nhật phần dịch vụ email của [DEC-003](#dec-003) và [DEC-014](#dec-014) cho bản local. API-01/31 gửi qua TLS và Mật khẩu ứng dụng, API-30 tiếp tục xác minh bằng HMAC. Gửi sau commit với deadline năm giây. Hợp đồng OTP, HTTP và schema tiếp tục theo các quyết định hiện hành. [ADR-0014](adr-0014-gmail-smtp.md), [kế hoạch](../plans/2026-12-02-use-gmail-smtp-for-otp.md), [bằng chứng](../project/status.md#gmail-smtp-2026-12-02).

@@ -30,7 +30,7 @@ CONFIRMED: bắt đầu nghe ≤ 1 giây là phép đo tích hợp riêng, có s
 
 ## NFR-005 Tái hiện môi trường local
 
-CONFIRMED: chạy local trên Windows/PowerShell. Baseline Node.js 24.22.3 LTS, PostgreSQL 18.7, Express 5, JavaScript ESM/npm và `pg`. Bootstrap/migrate/test đã kiểm chứng trong môi trường và DB thử ghi ở status. Media lưu trên máy chạy backend. Demo OTP thật cần Internet và Resend; test tích hợp dùng Resend giả lập. [Thiết lập local](../development/local-setup.md), [kết quả bootstrap](../project/status.md#backend-bootstrap-run-2026-11-18), TC-19/21.
+CONFIRMED: chạy local trên Windows/PowerShell. Baseline Node.js 24.22.3 LTS, PostgreSQL 18.7, Express 5, JavaScript ESM/npm và `pg`. Bootstrap/migrate/test đã kiểm chứng trong môi trường và DB thử ghi ở status. Media lưu trên máy chạy backend. Demo OTP thật cần Internet và Gmail SMTP. Test tích hợp dùng SMTP giả lập. [Thiết lập local](../development/local-setup.md), [kết quả bootstrap](../project/status.md#backend-bootstrap-run-2026-11-18), TC-19/21.
 
 ## Điều kiện nghiệm thu
 

@@ -1,6 +1,6 @@
 # Kịch bản nghiệm thu backend
 
-[TC-01](#tc-01) và phần tích hợp giả lập của [TC-02](#tc-02) đã qua trên PostgreSQL thử riêng. Gửi OTP thật trong TC-02 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng đăng ký Listener](../project/status.md#listener-registration-2026-12-01).
+[TC-01](#tc-01) và phần tích hợp giả lập của [TC-02](#tc-02) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API đến xác minh tài khoản bằng mã nhận qua Gmail thật và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
 
 Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực thi nhánh còn thiếu kết quả mong đợi, ghi `BLOCKED` theo DEC tương ứng. [Chiến lược kiểm thử](strategy.md).
 
@@ -34,7 +34,7 @@ Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực t
 
 ## TC-01 Đăng ký và trùng email
 
-Trạng thái `PASS` trên PostgreSQL 18.4 thử riêng, qua HTTP với Resend giả lập. [Run LISTENER-AUTH-20261201-01](../project/status.md#listener-registration-2026-12-01).
+Trạng thái `PASS` trên PostgreSQL 18.4 thử riêng, qua HTTP với SMTP giả lập. [Run GMAIL-OTP-20261202-01](../project/status.md#gmail-smtp-2026-12-02).
 
 **Đầu vào và thao tác** — API-01, API-30/31. Thử username trùng và các biên 1/2/50/51 ký tự sau trim, email trùng hoặc khác hoa thường, password 11/12/128/129 ký tự, password có khoảng trắng và lỗi gửi xác định. Thử đăng ký lại với email đã xác minh và email chưa xác minh ở hai phía mốc 24 giờ. Đối chiếu ID, tên, hash và số bản ghi. Gửi API-01 với Origin thiếu, sai và null, Content-Type sai, JSON hỏng và trường lạ. So schema lỗi trường với các đầu vào lỗi trường và JSON hỏng.
 
@@ -44,23 +44,23 @@ Trạng thái `PASS` trên PostgreSQL 18.4 thử riêng, qua HTTP với Resend g
 
 **Chi tiết chưa chốt/phụ thuộc** — Lỗi chung và cấu trúc lỗi theo [quy ước API](../api/README.md).
 
-**Bằng chứng cần có:** Request đã che password, user trước-sau verify/Resend mail đã che mã; không coi response tiếp nhận là active.
+**Bằng chứng cần có:** Request đã che password, user trước và sau verify, thư SMTP đã che mã; không coi response tiếp nhận là active.
 
 <a id="tc-02"></a>
 
 ## TC-02 OTP đăng ký
 
-Trạng thái phần tích hợp với Resend giả lập là `PASS`. Phần demo gửi và nhận email thật giữ `NOT_RUN`. [Run LISTENER-AUTH-20261201-01](../project/status.md#listener-registration-2026-12-01).
+Tích hợp qua HTTP với SMTP giả lập đạt `PASS`. Gửi bằng adapter Gmail SMTP và nhận thư thử trong Hộp thư đến đạt `PASS`. Luồng qua API đăng ký hoặc gửi lại, nhận OTP qua Gmail thật và xác minh tài khoản giữ `NOT_RUN`. [Run GMAIL-OTP-20261202-01](../project/status.md#gmail-smtp-2026-12-02), [run GMAIL-OTP-LIVE-20261202-01](../project/status.md#gmail-smtp-live-2026-12-02).
 
-**Đầu vào và thao tác** — Dùng Resend giả lập khi test tích hợp và gửi thật riêng khi demo. Thử xác minh/gửi lại với mật khẩu đúng/sai, OTP đúng/sai/hết hạn/đã dùng, mốc 60 giây, lượt thứ sáu/email và hai yêu cầu đồng thời cùng email khi còn một lượt. Thử timeout, lỗi gửi, `reserved` trước/sau 15 giây và dọn OTP sau bảy ngày. Thử gửi lại hoặc xác minh với Origin sai.
+**Đầu vào và thao tác** — Dùng SMTP giả lập khi test tích hợp và gửi thật riêng khi demo. Thử xác minh/gửi lại với mật khẩu đúng/sai, OTP đúng/sai/hết hạn/đã dùng, mốc 60 giây, lượt thứ sáu/email và hai yêu cầu đồng thời cùng email khi còn một lượt. Thử timeout, lỗi gửi, `reserved` trước/sau 15 giây và dọn OTP sau bảy ngày. Thử gửi lại hoặc xác minh với Origin sai.
 
 **Expected theo lựa chọn đã xác nhận** — Xác minh đúng trả `200` với `data.emailVerified: true`; ghi xác minh email và dùng mã cùng giao dịch. Mã sai/hết hạn/đã dùng/bị thay hoặc sai mật khẩu trả `400 VALIDATION_ERROR`. Sai mật khẩu giữ nguyên số lần sai OTP. OTP sáu số, dùng một lần, hạn năm phút, vô hiệu ở lần đối chiếu sai thứ ba. Gửi lại đủ điều kiện trả `202` với `data.emailVerified: false` và vô hiệu mã cũ. API-01/31 dùng chung năm lượt/email/giờ, kể cả lượt gửi lỗi, cách nhau ít nhất 60 giây. Chỉ một yêu cầu đồng thời được cấp lượt cuối; chạm hạn mức email hoặc cooldown trả `429 RATE_LIMITED` kèm `Retry-After`. OTP local lưu `request_ip = NULL`.
 
-Ghi mã trước khi gọi Resend với timeout năm giây. Lỗi gửi xác định trả `503 SERVICE_UNAVAILABLE`, vô hiệu hóa mã và giữ user chưa xác minh. Timeout giữ mã `unknown` đủ điều kiện xác minh trong thời hạn cũ. Với `reserved` còn hạn, trước 15 giây trả `409 CONFLICT` kèm `error.details.retryAfterSeconds` và giữ nguyên số lần sai. Từ 15 giây có thể chuyển sang `unknown` và kiểm mã. Job mỗi giờ dọn lịch sử OTP đã quá bảy ngày. [Vòng đời OTP](../architecture/security-and-media.md#otp-delivery).
+Ghi mã trước khi gửi OTP với timeout năm giây. Lỗi gửi xác định trả `503 SERVICE_UNAVAILABLE`, vô hiệu hóa mã và giữ user chưa xác minh. Timeout giữ mã `unknown` đủ điều kiện xác minh trong thời hạn cũ. Với `reserved` còn hạn, trước 15 giây trả `409 CONFLICT` kèm `error.details.retryAfterSeconds` và giữ nguyên số lần sai. Từ 15 giây có thể chuyển sang `unknown` và kiểm mã. Job mỗi giờ dọn lịch sử OTP đã quá bảy ngày. [Vòng đời OTP](../architecture/security-and-media.md#otp-delivery).
 
 **Kiểm tra theo DEC-017 đã xác nhận** — Origin thiếu/sai hoặc null trả 403 FORBIDDEN.
 
-**Phụ thuộc** — Demo cần cấu hình Resend thật và địa chỉ nhận email thử. [Thiết lập local](../development/local-setup.md).
+**Phụ thuộc** — Demo cần tài khoản Gmail gửi và Mật khẩu ứng dụng và địa chỉ nhận email thử. [Thiết lập local](../development/local-setup.md).
 
 **Bằng chứng cần có:** Clock/counters/user/OTP đã che trước-sau, email thật đã che mã, không dùng mock làm bằng chứng gửi mail thật.
 
@@ -86,11 +86,11 @@ Trạng thái: `NOT_RUN`.
 
 Trạng thái: `NOT_RUN`.
 
-**Đầu vào và thao tác** — API-32/33/34, email tồn tại, không tồn tại, bị khóa, chưa xác minh và sai cú pháp; Resend lỗi/timeout. So sánh status, body và thời gian phản hồi. Thử mốc 60 giây, lượt thứ sáu/email, hai yêu cầu đồng thời ở lượt cuối, bộ đếm độc lập với đăng ký, OTP đúng/sai/hết hạn/đã dùng/bị thay, `reserved` trước/sau 15 giây, thu hồi hai phiên, đổi mật khẩu đúng/sai và job dọn. Thử request reset thiếu Origin hoặc Origin null.
+**Đầu vào và thao tác** — API-32/33/34, email tồn tại, không tồn tại, bị khóa, chưa xác minh và sai cú pháp; dịch vụ gửi OTP lỗi/timeout. So sánh status, body và thời gian phản hồi. Thử mốc 60 giây, lượt thứ sáu/email, hai yêu cầu đồng thời ở lượt cuối, bộ đếm độc lập với đăng ký, OTP đúng/sai/hết hạn/đã dùng/bị thay, `reserved` trước/sau 15 giây, thu hồi hai phiên, đổi mật khẩu đúng/sai và job dọn. Thử request reset thiếu Origin hoặc Origin null.
 
-**Expected theo lựa chọn đã xác nhận** — API-32 trả cùng `202`, `data: null`, `message` chung và thời gian phản hồi tương đương cho mọi email hợp lệ về cú pháp, gồm khi chạm hạn mức email hoặc Resend lỗi/timeout. Chỉ cấp mã cho tài khoản đã xác minh và chưa khóa, tối đa năm lượt/email/giờ và cách nhau ít nhất 60 giây. Bộ đếm tách riêng với đăng ký. OTP local lưu `request_ip = NULL`.
+**Expected theo lựa chọn đã xác nhận** — API-32 trả cùng `202`, `data: null`, `message` chung và thời gian phản hồi tương đương cho mọi email hợp lệ về cú pháp, gồm khi chạm hạn mức email hoặc dịch vụ gửi OTP lỗi/timeout. Chỉ cấp mã cho tài khoản đã xác minh và chưa khóa, tối đa năm lượt/email/giờ và cách nhau ít nhất 60 giây. Bộ đếm tách riêng với đăng ký. OTP local lưu `request_ip = NULL`.
 
-Mã reset có sáu chữ số, hạn năm phút, dùng một lần và vô hiệu ở lần sai thứ ba hoặc khi cấp mã mới. Gọi Resend sau commit, timeout năm giây. Lỗi xác định vô hiệu hóa mã; timeout giữ `unknown` với thời hạn cũ. `reserved` trước 15 giây giữ nguyên số lần sai; từ mốc 15 giây có thể chuyển sang `unknown` rồi kiểm mã. API-33 dùng chung `400 VALIDATION_ERROR` cho tài khoản hoặc mã không đủ điều kiện. Job mỗi giờ dọn lịch sử OTP đã quá bảy ngày.
+Mã reset có sáu chữ số, hạn năm phút, dùng một lần và vô hiệu ở lần sai thứ ba hoặc khi cấp mã mới. Gửi OTP sau commit, timeout năm giây. Lỗi xác định vô hiệu hóa mã; timeout giữ `unknown` với thời hạn cũ. `reserved` trước 15 giây giữ nguyên số lần sai; từ mốc 15 giây có thể chuyển sang `unknown` rồi kiểm mã. API-33 dùng chung `400 VALIDATION_ERROR` cho tài khoản hoặc mã không đủ điều kiện. Job mỗi giờ dọn lịch sử OTP đã quá bảy ngày.
 
 API-33 thành công trả `204`, đồng thời đổi hash scrypt, đánh dấu mã đã dùng và thu hồi mọi phiên trong một transaction. Password cũ thất bại, user đăng nhập riêng bằng password mới. Password giữ nguyên 12–128 ký tự. API-34 nhận `currentPassword` và `newPassword`; mật khẩu hiện tại sai trả `400 VALIDATION_ERROR`; thành công trả `204` không body và xóa cookie hiện tại sau khi thu hồi mọi phiên. [Giao dịch auth](../architecture/security-and-media.md#auth-transaction-order), [vòng đời OTP](../architecture/security-and-media.md#otp-delivery).
 

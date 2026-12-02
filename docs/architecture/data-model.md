@@ -235,7 +235,7 @@ SQL migration là nguồn chuẩn cho `CHECK`, các partial index và `UNIQUE DE
 
 ### Giao dịch nghiệp vụ
 
-Theo [DEC-022](../decisions/open-decisions.md#dec-022), dùng transaction ngắn ở `READ COMMITTED` trên cùng một kết nối PostgreSQL từ `BEGIN` đến `COMMIT` hoặc `ROLLBACK`. Với Prisma, dùng cùng `tx` cho truy vấn theo model và SQL tham số hóa. Auth chờ lấy transaction tối đa 3 giây và thực thi tối đa 5 giây. Nếu cần advisory lock, lấy trước khóa hàng. Thứ tự khóa hàng là `users` → `tracks` → `playlists` → các hàng phụ thuộc của luồng. Khóa nhiều hàng cùng bảng theo ID tăng dần. Kiểm lại điều kiện và quyền dựa trên dữ liệu đã khóa. Trả thành công sau commit. Giữ thao tác gọi Resend, băm mật khẩu và kiểm tra file ngoài khoảng giữ khóa theo từng luồng. [Giao dịch auth và OTP](security-and-media.md#auth-transaction-order), [DEC-024](../decisions/open-decisions.md#dec-024).
+Theo [DEC-022](../decisions/open-decisions.md#dec-022), dùng transaction ngắn ở `READ COMMITTED` trên cùng một kết nối PostgreSQL từ `BEGIN` đến `COMMIT` hoặc `ROLLBACK`. Với Prisma, dùng cùng `tx` cho truy vấn theo model và SQL tham số hóa. Auth chờ lấy transaction tối đa 3 giây và thực thi tối đa 5 giây. Nếu cần advisory lock, lấy trước khóa hàng. Thứ tự khóa hàng là `users` → `tracks` → `playlists` → các hàng phụ thuộc của luồng. Khóa nhiều hàng cùng bảng theo ID tăng dần. Kiểm lại điều kiện và quyền dựa trên dữ liệu đã khóa. Trả thành công sau commit. Giữ thao tác gửi email OTP, băm mật khẩu và kiểm tra file ngoài khoảng giữ khóa theo từng luồng. [Giao dịch auth và OTP](security-and-media.md#auth-transaction-order), [DEC-024](../decisions/open-decisions.md#dec-024).
 
 <a id="creator-review-transaction"></a>
 

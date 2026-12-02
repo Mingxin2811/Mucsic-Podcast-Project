@@ -2,6 +2,8 @@
 
 Trạng thái `Accepted` ngày 22/11/2026, Asia/Saigon. Người xác nhận là người dùng trong phiên. [Bằng chứng](open-decisions.md#evidence-local-runtime-2026-11-22).
 
+Phần dịch vụ gửi OTP được cập nhật tại [ADR-0014](adr-0014-gmail-smtp.md).
+
 ## Quyết định
 
 Soundwave chạy local trên Windows/PowerShell. Backend mặc định lắng nghe loopback, tắt `trust proxy`, dùng PostgreSQL local và filesystem của máy chạy backend. OTP gửi email thật qua Resend từ máy local khi demo; kiểm thử tích hợp dùng Resend giả lập. Hạn mức cấp mã tính theo email, tách đăng ký và reset. Triển khai online, backup/restore vận hành và hạn mức theo IP là hướng mở rộng tương lai. [DEC-014](open-decisions.md#dec-014), [thiết lập local](../development/local-setup.md).

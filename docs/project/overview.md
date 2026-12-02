@@ -25,7 +25,7 @@ Danh mục nghiệp vụ UC01–UC12 gồm tài khoản, khám phá, tìm kiếm
 
 Bộ docs phục vụ backend, database, kiểm thử và quản lý dự án. Thiết kế màn hình, giao diện, điều hướng, component và cách triển khai frontend nằm ngoài phạm vi bộ tài liệu này.
 
-Ngoài MVP: thanh toán/Premium, AI speech-to-text, nghe offline, chia sẻ playlist công khai/riêng tư và ứng dụng mobile native. Phạm vi hiện tại là chạy local trên Windows/PowerShell. Nhạc và podcast lưu trên filesystem của máy chạy backend. Demo OTP dùng email thật qua Resend và cần Internet. Triển khai online, backup/restore vận hành và hạn mức OTP theo IP là hướng mở rộng. [ADR-0010](../decisions/adr-0010-local-runtime-scope.md).
+Ngoài MVP: thanh toán/Premium, AI speech-to-text, nghe offline, chia sẻ playlist công khai/riêng tư và ứng dụng mobile native. Phạm vi hiện tại là chạy local trên Windows/PowerShell. Nhạc và podcast lưu trên filesystem của máy chạy backend. Demo OTP dùng email thật qua Gmail SMTP và cần Internet. Triển khai online, backup/restore vận hành và hạn mức OTP theo IP là hướng mở rộng. [ADR-0010](../decisions/adr-0010-local-runtime-scope.md).
 
 ## Định hướng kiến trúc
 
