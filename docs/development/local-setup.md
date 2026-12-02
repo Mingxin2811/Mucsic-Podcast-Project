@@ -18,15 +18,15 @@ Get-Content -Encoding UTF8 database/seed_data.sql
 | Runtime | Node.js 24.22.3 LTS, Express 5, JavaScript ESM và npm | Chạy `npm ci` để cài phiên bản đã khóa tại `backend/`. |
 | Validation và auth | Zod, jose/HS256 và scrypt bất đồng bộ của Node. Hash, thủ tục thay khóa JWT local và ký cookie Guest đã chốt theo DEC-014. | Các nhánh HTTP đã xác nhận tại [quy ước API](../api/README.md). [Xác thực](../architecture/security-and-media.md). |
 | DB và migration | Baseline PostgreSQL 18.7, Prisma 7.10.1 trên `pg.Pool`, `node-pg-migrate` | Một pool cho backend, tối đa 5 kết nối và 3 giây chờ kết nối. Auth dùng Prisma và SQL tham số hóa. [Schema chín bảng](../architecture/data-model.md#target-model), [DEC-024](../decisions/open-decisions.md#dec-024). |
-| Test và lint | `node:test`, HTTP `fetch`, DB thử riêng và ESLint | Test bootstrap dùng fixture rollback. Giả lập Resend thuộc test của luồng auth khi có endpoint. |
-| Email | Resend HTTPS qua `fetch` cho OTP đăng ký | Tài khoản, API key và domain gửi đã xác minh cần cho demo thật. |
+| Test và lint | `node:test`, HTTP `fetch`, DB thử riêng và ESLint | Test bootstrap dùng fixture rollback. Test Auth giả lập SMTP. |
+| Email | Gmail SMTP qua Nodemailer 10.6.2 cho OTP đăng ký | Demo cần tài khoản Gmail có Xác minh 2 bước và Mật khẩu ứng dụng. |
 | Media | Filesystem của máy chạy backend. Thêm Multer 2.5.0, ffprobe/FFmpeg 8.1.3 và Sharp 0.35.5 ở mốc upload. | Các công cụ và [giới hạn xử lý](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration) đã chọn ở mức đặc tả. |
 
 ## Biến môi trường
 
 Tạo `.env` từ [`.env.example`](../../backend/.env.example) trong `backend/` khi chưa có file cấu hình. Điền URL của PostgreSQL 18 dành riêng cho Soundwave. Với test, đặt `TEST_DATABASE_URL` trong `.env.test` hoặc truyền qua môi trường đến một DB thử riêng. Backend dùng `APP_ORIGIN` ở dạng origin HTTP(S) chính tắc, ví dụ `http://127.0.0.1:3000`.
 
-Để gọi API đăng ký và gửi lại, đặt `OTP_HMAC_SECRET_BASE64URL`, `RESEND_API_KEY` và `RESEND_FROM`. Xác minh email bằng mã đã cấp chỉ cần khóa HMAC. Thiếu cấu hình cần cho một API OTP thì API đó trả `503`. Có thể khởi động HTTP bootstrap để kiểm tra kết nối DB với ba biến này để trống. Bộ test cung cấp biến giả lập riêng.
+Để gọi API đăng ký và gửi lại, đặt `OTP_HMAC_SECRET_BASE64URL`, `GMAIL_SMTP_USER` và `GMAIL_SMTP_APP_PASSWORD`. Xác minh email bằng mã đã cấp chỉ cần khóa HMAC. Thiếu cấu hình cần cho một API OTP thì API đó trả `503`. Có thể khởi động HTTP bootstrap để kiểm tra kết nối DB với ba biến này để trống. Bộ test cung cấp biến giả lập riêng.
 
 | Biến | Vai trò |
 | --- | --- |
@@ -36,7 +36,7 @@ Tạo `.env` từ [`.env.example`](../../backend/.env.example) trong `backend/` 
 | `TEST_DATABASE_URL` | URL DB riêng cho test, bắt buộc khi chạy test tích hợp. |
 | `JWT_ISSUER`, `JWT_AUDIENCE` | Giá trị đã chọn là `soundwave-api` và `soundwave-web`. |
 | `JWT_SECRET_BASE64URL`, `OTP_HMAC_SECRET_BASE64URL` | Mỗi biến mã hóa 32 byte ngẫu nhiên. Dùng khóa riêng theo mục đích và môi trường. |
-| `RESEND_API_KEY`, `RESEND_FROM` | Khóa gửi email và địa chỉ gửi khi bật OTP thật. |
+| `GMAIL_SMTP_USER`, `GMAIL_SMTP_APP_PASSWORD` | Địa chỉ Gmail gửi và Mật khẩu ứng dụng do Google cấp. Backend bỏ khoảng trắng trong Mật khẩu ứng dụng. |
 
 ## Lệnh tại `backend/`
 
@@ -57,7 +57,7 @@ Khi đổi schema, viết và chạy migration trên DB đã chuẩn bị. Đặ
 
 ## Demo local và dữ liệu bền vững
 
-Demo dùng HTTP loopback. Khi có frontend dev proxy, cấu hình `APP_ORIGIN` theo origin mà trình duyệt truy cập. Khi gọi request ghi trực tiếp từ công cụ test, gửi header `Origin` khớp chính xác giá trị đó. Gửi OTP thật từ máy local cần Internet và tài khoản, API key, domain gửi xác minh của Resend. Kiểm thử tích hợp dùng Resend giả lập. Triển khai online, backup/restore và hạn mức OTP theo IP thuộc hướng mở rộng. [ADR-0010](../decisions/adr-0010-local-runtime-scope.md).
+Demo dùng HTTP loopback. Khi có frontend dev proxy, cấu hình `APP_ORIGIN` theo origin mà trình duyệt truy cập. Khi gọi request ghi trực tiếp từ công cụ test, gửi header `Origin` khớp chính xác giá trị đó. Gửi OTP thật từ máy local cần Internet và kết nối TLS tới `smtp.gmail.com:465`. Bật Xác minh 2 bước trên Gmail gửi, [tạo Mật khẩu ứng dụng](https://support.google.com/accounts/answer/185833?hl=vi), điền hai biến Gmail trong `.env` rồi khởi động lại backend. Gmail này là địa chỉ gửi. API gửi OTP đến email mà người dùng nhập khi đăng ký. Kiểm thử tích hợp dùng SMTP giả lập. Triển khai online, backup/restore và hạn mức OTP theo IP thuộc hướng mở rộng. [ADR-0010](../decisions/adr-0010-local-runtime-scope.md).
 
 Audio và ảnh lưu trên filesystem của máy chạy backend, bền qua restart, vùng tạm và chính thức cùng filesystem. Audio phục vụ qua API-28/29. [Vòng đời file](../architecture/security-and-media.md#file-lifecycle) sở hữu commit, đối chiếu và dọn lỗi. Phiên DB còn hạn tồn tại qua restart; cooldown lượt nghe giữ bảy ngày.
 

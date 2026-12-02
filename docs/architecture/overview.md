@@ -19,7 +19,7 @@ flowchart LR
     T --> D
     P --> D
     T --> M[Filesystem]
-    A --> E[Resend]
+    A --> E[Gmail SMTP]
 ```
 
 Sơ đồ là kiến trúc đích. Bản hiện tại chạy local trên Windows/PowerShell. Bộ docs không đặc tả màn hình hoặc triển khai frontend; origin và cookie là ràng buộc tích hợp HTTP.
@@ -28,14 +28,14 @@ Sơ đồ là kiến trúc đích. Bản hiện tại chạy local trên Windows
 | --- | --- | --- |
 | HTTP backend | Node.js 24.22.3 LTS, Express 5, JavaScript ESM/npm | Bootstrap đã lắng nghe HTTP và kiểm tra kết nối DB khi khởi động. Dependency thực tế được khóa ở `backend/package-lock.json`. [Thiết lập](../development/local-setup.md). |
 | Auth | JWT + auth_sessions PostgreSQL, cookie/CSRF, user/quyền DB | [API-39](../api/auth.md#api-39) có response và lỗi phiên. [Quy ước API](../api/README.md) chốt cookie chỉ thuộc host cấp, Origin và lỗi CSRF cho request ghi. |
-| Email | OTP đăng ký/reset qua email thật khi demo | Resend HTTPS/fetch, kiểm thử qua giả lập. [Vòng đời OTP](security-and-media.md#otp-delivery) dùng hạn mức email; DEC-022 ghi migration cho phép `request_ip` nhận `NULL`. |
+| Email | OTP đăng ký/reset qua email thật khi demo | Gmail SMTP qua TLS, kiểm thử với SMTP giả lập. [Vòng đời OTP](security-and-media.md#otp-delivery) dùng hạn mức email; DEC-022 ghi migration cho phép `request_ip` nhận `NULL`. |
 | Nghiệp vụ | Listener → hồ sơ Creator → upload/nghe/playlist/quản trị | UC và BR đã đồng bộ; [DEC-005](../decisions/open-decisions.md#dec-005) chốt hợp đồng bổ sung cho Auth, Creator và playlist. |
 | Database | PostgreSQL 18.7, Prisma Client trên pool `pg` và migration phiên bản | `node-pg-migrate` sở hữu schema. Auth dùng truy vấn Prisma và SQL tham số hóa. [Ánh xạ Prisma](data-model.md#prisma-schema-mapping), [thứ tự khóa giao dịch](data-model.md#business-transactions). |
 | Media | Filesystem của máy chạy backend; audio kiểm tra trạng thái/Range | GET/HEAD audio, Range và cleanup đã chốt. [Công cụ và giới hạn local](security-and-media.md#upload-kiem-tra-file-va-duration) ở mức đặc tả. Range/If-Range và mã lỗi theo [API-28/29](../api/tracks.md#api-28). [Phục hồi media local](security-and-media.md#file-lifecycle) đã được xác nhận theo DEC-022. |
 
 ## Tổ chức mã đã có
 
-[Entrypoint](../../backend/src/server.js) đọc cấu hình và khởi động [HTTP server](../../backend/src/app.js) với PostgreSQL. Local mặc định bind loopback. `app.js` lắp router và job OTP của Auth qua [giao diện module](../../backend/src/modules/auth/index.js). Auth xử lý đăng ký, xác minh và gửi lại OTP. Dịch vụ Resend dùng cho demo và được giả lập khi kiểm thử tích hợp. [Bằng chứng Modular Monolith](../project/status.md#modular-monolith-auth-2026-12-01).
+[Entrypoint](../../backend/src/server.js) đọc cấu hình và khởi động [HTTP server](../../backend/src/app.js) với PostgreSQL. Local mặc định bind loopback. `app.js` lắp router và job OTP của Auth qua [giao diện module](../../backend/src/modules/auth/index.js). Auth xử lý đăng ký, xác minh và gửi lại OTP. Gmail SMTP dùng cho demo và được giả lập khi kiểm thử tích hợp. [Bằng chứng](../project/status.md#gmail-smtp-2026-12-02).
 
 <a id="modular-monolith"></a>
 

@@ -1,6 +1,6 @@
 # Danh mục và quy ước API backend
 
-Danh mục có **39 API-ID**. Hợp đồng HTTP cho MVP local đã được xác nhận tại [DEC-017](../decisions/open-decisions.md#evidence-http-contract-closure-2026-11-30). API-01/30/31 đã triển khai và kiểm chứng với Resend giả lập. Các API nghiệp vụ còn lại `NOT_IMPLEMENTED` và `NOT_RUN`. [Bằng chứng](../project/status.md#listener-registration-2026-12-01).
+Danh mục có **39 API-ID**. Hợp đồng HTTP cho MVP local đã được xác nhận tại [DEC-017](../decisions/open-decisions.md#evidence-http-contract-closure-2026-11-30). API-01/30/31 đã triển khai và kiểm chứng với SMTP giả lập. Các API nghiệp vụ còn lại `NOT_IMPLEMENTED` và `NOT_RUN`. [Bằng chứng](../project/status.md#gmail-smtp-2026-12-02).
 
 ## Quy ước chung CONFIRMED
 
@@ -37,7 +37,7 @@ Danh mục có **39 API-ID**. Hợp đồng HTTP cho MVP local đã được xá
 | `409 CONFLICT`, `429 RATE_LIMITED` | Áp dụng khi hợp đồng endpoint quy định. |
 | `413 PAYLOAD_TOO_LARGE` | Body hoặc file vượt giới hạn. |
 | `415 UNSUPPORTED_MEDIA_TYPE` | Content-Type của body không thuộc loại endpoint nhận. |
-| `503 SERVICE_UNAVAILABLE` | Dịch vụ phụ thuộc không khả dụng. API-32 giữ phản hồi chung khi Resend lỗi. |
+| `503 SERVICE_UNAVAILABLE` | Dịch vụ phụ thuộc không khả dụng. API-32 giữ phản hồi chung khi dịch vụ gửi OTP lỗi. |
 | `500 INTERNAL_ERROR` | Lỗi bất ngờ, trả thông báo chung. |
 
 Ví dụ lỗi trường:
@@ -143,4 +143,4 @@ Mọi trường được liệt kê là bắt buộc xuất hiện. Trường ch
 
 ## Quyết định liên quan và hiện trạng triển khai
 
-DEC-017 đã `ACCEPTED` cho hợp đồng HTTP local. [Migration OTP nullable](../architecture/data-model.md#reset-request-ip-storage) và ba API đăng ký, xác minh, gửi lại OTP đã được kiểm chứng trên DB thử. [DEC-022](../decisions/open-decisions.md#dec-022) chốt giao dịch và phục hồi file. Điều kiện đo thuộc DEC-015, bộ demo thuộc DEC-020 và quản trị dự án thuộc DEC-016. [Hiện trạng](../project/status.md#listener-registration-2026-12-01), [truy xuất](../requirements/traceability.md), [kiểm thử](../testing/acceptance.md).
+DEC-017 đã `ACCEPTED` cho hợp đồng HTTP local. [Migration OTP nullable](../architecture/data-model.md#reset-request-ip-storage) và ba API đăng ký, xác minh, gửi lại OTP đã được kiểm chứng trên DB thử. [DEC-022](../decisions/open-decisions.md#dec-022) chốt giao dịch và phục hồi file. Điều kiện đo thuộc DEC-015, bộ demo thuộc DEC-020 và quản trị dự án thuộc DEC-016. [Hiện trạng](../project/status.md#gmail-smtp-2026-12-02), [truy xuất](../requirements/traceability.md), [kiểm thử](../testing/acceptance.md).

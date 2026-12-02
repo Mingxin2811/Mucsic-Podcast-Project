@@ -1,6 +1,6 @@
 # Chiến lược kiểm thử backend và database
 
-Lựa chọn nghiệp vụ `CONFIRMED` theo [sổ DEC](../decisions/open-decisions.md). Hợp đồng HTTP local đã chốt. Protocol đo còn ở DEC-015. `npm test` dùng `node:test` để kiểm bootstrap HTTP, migration và các API OTP đăng ký. TC-01 và phần tích hợp của TC-02 đã `PASS` với Resend giả lập. Phần DDL của TC-19 có bằng chứng riêng. [Nghiệm thu](acceptance.md), [bằng chứng chạy](../project/status.md#listener-registration-2026-12-01).
+Lựa chọn nghiệp vụ `CONFIRMED` theo [sổ DEC](../decisions/open-decisions.md). Hợp đồng HTTP local đã chốt. Protocol đo còn ở DEC-015. `npm test` dùng `node:test` để kiểm bootstrap HTTP, migration và các API OTP đăng ký. TC-01 và phần tích hợp của TC-02 đã `PASS` với SMTP giả lập. Phần DDL của TC-19 có bằng chứng riêng. [Nghiệm thu](acceptance.md), [bằng chứng chạy](../project/status.md#gmail-smtp-2026-12-02).
 
 ## Phạm vi
 
@@ -22,7 +22,7 @@ Kiểm thử tài khoản, API, phân quyền và sở hữu, lifecycle dữ li�
 
 Chuẩn bị fixture riêng: user chưa/đã xác minh email, email provider thử và cookie/CSRF; Listener A/B; Creator A/B đã duyệt; user pending/rejected/locked; Admin; track music/podcast/đã gỡ; playlist của hai user; genre đang được tham chiếu; MP3 CBR/VBR, giả đuôi/sai codec/lỗi giải mã, cover default/shared, file hợp lệ/quá giới hạn/sai nội dung và file không tồn tại. Đây là nhu cầu test, chưa phải tài khoản/file được tạo.
 
-Seed demo, hash, quyền sử dụng file và quan hệ metadata cần DEC-020. Lệnh `npm test` ở `backend/` đọc `.env.test` nếu có, yêu cầu `TEST_DATABASE_URL`, áp migration và chạy `node:test` với HTTP `fetch`. Chạy tuần tự khi dùng chung DB thử. Tách fixture test khỏi seed demo, dùng Resend giả lập trong test tích hợp và Resend thật khi nghiệm thu email. [Thiết lập local](../development/local-setup.md), [DEC-020](../decisions/open-decisions.md#dec-020), [TC-19](acceptance.md#tc-19).
+Seed demo, hash, quyền sử dụng file và quan hệ metadata cần DEC-020. Lệnh `npm test` ở `backend/` đọc `.env.test` nếu có, yêu cầu `TEST_DATABASE_URL`, áp migration và chạy `node:test` với HTTP `fetch`. Chạy tuần tự khi dùng chung DB thử. Tách fixture test khỏi seed demo, dùng SMTP giả lập trong test tích hợp và Gmail SMTP thật khi nghiệm thu email. [Thiết lập local](../development/local-setup.md), [DEC-020](../decisions/open-decisions.md#dec-020), [TC-19](acceptance.md#tc-19).
 
 ## Phụ thuộc quyết định
 
@@ -68,6 +68,6 @@ Các failpoint upload phải phân biệt rollback đã biết với COMMIT khô
 
 ## Kiểm chứng lựa chọn đơn giản đã chấp nhận
 
-Nguồn [xác nhận](../decisions/open-decisions.md#evidence-simple-2026-11-17), không có runtime mới. node:test/fetch/PostgreSQL thử riêng/ESLint là công cụ đích. Cần fixture password biên 12–128/có khoảng trắng và scrypt salt khác nhau; Resend thật, user email_verified_at NULL, HMAC OTP/lượt gửi/cooldown; cookie soundwave_session/HS256/CSRF header-Origin; keyword 100 ký tự-10 từ/đ-Đ/Unicode/literal wildcard/search_text cập nhật cùng metadata; text theo type/HTML/rỗng-null; Guest UUID ký/login chuyển ID/cooldown trượt-bảy ngày; reorder hiển thị/ẩn cuối-hiện lại cuối/tập đổi 409/hai reorder hợp lệ tuần tự/UNIQUE lúc commit.
+Nguồn [xác nhận](../decisions/open-decisions.md#evidence-simple-2026-11-17), không có runtime mới. node:test/fetch/PostgreSQL thử riêng/ESLint là công cụ đích. Cần fixture password biên 12–128/có khoảng trắng và scrypt salt khác nhau; Gmail SMTP thật, user email_verified_at NULL, HMAC OTP/lượt gửi/cooldown; cookie soundwave_session/HS256/CSRF header-Origin; keyword 100 ký tự-10 từ/đ-Đ/Unicode/literal wildcard/search_text cập nhật cùng metadata; text theo type/HTML/rỗng-null; Guest UUID ký/login chuyển ID/cooldown trượt-bảy ngày; reorder hiển thị/ẩn cuối-hiện lại cuối/tập đổi 409/hai reorder hợp lệ tuần tự/UNIQUE lúc commit.
 
 Điều khiển clock và thứ tự transaction khi kiểm cooldown, hạn mức theo email, reset/thu hồi phiên, OTP gửi đồng thời và `failed`/`unknown`. Với TC-04 so sánh status, body và thời gian phản hồi. TC-21 kiểm dữ liệu qua restart, phát media local và lỗi DB/file. Kiểm tra Origin thiếu/sai, CSRF thiếu/sai, quyền sở hữu và cấu trúc lỗi theo hợp đồng HTTP local. Đối chiếu thứ tự lỗi trên request chồng lỗi, challenge 401, response của 15 API và các nhánh điều kiện HTTP audio theo DEC-017. [Vòng đời OTP](../architecture/security-and-media.md#otp-delivery), [phạm vi local](../decisions/open-decisions.md#evidence-local-runtime-2026-11-22).

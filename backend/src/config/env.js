@@ -11,8 +11,8 @@ const serverEnvironment = z.object({
   ),
   DATABASE_URL: postgresUrl,
   OTP_HMAC_SECRET_BASE64URL: z.string().trim().optional(),
-  RESEND_API_KEY: z.string().trim().optional(),
-  RESEND_FROM: z.string().trim().optional(),
+  GMAIL_SMTP_USER: z.string().trim().optional(),
+  GMAIL_SMTP_APP_PASSWORD: z.string().optional(),
 });
 
 export function readServerConfig(env = process.env) {
@@ -27,8 +27,8 @@ export function readServerConfig(env = process.env) {
     otpHmacSecret: otpSecret.length === 32 && otpSecret.toString('base64url') === encodedSecret
       ? otpSecret
       : undefined,
-    resendApiKey: config.RESEND_API_KEY,
-    resendFrom: config.RESEND_FROM,
+    gmailSmtpUser: config.GMAIL_SMTP_USER,
+    gmailSmtpAppPassword: config.GMAIL_SMTP_APP_PASSWORD?.replace(/\s/g, ''),
   };
 }
 

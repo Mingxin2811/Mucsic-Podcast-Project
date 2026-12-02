@@ -1,6 +1,8 @@
 # Quy tắc nghiệp vụ
 
-Các kết quả được xác nhận theo [sổ quyết định](../decisions/open-decisions.md). Phần ghi `CONFIRMED` là lựa chọn nghiệp vụ. Validation và hợp đồng HTTP local theo [DEC-017](../decisions/open-decisions.md#dec-017). Bootstrap đã chạy và API nghiệp vụ vẫn `NOT_IMPLEMENTED`. [Hiện trạng](../project/status.md#registration-otp-decisions-2026-11-21).
+Các kết quả được xác nhận theo [sổ quyết định](../decisions/open-decisions.md). Phần ghi `CONFIRMED` là lựa chọn nghiệp vụ. Validation và hợp đồng HTTP local theo [DEC-017](../decisions/open-decisions.md#dec-017).
+
+Phần đăng ký Listener, xác minh email và gửi lại OTP của BR-003 đã triển khai qua API-01/30/31 và được kiểm chứng với SMTP giả lập. Đăng nhập, quản lý phiên và khôi phục mật khẩu vẫn ở mức đặc tả. [Hiện trạng và bằng chứng](../project/status.md#gmail-smtp-2026-12-02).
 
 <a id="br-001"></a>
 
@@ -30,9 +32,9 @@ CONFIRMED: đăng ký Listener, xác minh email rồi login/nộp hồ sơ riên
 
 ## BR-003 Tài khoản và phiên
 
-CONFIRMED: username 2–50 ký tự sau trim và có thể trùng, email trim/lowercase và duy nhất. User mới có `email_verified_at` là `NULL` và chưa thể login. Resend HTTPS gửi OTP thật; PostgreSQL lưu digest HMAC, số lần sai và thời hạn. OTP đăng ký có sáu số, hạn năm phút, dùng một lần và vô hiệu ở lần sai thứ ba. Xác minh và gửi lại yêu cầu mật khẩu của lần đăng ký hiện tại. Đăng ký và gửi lại dùng chung hạn mức năm lượt cấp mã/email/giờ, cách nhau ít nhất 60 giây, mã mới vô hiệu mã cũ. Email chưa xác minh có thể bắt đầu lại sau 24 giờ kể từ lượt cấp mã gần nhất trên cùng bản ghi. [Vòng đời OTP](../architecture/security-and-media.md#otp-delivery).
+CONFIRMED: username 2–50 ký tự sau trim và có thể trùng, email trim/lowercase và duy nhất. User mới có `email_verified_at` là `NULL` và chưa thể login. Gmail SMTP gửi OTP thật. PostgreSQL lưu digest HMAC, số lần sai và thời hạn. OTP đăng ký có sáu số, hạn năm phút, dùng một lần và vô hiệu ở lần sai thứ ba. Xác minh và gửi lại yêu cầu mật khẩu của lần đăng ký hiện tại. Đăng ký và gửi lại dùng chung hạn mức năm lượt cấp mã/email/giờ, cách nhau ít nhất 60 giây, mã mới vô hiệu mã cũ. Email chưa xác minh có thể bắt đầu lại sau 24 giờ kể từ lượt cấp mã gần nhất trên cùng bản ghi. [Vòng đời OTP](../architecture/security-and-media.md#otp-delivery).
 
-Xác minh đăng ký chỉ tăng bộ đếm sai OTP khi mật khẩu đúng và OTP được đối chiếu cho kết quả sai. Reset chỉ cấp mã cho user đã xác minh và chưa khóa. Hạn mức reset tách khỏi đăng ký, tối đa năm lượt/email/giờ, cách nhau ít nhất 60 giây. Mọi email hợp lệ về cú pháp nhận cùng phản hồi `202` và thời gian tương đương giữa các nhánh, kể cả khi chạm hạn mức email hoặc Resend lỗi. Mã reset có sáu chữ số, hạn năm phút, dùng một lần và vô hiệu hóa ở lần sai thứ ba hoặc khi cấp mã mới. User đăng nhập riêng sau verify/reset. Job mỗi giờ dọn lịch sử OTP quá bảy ngày. Hạn mức IP thuộc hướng mở rộng. [DEC-003](../decisions/open-decisions.md#dec-003).
+Xác minh đăng ký chỉ tăng bộ đếm sai OTP khi mật khẩu đúng và OTP được đối chiếu cho kết quả sai. Reset chỉ cấp mã cho user đã xác minh và chưa khóa. Hạn mức reset tách khỏi đăng ký, tối đa năm lượt/email/giờ, cách nhau ít nhất 60 giây. Mọi email hợp lệ về cú pháp nhận cùng phản hồi `202` và thời gian tương đương giữa các nhánh, kể cả khi chạm hạn mức email hoặc dịch vụ gửi OTP lỗi. Mã reset có sáu chữ số, hạn năm phút, dùng một lần và vô hiệu hóa ở lần sai thứ ba hoặc khi cấp mã mới. User đăng nhập riêng sau verify/reset. Job mỗi giờ dọn lịch sử OTP quá bảy ngày. Hạn mức IP thuộc hướng mở rộng. [DEC-003](../decisions/open-decisions.md#dec-003).
 
 Password 12–128 ký tự, cho khoảng trắng/không trim/không ép ký tự đặc biệt. scrypt bất đồng bộ Node, N=32768,r=8,p=3,maxmem=64 MiB, salt riêng/password/lưu thông số cùng hash. Seed Bcrypt chưa chuyển/kiểm chứng. Không trả hash/OTP/JWT trong JSON hoặc log bàn giao.
 

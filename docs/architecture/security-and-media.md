@@ -1,10 +1,10 @@
 # Xác thực và vòng đời media
 
-Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Đăng ký, xác minh, gửi lại OTP và dọn lịch sử đăng ký đã triển khai, kiểm chứng với Resend giả lập. Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md), kết quả ở [hiện trạng](../project/status.md#listener-registration-2026-12-01).
+Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Đăng ký, xác minh, gửi lại OTP và dọn lịch sử đăng ký đã triển khai, kiểm chứng với SMTP giả lập. Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md), kết quả ở [hiện trạng](../project/status.md#gmail-smtp-2026-12-02).
 
 ## Email, đăng ký và mật khẩu
 
-[DEC-003/014/017](../decisions/open-decisions.md#evidence-password-reset-otp-2026-11-21): Resend HTTPS/fetch backend, cần tài khoản/API key/domain gửi xác minh. Listener mới có `email_verified_at` là `NULL` và chưa thể đăng nhập. OTP đăng ký và reset có sáu chữ số, hạn năm phút, dùng một lần và vô hiệu hóa ở lần sai thứ ba.
+[DEC-025](../decisions/open-decisions.md#dec-025) chọn Gmail SMTP cho OTP local. Backend dùng Nodemailer, kết nối TLS tới `smtp.gmail.com:465` và đăng nhập bằng Mật khẩu ứng dụng của tài khoản Gmail gửi. Listener mới có `email_verified_at` là `NULL` và chưa thể đăng nhập. OTP đăng ký và reset có sáu chữ số, hạn năm phút, dùng một lần và vô hiệu hóa ở lần sai thứ ba.
 
 PostgreSQL lưu digest HMAC-SHA256 với secret riêng, số lần sai, thời hạn và các mốc dùng/vô hiệu hóa. Lỗi gửi giữ user đăng ký ở trạng thái chưa xác minh, cho gửi lại và không tạo user trùng. Reset dành cho user đã xác minh và chưa khóa. Yêu cầu reset phản hồi chung để bảo vệ thông tin tài khoản. Xác minh email và reset không tự đăng nhập.
 
@@ -15,14 +15,14 @@ Password 12–128 ký tự, cho khoảng trắng và giữ nguyên khi băm. Dù
 ### Ghi lượt gửi và xử lý kết quả OTP
 
 1. Trong transaction, kiểm tra cooldown/hạn mức, đóng mã cũ khi cấp mã thay thế và ghi mã mới với `delivery_status=reserved`. Kiểm tra và ghi lượt gửi của cùng tài khoản phải nguyên tử. Mọi lượt đã ghi đều tính vào hạn mức gửi, kể cả lượt gửi lỗi.
-2. Gọi Resend sau commit. Phản hồi thành công ghi `accepted`. Lỗi xác định ghi `failed` và vô hiệu hóa mã nếu còn hiệu lực. Timeout chưa rõ kết quả ghi `unknown`. Mã `unknown` còn đủ điều kiện xác minh đến khi hết hạn hoặc bị thay, theo các điều kiện dùng một lần và số lần sai.
+2. Gửi email sau commit. SMTP chấp nhận người nhận thì ghi `accepted`. Phản hồi SMTP từ chối rõ ràng thì ghi `failed` và vô hiệu hóa mã nếu còn hiệu lực. Timeout hoặc mất kết nối khi chưa có kết quả thì ghi `unknown`. Mã `unknown` còn đủ điều kiện xác minh đến khi hết hạn hoặc bị thay, theo các điều kiện dùng một lần và số lần sai.
 3. Cập nhật kết quả gửi cho đúng mã. Kết quả đến muộn vẫn giữ nguyên việc mã đã dùng hoặc đã bị vô hiệu hóa.
 
 **OTP đăng ký.** Các lượt `verify_email` tính tối đa năm lượt cấp mã đã ghi/email/giờ, cách nhau ít nhất 60 giây. API-01 và API-31 dùng chung bộ đếm. Kiểm và ghi lượt của cùng tài khoản trong transaction.
 
-**OTP reset.** Tính tối đa năm lượt cấp mã đã ghi/email/giờ, cách nhau ít nhất 60 giây, dựa vào hàng `reset_password` và tách khỏi đăng ký. Chỉ cấp mã cho user đã xác minh và chưa khóa. Với email hợp lệ về cú pháp, API-32 luôn trả cùng `202`, cùng nội dung và thời gian phản hồi tương đương giữa các trạng thái tài khoản, hạn mức email và kết quả Resend. [API-32](../api/auth.md#api-32).
+**OTP reset.** Tính tối đa năm lượt cấp mã đã ghi/email/giờ, cách nhau ít nhất 60 giây, dựa vào hàng `reset_password` và tách khỏi đăng ký. Chỉ cấp mã cho user đã xác minh và chưa khóa. Với email hợp lệ về cú pháp, API-32 luôn trả cùng `202`, cùng nội dung và thời gian phản hồi tương đương giữa các trạng thái tài khoản, hạn mức email và kết quả gửi. [API-32](../api/auth.md#api-32).
 
-**Chờ gửi và dọn dữ liệu.** Cuộc gọi Resend cho cả hai mục đích có timeout năm giây. Trong 15 giây đầu, yêu cầu xác minh hoặc reset với mã còn hiệu lực ở trạng thái `reserved` được yêu cầu thử lại và giữ nguyên số lần sai. Từ mốc 15 giây, có thể chuyển sang `unknown` trong transaction rồi kiểm mã với hạn ban đầu. Job mỗi giờ dọn lịch sử OTP đăng ký/reset đã quá bảy ngày. [API-30](../api/auth.md#api-30), [API-33](../api/auth.md#api-33).
+**Chờ gửi và dọn dữ liệu.** Mỗi lượt gửi có deadline năm giây. Adapter đăng ký dùng `AbortSignal` để dừng kết nối nếu quá hạn. Trong 15 giây đầu, yêu cầu xác minh hoặc reset với mã còn hiệu lực ở trạng thái `reserved` được yêu cầu thử lại và giữ nguyên số lần sai. Từ mốc 15 giây, có thể chuyển sang `unknown` trong transaction rồi kiểm mã với hạn ban đầu. Job mỗi giờ dọn lịch sử OTP đăng ký/reset đã quá bảy ngày. [API-30](../api/auth.md#api-30), [API-33](../api/auth.md#api-33).
 
 Hạn mức theo IP thuộc hướng mở rộng. Bản local dùng migration cho phép `request_ip` nhận `NULL`. [Xác nhận local](../decisions/open-decisions.md#evidence-local-runtime-2026-11-22), [mô hình dữ liệu](data-model.md#reset-request-ip-storage).
 
@@ -116,4 +116,4 @@ Sau commit gỡ/khóa từ chối request mới, request đã bắt đầu đư�
 
 ## Bằng chứng cần có
 
-TC-02/TC-04: email thật, OTP dùng lại/sai/hết hạn/gửi lại, lỗi provider. Các tình huống đăng ký đã chạy với Resend giả lập được ghi tại [hiện trạng](../project/status.md#listener-registration-2026-12-01). TC-05: cookie/CSRF, thu hồi từng/tất cả phiên, restart và DB lỗi. TC-09: file giả, duration/CBR/VBR, file–DB lỗi, COMMIT không rõ và dọn rác. TC-11: cover cạnh tranh/rollback. TC-17: HTTP trực tiếp/HEAD/Range/cache sau gỡ/khóa. TC-18: quyền trước/sau review. Xem trạng thái từng kịch bản tại [nghiệm thu](../testing/acceptance.md).
+TC-02/TC-04: email thật, OTP dùng lại/sai/hết hạn/gửi lại, lỗi provider. Các tình huống đăng ký đã chạy với SMTP giả lập được ghi tại [hiện trạng](../project/status.md#gmail-smtp-2026-12-02). TC-05: cookie/CSRF, thu hồi từng/tất cả phiên, restart và DB lỗi. TC-09: file giả, duration/CBR/VBR, file–DB lỗi, COMMIT không rõ và dọn rác. TC-11: cover cạnh tranh/rollback. TC-17: HTTP trực tiếp/HEAD/Range/cache sau gỡ/khóa. TC-18: quyền trước/sau review. Xem trạng thái từng kịch bản tại [nghiệm thu](../testing/acceptance.md).

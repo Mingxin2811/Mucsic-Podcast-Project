@@ -4,14 +4,14 @@ import express from 'express';
 import { createDatabasePool, createPrismaClient } from './config/database.js';
 import { createAuthModule } from './modules/auth/index.js';
 
-export async function startServer(config, { fetchEmail = fetch } = {}) {
+export async function startServer(config, { createMailTransport } = {}) {
   const { databaseUrl, host, port } = config;
   const app = express();
   app.disable('x-powered-by');
 
   const pool = createDatabasePool(databaseUrl);
   const prisma = createPrismaClient(pool);
-  const auth = createAuthModule({ prisma, config, fetchEmail });
+  const auth = createAuthModule({ prisma, config, createMailTransport });
   app.use('/api/auth', auth.router);
 
   async function closeDatabase() {
