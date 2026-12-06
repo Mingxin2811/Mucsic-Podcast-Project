@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { INITIAL_USERS } from '../mockData';
+import { registerListener } from '../api/services/auth';
 
 const AuthContext = createContext();
 
@@ -102,27 +103,7 @@ export const AuthProvider = ({ children }) => {
     showToast('Đã đăng xuất khỏi hệ thống', 'info');
   };
 
-  const register = ({ username, email, password }) => {
-    const exists = users.find(u => u.email.toLowerCase() === email.toLowerCase());
-    if (exists) {
-      showToast('Email này đã được đăng ký trước đó', 'error');
-      return false;
-    }
-    const newUser = {
-      id: Date.now(),
-      username,
-      email,
-      role: 'listener',
-      creator_status: 'none',
-      channel_name: null,
-      bio: null,
-      avatar_url: `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&q=80`,
-      created_at: new Date().toISOString(),
-      deleted_at: null,
-    };
-    setUsers(prev => [...prev, newUser]);
-    return newUser;
-  };
+  const register = registerListener;
 
   const resetPassword = (email, newPassword) => {
     const userIndex = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());

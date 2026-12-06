@@ -5,12 +5,13 @@ import { useAuth } from '../contexts/AuthContext';
 export const SCR07_LoginModal = () => {
   const { activeModal, modalPayload, closeModal, openModal, login, loginAsRole } = useAuth();
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('123456'); // Default demo seed password
+  const [password, setPassword] = useState('');
 
   useEffect(() => {
     if (modalPayload?.email) {
       setEmail(modalPayload.email);
     }
+    setPassword('');
   }, [modalPayload]);
 
   if (activeModal !== 'login') return null;

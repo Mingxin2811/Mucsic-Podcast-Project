@@ -33,6 +33,7 @@ import { SCR12_UserProfile } from './pages/SCR12_UserProfile';
 
 // Global modals (không có route riêng — overlay toàn cục)
 import { SCR06_RegisterModal } from './pages/SCR06_RegisterModal';
+import { SCR06_VerifyEmailModal } from './pages/SCR06_VerifyEmailModal';
 import { SCR07_LoginModal } from './pages/SCR07_LoginModal';
 import { SCR11_ForgotPasswordModal } from './pages/SCR11_ForgotPasswordModal';
 
@@ -155,6 +156,7 @@ const MainLayout = () => {
 
       {/* 5. Global Modals & Overlays (không có route riêng) */}
       <SCR06_RegisterModal />
+      <SCR06_VerifyEmailModal />
       <SCR07_LoginModal />
       <SCR11_ForgotPasswordModal />
       <AddToPlaylistModal />

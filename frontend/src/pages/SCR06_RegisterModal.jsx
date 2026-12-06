@@ -1,249 +1,155 @@
 import React, { useState } from 'react';
-import { X, UserPlus, Mail, Lock, User, Terminal, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, LockKeyhole, Mail, UserRound } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
-export const SCR06_RegisterModal = () => {
-  const { 
-    activeModal, 
-    closeModal, 
-    openModal, 
-    register, 
-    generateConsoleOtp, 
-    showToast 
-  } = useAuth();
+const initialForm = { username: '', email: '', password: '' };
 
-  const [step, setStep] = useState(1); // 1: Fill form, 2: Enter OTP
-  const [formData, setFormData] = useState({
-    username: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-  });
-  const [otpValue, setOtpValue] = useState('');
-  const [currentOtp, setCurrentOtp] = useState('');
+export const SCR06_RegisterModal = () => {
+  const { activeModal, openModal, register, showToast } = useAuth();
+  const [formData, setFormData] = useState(initialForm);
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (activeModal !== 'register') return null;
 
-  const validateForm = () => {
-    const errs = {};
-    if (!formData.username.trim() || formData.username.trim().length < 2) {
-      errs.username = 'Tên hiển thị phải từ 2 ký tự';
-    }
-    if (!formData.email.trim() || !formData.email.includes('@')) {
-      errs.email = 'Email không hợp lệ';
-    }
-    if (!formData.password || formData.password.length < 6) {
-      errs.password = 'Mật khẩu tối thiểu 6 ký tự';
-    }
-    if (formData.password !== formData.confirmPassword) {
-      errs.confirmPassword = 'Mật khẩu xác nhận không khớp';
-    }
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
+  const updateField = (field) => (event) => {
+    setFormData((current) => ({ ...current, [field]: event.target.value }));
+    setErrors((current) => ({ ...current, [field]: '', form: '' }));
   };
 
-  const handleStep1Submit = (e) => {
-    e.preventDefault();
-    if (!validateForm()) return;
+  const validate = () => {
+    const nextErrors = {};
+    const username = formData.username.trim();
+    const email = formData.email.trim();
 
-    // Simulate OTP generation printed to server console
-    const generated = generateConsoleOtp(formData.email, 'Đăng ký tài khoản');
-    setCurrentOtp(generated);
-    setStep(2);
-    showToast('Mã OTP 6 số đã được xuất ra Terminal Server Console!', 'info');
-  };
-
-  const handleStep2Verify = (e) => {
-    e.preventDefault();
-    if (otpValue.trim() !== currentOtp) {
-      setErrors({ otp: 'Mã OTP không chính xác. Hãy kiểm tra Terminal Console!' });
-      return;
+    if (username.length < 2 || username.length > 50) {
+      nextErrors.username = 'Tên hiển thị phải từ 2 đến 50 ký tự.';
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      nextErrors.email = 'Vui lòng nhập email hợp lệ.';
+    }
+    if (formData.password.length < 12 || formData.password.length > 128) {
+      nextErrors.password = 'Mật khẩu phải từ 12 đến 128 ký tự.';
     }
 
-    // Register user
-    const newUser = register({
-      username: formData.username,
-      email: formData.email,
-      password: formData.password,
-    });
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
 
-    if (newUser) {
-      // Per wireframe specification: Redirect to SCR07 with Toast
-      showToast('Đăng ký thành công! Vui lòng nhập mật khẩu để đăng nhập', 'success');
-      openModal('login', { email: formData.email });
+  const handoffToVerification = (email, password, reason, notice, nextAction) => {
+    if (notice) showToast(notice, 'info');
+    setFormData(initialForm);
+    openModal('verify-email', { email, password, source: 'registration', reason, ...(nextAction ? { nextAction } : {}) });
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (isSubmitting || !validate()) return;
+
+    setIsSubmitting(true);
+    setErrors({});
+    const email = formData.email.trim().toLowerCase();
+    try {
+      const result = await register({ ...formData, username: formData.username.trim(), email });
+
+      if (result.ok && [201, 202].includes(result.status) && result.data?.emailVerified === false) {
+        handoffToVerification(email, formData.password, result.status === 202 ? 'registration-retry' : 'registration');
+        return;
+      }
+
+      const code = result.error?.code;
+      const nextAction = result.error?.details?.nextAction;
+      if (result.status === 409 && nextAction === 'resendVerification') {
+        handoffToVerification(email, formData.password, 'resend-verification', 'Tài khoản đang chờ xác minh. Tiếp tục tại bước xác minh email.', nextAction);
+        return;
+      }
+      if (result.status === 409) {
+        setErrors({ email: 'Email này đã có tài khoản. Hãy đăng nhập hoặc dùng email khác.' });
+        return;
+      }
+      if (result.status === 429 || code === 'RATE_LIMITED') {
+        const seconds = Number(result.retryAfter);
+        setErrors({ form: Number.isFinite(seconds) && seconds > 0
+          ? `Bạn đã gửi mã quá số lần cho phép. Vui lòng thử lại sau ${seconds} giây.`
+          : 'Bạn đã gửi mã quá số lần cho phép. Vui lòng chờ trước khi thử lại.' });
+        return;
+      }
+      if (result.status === 503 || code === 'SERVICE_UNAVAILABLE') {
+        handoffToVerification(email, formData.password, 'delivery-unavailable', 'Dịch vụ email đang bận; tài khoản vẫn chờ xác minh. Tiếp tục để thử lại khi dịch vụ sẵn sàng.');
+        return;
+      }
+      if (result.status === 400 || code === 'VALIDATION_ERROR') {
+        setErrors({ form: result.error?.message || 'Thông tin đăng ký chưa hợp lệ. Vui lòng kiểm tra lại.' });
+        return;
+      }
+      setErrors({ form: result.status === 0
+        ? 'Không kết nối được dịch vụ đăng ký. Vui lòng kiểm tra kết nối và thử lại.'
+        : result.error?.message || 'Dịch vụ đang gặp sự cố. Vui lòng thử lại sau.' });
+    } catch {
+      setErrors({ form: 'Dịch vụ đang gặp sự cố. Vui lòng thử lại sau.' });
+    } finally {
+      setIsSubmitting(false);
     }
   };
+
+  const fieldClass = 'h-[41px] w-full rounded-[9px] border border-[#dde4ec] bg-white px-3 text-[13px] text-[#182230] outline-none transition focus:border-[#2fd17b] focus:ring-2 focus:ring-[#2fd17b]/20';
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
-      <div className="bg-[#151821] border border-[#272d3e] rounded-3xl p-7 max-w-md w-full shadow-2xl relative">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#212635]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#132c21] border border-[#2fd17b]/40 flex items-center justify-center text-[#2fd17b]">
-              <UserPlus className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-extrabold text-white">Đăng Ký Tài Khoản</h3>
-              <p className="text-xs text-gray-400">Tham gia nền tảng âm nhạc SOUNDWAVE</p>
-            </div>
-          </div>
-          <button 
-            onClick={closeModal}
-            className="p-1.5 rounded-full hover:bg-[#222736] text-gray-400 hover:text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Step Indicator */}
-        <div className="flex items-center justify-center gap-2 py-4">
-          <span className={`w-8 h-1.5 rounded-full ${step >= 1 ? 'bg-[#2fd17b]' : 'bg-[#222736]'}`} />
-          <span className={`w-8 h-1.5 rounded-full ${step === 2 ? 'bg-[#2fd17b]' : 'bg-[#222736]'}`} />
-        </div>
-
-        {step === 1 ? (
-          /* Step 1: User details form */
-          <form onSubmit={handleStep1Submit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">Tên hiển thị</label>
-              <div className="relative">
-                <User className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
-                <input
-                  type="text"
-                  value={formData.username}
-                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  placeholder="Ví dụ: Nguyễn Văn A"
-                  className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#2fd17b]"
-                />
-              </div>
-              {errors.username && <p className="text-[11px] text-rose-400 mt-1">{errors.username}</p>}
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">Địa chỉ Email</label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
-                <input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="name@example.com"
-                  className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#2fd17b]"
-                />
-              </div>
-              {errors.email && <p className="text-[11px] text-rose-400 mt-1">{errors.email}</p>}
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">Mật khẩu</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
-                <input
-                  type="password"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  placeholder="Tối thiểu 6 ký tự"
-                  className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#2fd17b]"
-                />
-              </div>
-              {errors.password && <p className="text-[11px] text-rose-400 mt-1">{errors.password}</p>}
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">Xác nhận mật khẩu</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
-                <input
-                  type="password"
-                  value={formData.confirmPassword}
-                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                  placeholder="Nhập lại mật khẩu"
-                  className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#2fd17b]"
-                />
-              </div>
-              {errors.confirmPassword && <p className="text-[11px] text-rose-400 mt-1">{errors.confirmPassword}</p>}
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs flex items-center justify-center gap-2 shadow-brand-glow transition-all"
-            >
-              <span>Tiếp tục nhận mã OTP Console</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-        ) : (
-          /* Step 2: OTP verification step (Terminal Console simulation) */
-          <form onSubmit={handleStep2Verify} className="space-y-4">
-            {/* Terminal Console Mockup Box */}
-            <div className="bg-[#0b0d12] border border-[#1f2433] rounded-2xl p-3.5 font-mono text-[11px] space-y-2">
-              <div className="flex items-center justify-between text-gray-500 pb-1.5 border-b border-gray-800">
-                <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
-                  <Terminal className="w-3.5 h-3.5" /> Node.js Server Console (0 VNĐ)
-                </span>
-                <span>PID: 8080</span>
-              </div>
-              <p className="text-gray-400">[SYSTEM] Yêu cầu cấp OTP cho: <span className="text-white">{formData.email}</span></p>
-              <p className="text-[#2fd17b] font-bold">
-                &gt; [AUTH OTP CONSOLE] Verification OTP: <span className="underline tracking-widest text-base text-yellow-300">{currentOtp}</span>
-              </p>
-              <button
-                type="button"
-                onClick={() => setOtpValue(currentOtp)}
-                className="text-[10px] text-sky-400 hover:text-sky-300 underline block"
-              >
-                [Bấm vào đây để điền nhanh OTP: {currentOtp}]
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                Nhập mã OTP 6 số từ Terminal Console
-              </label>
-              <input
-                type="text"
-                maxLength={6}
-                value={otpValue}
-                onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, ''))}
-                placeholder="6 chữ số (VD: 123456)"
-                className="w-full text-center tracking-[0.5em] font-mono text-lg py-2.5 bg-[#1b1f2b] border border-[#272d3e] rounded-xl text-white focus:outline-none focus:border-[#2fd17b]"
-                autoFocus
-              />
-              {errors.otp && <p className="text-[11px] text-rose-400 mt-1 text-center">{errors.otp}</p>}
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="flex-1 py-2.5 rounded-xl bg-[#202534] hover:bg-[#282e3f] text-xs font-bold text-gray-300"
-              >
-                Quay lại
-              </button>
-              <button
-                type="submit"
-                className="flex-1 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-xs font-extrabold text-black flex items-center justify-center gap-1.5"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                <span>Xác thực & Tạo TK</span>
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Footer switch to login */}
-        <div className="mt-5 pt-4 border-t border-[#212635] text-center text-xs text-gray-400">
-          <span>Đã có tài khoản? </span>
-          <button
-            onClick={() => openModal('login')}
-            className="text-[#2fd17b] hover:underline font-semibold"
-          >
-            Đăng nhập ngay
-          </button>
-        </div>
+    <div className="fixed inset-0 z-50 flex min-h-screen items-center justify-center overflow-y-auto bg-[#f3f6fa] px-4 py-8 text-[#182230]">
+      <div className="absolute left-5 top-5 flex h-10 items-center gap-2.5 sm:left-10 sm:top-8">
+        <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[11px] bg-[#2fd17b] font-bold text-[#0c0e12]">S</span>
+        <span className="font-[700] tracking-[0.04em]">SOUNDWAVE</span>
       </div>
+
+      <section aria-labelledby="register-title" className="w-full max-w-[484px] rounded-[18px] border border-[#dde4ec] bg-white px-6 py-7 shadow-[0_16px_48px_rgba(24,34,48,0.08)] sm:min-h-[500px] sm:px-[30px] sm:py-6">
+        <h1 id="register-title" className="mb-5 font-['Plus_Jakarta_Sans'] text-[19px] font-bold">Tạo tài khoản</h1>
+
+        {errors.form && <p role="alert" className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] leading-5 text-rose-700">{errors.form}</p>}
+
+        <form onSubmit={handleSubmit} noValidate className="space-y-[11px]">
+          <div>
+            <label htmlFor="register-username" className="mb-1.5 block text-[11px] font-medium text-[#6a7787]">Tên hiển thị</label>
+            <div className="relative">
+              <UserRound aria-hidden="true" className="absolute left-3 top-[13px] h-4 w-4 text-[#8b96a5]" />
+              <input id="register-username" name="username" autoComplete="name" required minLength={2} maxLength={50} value={formData.username} onChange={updateField('username')} aria-invalid={!!errors.username} aria-describedby={errors.username ? 'register-username-error' : undefined} placeholder="Tên của bạn" className={`${fieldClass} pl-10`} />
+            </div>
+            {errors.username && <p id="register-username-error" className="mt-1 text-[11px] text-rose-600">{errors.username}</p>}
+          </div>
+
+          <div>
+            <label htmlFor="register-email" className="mb-1.5 block text-[11px] font-medium text-[#6a7787]">Email</label>
+            <div className="relative">
+              <Mail aria-hidden="true" className="absolute left-3 top-[13px] h-4 w-4 text-[#8b96a5]" />
+              <input id="register-email" name="email" type="email" autoComplete="email" required value={formData.email} onChange={updateField('email')} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'register-email-error' : undefined} placeholder="name@example.com" className={`${fieldClass} pl-10`} />
+            </div>
+            {errors.email && <p id="register-email-error" className="mt-1 text-[11px] text-rose-600">{errors.email}</p>}
+          </div>
+
+          <div>
+            <label htmlFor="register-password" className="mb-1.5 block text-[11px] font-medium text-[#6a7787]">Mật khẩu</label>
+            <div className="relative">
+              <LockKeyhole aria-hidden="true" className="absolute left-3 top-[13px] h-4 w-4 text-[#8b96a5]" />
+              <input id="register-password" name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={formData.password} onChange={updateField('password')} aria-invalid={!!errors.password} aria-describedby={errors.password ? 'register-password-error' : 'register-password-help'} placeholder="12–128 ký tự" className={`${fieldClass} pl-10`} />
+            </div>
+            {errors.password ? <p id="register-password-error" className="mt-1 text-[11px] text-rose-600">{errors.password}</p> : <p id="register-password-help" className="mt-1 text-[10px] text-[#6a7787]">Dùng từ 12 đến 128 ký tự.</p>}
+          </div>
+
+          <div className="pt-1">
+            <p className="text-[12px] font-semibold">Xác minh email</p>
+            <p className="mt-1 text-[10px] leading-4 text-[#6a7787]">Mã xác minh sẽ được gửi tới email. Sau khi đăng ký, bạn sẽ chuyển sang bước nhập mã.</p>
+          </div>
+
+          <button type="submit" disabled={isSubmitting} className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#2fd17b] px-4 text-[14px] font-bold text-[#07130c] transition hover:bg-[#27bf6d] focus:outline-none focus:ring-2 focus:ring-[#168c4c] focus:ring-offset-2 disabled:cursor-wait disabled:opacity-70">
+            <span>{isSubmitting ? 'Đang gửi đăng ký…' : 'Tạo tài khoản'}</span>
+            {!isSubmitting && <ArrowRight aria-hidden="true" className="h-4 w-4" />}
+          </button>
+        </form>
+
+        <div className="mt-5 border-t border-[#edf0f4] pt-4 text-center text-[11px]">
+          <span className="text-[#6a7787]">Đã có tài khoản? </span>
+          <button type="button" onClick={() => { setFormData(initialForm); openModal('login'); }} className="min-h-11 px-2 font-semibold text-[#168c4c] underline-offset-2 hover:underline">Đăng nhập</button>
+        </div>
+      </section>
     </div>
   );
 };
