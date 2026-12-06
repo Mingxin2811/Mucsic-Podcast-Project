@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { 
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, 
   Volume2, VolumeX, Heart, Plus, FileText, RotateCcw, 
@@ -10,6 +10,7 @@ import { useAuth } from '../../contexts/AuthContext';
 
 export const PersistentPlayer = ({ onOpenTrackDetail }) => {
   const [showSpeedOptions, setShowSpeedOptions] = useState(false);
+  const speedOptionsRef = useRef(null);
   const {
     currentTrack,
     isPlaying,
@@ -36,6 +37,15 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
 
   const { isFavorite, toggleFavorite } = useMusic();
   const { openModal, currentUser } = useAuth();
+
+  useEffect(() => {
+    if (!showSpeedOptions) return;
+    const closeOnOutsideClick = (event) => {
+      if (!speedOptionsRef.current?.contains(event.target)) setShowSpeedOptions(false);
+    };
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    return () => document.removeEventListener('mousedown', closeOnOutsideClick);
+  }, [showSpeedOptions]);
 
   if (!currentTrack) return null;
 
@@ -214,7 +224,7 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
         </button>
 
         {/* Volume Controls */}
-        <div className="relative flex items-center gap-2">
+        <div ref={speedOptionsRef} className="relative flex items-center gap-2">
           <button
             onClick={() => setShowSpeedOptions((open) => !open)}
             title="Điều chỉnh tốc độ phát"

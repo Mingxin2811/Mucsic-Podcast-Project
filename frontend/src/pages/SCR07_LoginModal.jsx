@@ -1,151 +1,125 @@
 import React, { useState, useEffect } from 'react';
-import { X, LogIn, Mail, Lock, Sparkles, User, Shield, AlertCircle } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { AuthShell } from '../components/auth/AuthShell';
 
 export const SCR07_LoginModal = () => {
-  const { activeModal, modalPayload, closeModal, openModal, login, loginAsRole } = useAuth();
+  const { activeModal, modalPayload, closeModal, openModal, login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberSession, setRememberSession] = useState(false);
 
   useEffect(() => {
-    if (modalPayload?.email) {
-      setEmail(modalPayload.email);
-    }
+    if (activeModal !== 'login') return;
+    setEmail(modalPayload?.email || '');
     setPassword('');
-  }, [modalPayload]);
+    setRememberSession(false);
+  }, [activeModal, modalPayload]);
 
   if (activeModal !== 'login') return null;
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    login(email, password);
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    login(email.trim(), password);
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
-      <div className="bg-[#151821] border border-[#272d3e] rounded-3xl p-7 max-w-md w-full shadow-2xl relative">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#212635]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#132c21] border border-[#2fd17b]/40 flex items-center justify-center text-[#2fd17b]">
-              <LogIn className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-extrabold text-white">Đăng Nhập Hệ Thống</h3>
-              <p className="text-xs text-gray-400">Truy cập toàn bộ tính năng và playlist</p>
-            </div>
-          </div>
-          <button 
-            onClick={closeModal}
-            className="p-1.5 rounded-full hover:bg-[#222736] text-gray-400 hover:text-white transition-colors"
+    <AuthShell
+      titleId="login-title"
+      title="Đăng nhập"
+      onClose={closeModal}
+      maxWidthClass="max-w-[448px]"
+    >
+      {modalPayload?.email && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-[#2fd17b]/35 bg-[#e3f8ec]/85 px-3.5 py-2.5 text-[12px] text-[#0f5132]">
+          <Sparkles className="h-4 w-4 shrink-0 text-[#148a4a]" />
+          <span>
+            {modalPayload?.passwordReset
+              ? 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.'
+              : 'Xác minh email thành công! Vui lòng nhập mật khẩu để đăng nhập.'}
+          </span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label
+            htmlFor="login-email"
+            className="mb-1.5 block text-[12px] font-medium text-[#5c6b7a]"
           >
-            <X className="w-5 h-5" />
-          </button>
+            Email
+          </label>
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="tam.nguyen@example.com"
+            required
+            className="auth-input h-[42px] w-full rounded-[10px] px-3.5 text-[13px]"
+          />
         </div>
 
-        {/* Banner if redirected from register */}
-        {modalPayload?.email && (
-          <div className="my-3 p-3 bg-emerald-950/40 border border-[#2fd17b]/40 rounded-xl flex items-center gap-2 text-xs text-emerald-300">
-            <Sparkles className="w-4 h-4 text-[#2fd17b] flex-shrink-0" />
-            <span>Đăng ký thành công! Vui lòng nhập mật khẩu để đăng nhập.</span>
-          </div>
-        )}
+        <div>
+          <label
+            htmlFor="login-password"
+            className="mb-1.5 block text-[12px] font-medium text-[#5c6b7a]"
+          >
+            Mật khẩu
+          </label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="•••••••••••••"
+            required
+            className="auth-input h-[42px] w-full rounded-[10px] px-3.5 text-[13px]"
+          />
+        </div>
 
-        {/* Login Form */}
-        <form onSubmit={handleSubmit} className="space-y-4 pt-3">
-          <div>
-            <label className="block text-xs font-semibold text-gray-300 mb-1.5">Địa chỉ Email</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                required
-                className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#2fd17b]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-gray-300">Mật khẩu</label>
-              <button
-                type="button"
-                onClick={() => openModal('forgot-password')}
-                className="text-[11px] text-[#2fd17b] hover:underline"
-              >
-                Quên mật khẩu?
-              </button>
-            </div>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Nhập mật khẩu (Mặc định: 123456)"
-                required
-                className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#2fd17b]"
-              />
-            </div>
-          </div>
+        <div className="flex items-center justify-between gap-3 pt-0.5 text-[12px]">
+          <label className="flex cursor-pointer items-center gap-2 text-[#5c6b7a] select-none">
+            <input
+              type="checkbox"
+              checked={rememberSession}
+              onChange={(event) => setRememberSession(event.target.checked)}
+              className="h-3.5 w-3.5 rounded border-[#bfd0cd] accent-[#2fd17b]"
+            />
+            <span>Ghi nhớ phiên đăng nhập 24 giờ</span>
+          </label>
 
           <button
-            type="submit"
-            className="w-full py-3 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs shadow-brand-glow transition-all"
+            type="button"
+            onClick={() => openModal('forgot-password')}
+            className="shrink-0 font-medium text-[#148a4a] underline-offset-2 transition-colors hover:text-[#0f6d3a] hover:underline"
           >
-            Đăng Nhập Ngay
-          </button>
-        </form>
-
-        {/* Demo Fast Login Buttons */}
-        <div className="mt-5 pt-4 border-t border-[#212635]">
-          <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2 text-center">
-            Tài khoản mẫu Demo (1-Click)
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              onClick={() => loginAsRole('listener')}
-              className="p-2 rounded-xl bg-[#1b202c] hover:bg-[#242b3b] border border-[#262c3d] text-center transition-colors group"
-            >
-              <User className="w-4 h-4 mx-auto text-emerald-400 group-hover:scale-110 transition-transform mb-1" />
-              <p className="text-[10px] font-bold text-white">Listener</p>
-              <p className="text-[9px] text-gray-500">Minh Tâm</p>
-            </button>
-
-            <button
-              onClick={() => loginAsRole('creator')}
-              className="p-2 rounded-xl bg-[#1b202c] hover:bg-[#242b3b] border border-[#262c3d] text-center transition-colors group"
-            >
-              <Sparkles className="w-4 h-4 mx-auto text-[#2fd17b] group-hover:scale-110 transition-transform mb-1" />
-              <p className="text-[10px] font-bold text-white">Creator</p>
-              <p className="text-[9px] text-gray-500">Sơn Tùng</p>
-            </button>
-
-            <button
-              onClick={() => loginAsRole('admin')}
-              className="p-2 rounded-xl bg-[#1b202c] hover:bg-[#242b3b] border border-[#262c3d] text-center transition-colors group"
-            >
-              <Shield className="w-4 h-4 mx-auto text-amber-400 group-hover:scale-110 transition-transform mb-1" />
-              <p className="text-[10px] font-bold text-white">Admin</p>
-              <p className="text-[9px] text-gray-500">Quản Trị</p>
-            </button>
-          </div>
-        </div>
-
-        {/* Footer switch to register */}
-        <div className="mt-4 pt-3 text-center text-xs text-gray-400">
-          <span>Chưa có tài khoản? </span>
-          <button
-            onClick={() => openModal('register')}
-            className="text-[#2fd17b] hover:underline font-semibold"
-          >
-            Đăng ký mới
+            Quên mật khẩu?
           </button>
         </div>
+
+        <button
+          type="submit"
+          className="auth-primary-btn mt-1 flex h-[46px] w-full items-center justify-center rounded-[12px] px-4 text-[14px] font-bold"
+        >
+          Đăng nhập
+        </button>
+      </form>
+
+      <div className="mt-5 border-t border-[#d8e6e3]/80 pt-4 text-center text-[12px]">
+        <span className="text-[#5c6b7a]">Chưa có tài khoản? </span>
+        <button
+          type="button"
+          onClick={() => openModal('register')}
+          className="font-semibold text-[#148a4a] underline-offset-2 transition-colors hover:text-[#0f6d3a] hover:underline"
+        >
+          Đăng ký
+        </button>
       </div>
-    </div>
+    </AuthShell>
   );
 };

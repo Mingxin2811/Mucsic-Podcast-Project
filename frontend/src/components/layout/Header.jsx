@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate, useLocation, matchPath } from 'react-router-dom';
 import {
   Search, Bell, ChevronRight,
   User, Shield, Sparkles, LogIn, ChevronDown
@@ -9,16 +9,8 @@ import { ROUTES, ROUTE_META } from '../../router/routes';
 
 // Map pathname → tên breadcrumb
 const getBreadcrumb = (pathname) => {
-  if (pathname === ROUTES.HOME)           return ROUTE_META[ROUTES.HOME].label;
-  if (pathname.startsWith('/search'))     return ROUTE_META[ROUTES.SEARCH].label;
-  if (pathname.startsWith('/genre/'))     return ROUTE_META[ROUTES.GENRE_DETAIL].label;
-  if (pathname.startsWith('/track/'))     return ROUTE_META[ROUTES.TRACK_DETAIL].label;
-  if (pathname === ROUTES.PLAYLISTS)      return ROUTE_META[ROUTES.PLAYLISTS].label;
-  if (pathname === ROUTES.CREATOR_UPLOAD) return ROUTE_META[ROUTES.CREATOR_UPLOAD].label;
-  if (pathname === ROUTES.CREATOR_STUDIO) return ROUTE_META[ROUTES.CREATOR_STUDIO].label;
-  if (pathname === ROUTES.ADMIN)          return ROUTE_META[ROUTES.ADMIN].label;
-  if (pathname === ROUTES.PROFILE)        return ROUTE_META[ROUTES.PROFILE].label;
-  return 'SoundWave';
+  const route = Object.keys(ROUTE_META).find((path) => matchPath({ path, end: true }, pathname));
+  return ROUTE_META[route || ROUTES.HOME].label;
 };
 
 export const Header = () => {
@@ -27,6 +19,16 @@ export const Header = () => {
   const { currentUser, loginAsRole, logout, openModal } = useAuth();
   const [searchValue, setSearchValue] = useState('');
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
+  const roleDropdownRef = useRef(null);
+
+  useEffect(() => {
+    if (!showRoleDropdown) return;
+    const closeOnOutsideClick = (event) => {
+      if (!roleDropdownRef.current?.contains(event.target)) setShowRoleDropdown(false);
+    };
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    return () => document.removeEventListener('mousedown', closeOnOutsideClick);
+  }, [showRoleDropdown]);
 
   const breadcrumb = getBreadcrumb(location.pathname);
 
@@ -87,7 +89,7 @@ export const Header = () => {
         </div>
 
         {/* Quick Role Switcher Dropdown (Demo Helper) */}
-        <div className="relative">
+        <div ref={roleDropdownRef} className="relative">
           <button
             onClick={() => setShowRoleDropdown(!showRoleDropdown)}
             className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-full bg-[#161922] hover:bg-[#1d2230] border border-[#242938] transition-colors"

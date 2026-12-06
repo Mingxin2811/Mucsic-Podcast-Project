@@ -333,7 +333,7 @@ export const SCR09_CreatorStudio = () => {
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div onClick={(event) => event.target === event.currentTarget && setDeleteConfirmId(null)} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-[#181418] border border-rose-500/40 rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4">
             <div className="w-12 h-12 rounded-full bg-rose-950/80 flex items-center justify-center mx-auto text-rose-400">
               <AlertTriangle className="w-6 h-6" />

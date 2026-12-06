@@ -1,232 +1,233 @@
-import React, { useState } from 'react';
-import { X, KeyRound, Mail, Lock, Terminal, ShieldCheck, ArrowRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { AuthShell } from '../components/auth/AuthShell';
+
+const RESEND_COOLDOWN_SECONDS = 60;
 
 export const SCR11_ForgotPasswordModal = () => {
   const { activeModal, closeModal, openModal, generateConsoleOtp, resetPassword, showToast } = useAuth();
-  const [step, setStep] = useState(1); // 1: Email, 2: OTP, 3: New Password
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [generatedOtp, setGeneratedOtp] = useState('');
+  const [otpEmail, setOtpEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (activeModal !== 'forgot-password') return;
+    setEmail('');
+    setOtp('');
+    setGeneratedOtp('');
+    setOtpEmail('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setCooldown(0);
+    setError('');
+  }, [activeModal]);
+
+  useEffect(() => {
+    if (activeModal !== 'forgot-password' || cooldown <= 0) return undefined;
+    const timer = window.setTimeout(() => setCooldown((prev) => Math.max(0, prev - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [activeModal, cooldown]);
 
   if (activeModal !== 'forgot-password') return null;
 
-  const handleSendOtp = (e) => {
-    e.preventDefault();
-    if (!email.trim() || !email.includes('@')) {
-      setError('Vui lòng nhập địa chỉ email hợp lệ');
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const handleSendOtp = () => {
+    if (cooldown > 0) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('Vui lòng nhập địa chỉ email hợp lệ trước khi gửi mã.');
       return;
     }
+
     setError('');
-    const code = generateConsoleOtp(email, 'Khôi phục mật khẩu');
+    const code = generateConsoleOtp(normalizedEmail, 'Khôi phục mật khẩu');
     setGeneratedOtp(code);
-    setStep(2);
-    showToast('Mã OTP khôi phục mật khẩu đã được in ra Terminal Server Console!', 'info');
+    setOtpEmail(normalizedEmail);
+    setCooldown(RESEND_COOLDOWN_SECONDS);
+    showToast(`Mã OTP khôi phục đã được tạo (Console: ${code})`, 'info');
   };
 
-  const handleVerifyOtp = (e) => {
-    e.preventDefault();
-    if (otp.trim() !== generatedOtp) {
-      setError('Mã OTP không chính xác. Hãy kiểm tra Terminal Console!');
+  const handleResetPassword = (event) => {
+    event.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('Vui lòng nhập địa chỉ email hợp lệ.');
       return;
     }
-    setError('');
-    setStep(3);
-  };
-
-  const handleResetPassword = (e) => {
-    e.preventDefault();
-    if (newPassword.length < 6) {
-      setError('Mật khẩu mới tối thiểu 6 ký tự');
+    if (!generatedOtp || otpEmail !== normalizedEmail) {
+      setError('Vui lòng nhấn "Gửi mã" để nhận mã OTP xác thực cho email này.');
+      return;
+    }
+    if (!/^\d{6}$/.test(otp) || otp !== generatedOtp) {
+      setError('Mã OTP 6 chữ số không chính xác.');
+      return;
+    }
+    if (newPassword.length < 12 || newPassword.length > 128) {
+      setError('Mật khẩu mới phải từ 12 đến 128 ký tự.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('Mật khẩu xác nhận không trùng khớp');
+      setError('Mật khẩu xác nhận không trùng khớp.');
       return;
     }
+
     setError('');
-    const success = resetPassword(email, newPassword);
+    const success = resetPassword(normalizedEmail, newPassword);
     if (success) {
-      openModal('login', { email });
+      openModal('login', { email: normalizedEmail, passwordReset: true });
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
-      <div className="bg-[#151821] border border-[#272d3e] rounded-3xl p-7 max-w-md w-full shadow-2xl relative">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#212635]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#2e1d13] border border-amber-500/40 flex items-center justify-center text-amber-400">
-              <KeyRound className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-extrabold text-white">Khôi Phục Mật Khẩu</h3>
-              <p className="text-xs text-gray-400">Xác thực bằng mã OTP qua Server Console</p>
-            </div>
-          </div>
-          <button 
-            onClick={closeModal}
-            className="p-1.5 rounded-full hover:bg-[#222736] text-gray-400 hover:text-white"
+    <AuthShell
+      titleId="forgot-password-title"
+      title="Đặt lại mật khẩu"
+      onClose={closeModal}
+      maxWidthClass="max-w-[464px]"
+    >
+      {error && (
+        <p
+          role="alert"
+          className="mb-4 rounded-xl border border-rose-300/80 bg-rose-50/90 px-3.5 py-2.5 text-[12px] leading-5 text-rose-700"
+        >
+          {error}
+        </p>
+      )}
+
+      <form onSubmit={handleResetPassword} noValidate className="space-y-3.5">
+        <div>
+          <label
+            htmlFor="reset-email"
+            className="mb-1.5 block text-[12px] font-medium text-[#5c6b7a]"
           >
-            <X className="w-5 h-5" />
-          </button>
+            Email tài khoản
+          </label>
+          <input
+            id="reset-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setError('');
+            }}
+            placeholder="tam.nguyen@example.com"
+            required
+            className="auth-input h-[42px] w-full rounded-[10px] px-3.5 text-[13px]"
+          />
         </div>
 
-        {/* Progress indicator */}
-        <div className="flex items-center justify-center gap-2 py-4">
-          <span className={`w-8 h-1.5 rounded-full ${step >= 1 ? 'bg-amber-400' : 'bg-[#222736]'}`} />
-          <span className={`w-8 h-1.5 rounded-full ${step >= 2 ? 'bg-amber-400' : 'bg-[#222736]'}`} />
-          <span className={`w-8 h-1.5 rounded-full ${step === 3 ? 'bg-amber-400' : 'bg-[#222736]'}`} />
-        </div>
-
-        {error && (
-          <div className="mb-3 p-2.5 bg-rose-950/40 border border-rose-500/40 rounded-xl text-xs text-rose-300">
-            {error}
-          </div>
-        )}
-
-        {/* Step 1: Input Email */}
-        {step === 1 && (
-          <form onSubmit={handleSendOtp} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                Nhập Email tài khoản cần khôi phục
-              </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com (VD: listener@soundwave.vn)"
-                  required
-                  className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-black font-extrabold text-xs flex items-center justify-center gap-2 transition-all"
-            >
-              <span>Gửi mã OTP Console</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-        )}
-
-        {/* Step 2: Input OTP */}
-        {step === 2 && (
-          <form onSubmit={handleVerifyOtp} className="space-y-4">
-            {/* Terminal Mockup */}
-            <div className="bg-[#0b0d12] border border-[#1f2433] rounded-2xl p-3 font-mono text-[11px] space-y-2">
-              <div className="flex items-center gap-1.5 text-amber-400 font-bold">
-                <Terminal className="w-3.5 h-3.5" /> Node.js Server Console
-              </div>
-              <p className="text-gray-400">[FORGOT PASSWORD] Email: <span className="text-white">{email}</span></p>
-              <p className="text-amber-300 font-bold">
-                &gt; [AUTH OTP CONSOLE] Reset Password OTP: <span className="underline tracking-widest text-base text-white">{generatedOtp}</span>
-              </p>
-              <button
-                type="button"
-                onClick={() => setOtp(generatedOtp)}
-                className="text-[10px] text-sky-400 hover:text-sky-300 underline block"
-              >
-                [Bấm để điền nhanh OTP: {generatedOtp}]
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                Nhập mã OTP 6 số từ Terminal Console
-              </label>
-              <input
-                type="text"
-                maxLength={6}
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                placeholder="6 chữ số"
-                className="w-full text-center tracking-[0.5em] font-mono text-lg py-2 bg-[#1b1f2b] border border-[#272d3e] rounded-xl text-white focus:outline-none focus:border-amber-400"
-                autoFocus
-              />
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="flex-1 py-2.5 rounded-xl bg-[#202534] text-xs font-bold text-gray-300"
-              >
-                Quay lại
-              </button>
-              <button
-                type="submit"
-                className="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-xs font-extrabold text-black flex items-center justify-center gap-1.5"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                <span>Xác minh OTP</span>
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Step 3: New Password */}
-        {step === 3 && (
-          <form onSubmit={handleResetPassword} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">Mật khẩu mới</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
-                <input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Tối thiểu 6 ký tự"
-                  required
-                  className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
-                  autoFocus
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-300 mb-1.5">Xác nhận mật khẩu mới</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-3" />
-                <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Nhập lại mật khẩu mới"
-                  required
-                  className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-black font-extrabold text-xs shadow-md transition-all"
-            >
-              Cập Nhật Mật Khẩu Mới
-            </button>
-          </form>
-        )}
-
-        {/* Back to Login link */}
-        <div className="mt-5 pt-3 border-t border-[#212635] text-center text-xs text-gray-400">
+        <div className="flex flex-wrap items-center gap-2.5 py-0.5">
+          <span className="text-[12px] text-[#5c6b7a]">
+            {generatedOtp && otpEmail === normalizedEmail
+              ? 'Mã đã gửi tới email đã xác minh.'
+              : 'Mã gửi tới email đã xác minh.'}
+          </span>
           <button
-            onClick={() => openModal('login')}
-            className="text-gray-300 hover:text-white"
+            type="button"
+            onClick={handleSendOtp}
+            disabled={cooldown > 0}
+            className="rounded-full border border-[#aee6c8] bg-[#dff7ea]/90 px-4 py-1.5 text-[12px] font-semibold text-[#138748] transition hover:bg-[#ccf2dc] disabled:cursor-not-allowed disabled:border-[#d3e0dd] disabled:bg-[#ebf2f0] disabled:text-[#7c8d99]"
           >
-            ← Quay lại màn hình Đăng nhập
+            {cooldown > 0 ? `Gửi lại (${cooldown}s)` : 'Gửi mã'}
           </button>
         </div>
+
+        <div>
+          <label
+            htmlFor="reset-otp"
+            className="mb-1.5 block text-[12px] font-medium text-[#5c6b7a]"
+          >
+            Mã OTP 6 chữ số
+          </label>
+          <input
+            id="reset-otp"
+            name="otp"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={otp}
+            onChange={(event) => {
+              setOtp(event.target.value.replace(/\D/g, '').slice(0, 6));
+              setError('');
+            }}
+            placeholder="• • • • • •"
+            required
+            className="auth-input h-[42px] w-full rounded-[10px] px-3.5 font-mono text-[15px] tracking-[0.35em]"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="reset-new-password"
+            className="mb-1.5 block text-[12px] font-medium text-[#5c6b7a]"
+          >
+            Mật khẩu mới
+          </label>
+          <input
+            id="reset-new-password"
+            name="newPassword"
+            type="password"
+            autoComplete="new-password"
+            minLength={12}
+            maxLength={128}
+            value={newPassword}
+            onChange={(event) => {
+              setNewPassword(event.target.value);
+              setError('');
+            }}
+            placeholder="12–128 ký tự"
+            required
+            className="auth-input h-[42px] w-full rounded-[10px] px-3.5 text-[13px]"
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="reset-confirm-password"
+            className="mb-1.5 block text-[12px] font-medium text-[#5c6b7a]"
+          >
+            Xác nhận mật khẩu mới
+          </label>
+          <input
+            id="reset-confirm-password"
+            name="confirmPassword"
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(event) => {
+              setConfirmPassword(event.target.value);
+              setError('');
+            }}
+            placeholder="Nhập lại mật khẩu"
+            required
+            className="auth-input h-[42px] w-full rounded-[10px] px-3.5 text-[13px]"
+          />
+        </div>
+
+        <button
+          type="submit"
+          className="auth-primary-btn mt-1 flex h-[46px] w-full items-center justify-center rounded-[12px] px-4 text-[14px] font-bold"
+        >
+          Lưu mật khẩu mới
+        </button>
+      </form>
+
+      <div className="mt-4 pt-1 text-center text-[12px]">
+        <button
+          type="button"
+          onClick={() => openModal('login')}
+          className="font-semibold text-[#148a4a] underline-offset-2 transition-colors hover:text-[#0f6d3a] hover:underline"
+        >
+          Quay lại đăng nhập
+        </button>
       </div>
-    </div>
+    </AuthShell>
   );
 };

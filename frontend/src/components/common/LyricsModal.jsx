@@ -45,7 +45,7 @@ export const LyricsModal = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-in fade-in">
+    <div onClick={(event) => event.target === event.currentTarget && setShowLyricsModal(false)} className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-in fade-in">
       <div className="bg-[#141720] border border-[#262c3d] rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="p-6 border-b border-[#212635] flex items-center justify-between bg-[#181c26]">
