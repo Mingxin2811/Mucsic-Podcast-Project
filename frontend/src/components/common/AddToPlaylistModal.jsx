@@ -15,7 +15,7 @@ export const AddToPlaylistModal = () => {
 
   if (!currentUser) {
     return (
-      <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div onClick={(event) => event.target === event.currentTarget && closeModal()} className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div className="bg-[#181b24] border border-[#272d3d] rounded-2xl p-6 max-w-sm w-full text-center space-y-4">
           <div className="w-12 h-12 rounded-full bg-[#1e2330] flex items-center justify-center mx-auto text-yellow-400">
             <FolderHeart className="w-6 h-6" />
@@ -65,7 +65,7 @@ export const AddToPlaylistModal = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
+    <div onClick={(event) => !showCreateForm && event.target === event.currentTarget && closeModal()} className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
       <div className="bg-[#161922] border border-[#272d3e] rounded-3xl p-6 max-w-md w-full shadow-2xl relative">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-[#212635]">
