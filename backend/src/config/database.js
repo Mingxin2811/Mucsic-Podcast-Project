@@ -7,6 +7,7 @@ export function createDatabasePool(connectionString) {
     connectionString,
     max: 5,
     connectionTimeoutMillis: 3000,
+    options: '-c timezone=UTC',
   });
 
   pool.on('error', () => console.error('An idle PostgreSQL connection failed.'));

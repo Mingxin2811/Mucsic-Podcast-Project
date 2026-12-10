@@ -16,6 +16,10 @@ Hai repository Auth đã chuyển sang Prisma 7.10.1 theo DEC-024. `node-pg-migr
 
 Ngày 02/12/2026 chuyển gửi OTP đăng ký sang Gmail SMTP. Đã gửi email thử bằng adapter của backend và xác nhận thư vào Hộp thư đến của Gmail. Luồng đăng ký đến xác minh tài khoản bằng mã nhận qua Gmail thật còn chờ kiểm chứng. [DEC-025](decisions/open-decisions.md#dec-025), [kết quả gửi thật](project/status.md#gmail-smtp-live-2026-12-02).
 
+Ngày 09/12/2026 cập nhật kiểm kê hiện trạng: `frontend/` đã có ứng dụng React/Vite với proxy `/api` và nối luồng đăng ký/xác minh/gửi lại OTP tới `API-01/30/31`; phần kiểm chứng end-to-end qua Gmail thật của TC-02 giữ `NOT_RUN`. [Kiểm kê hiện trạng](project/status.md#frontend-registration-sync-2026-12-09).
+
+Cùng ngày 09/12/2026 đã triển khai và kiểm thử `API-02/03/04/39` (đăng nhập, đăng xuất, `/me`, `/csrf`) cùng khung đọc hồ sơ Creator qua `modules/creator/index.js` trên PostgreSQL 18 thử riêng (29/29 test `PASS`, ESLint `PASS`). 32 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Bằng chứng phiên đăng nhập](project/status.md#auth-sessions-2026-12-09).
+
 ## Bắt đầu đọc
 
 - Thành viên mới: [tổng quan](project/overview.md) → [hiện trạng](project/status.md) → [kiến trúc](architecture/overview.md) → [use case](requirements/use-cases.md).

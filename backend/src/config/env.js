@@ -10,23 +10,31 @@ const serverEnvironment = z.object({
     'Expected an HTTP(S) origin without a path, query, or fragment',
   ),
   DATABASE_URL: postgresUrl,
+  JWT_ISSUER: z.string().trim().min(1).default('soundwave-api'),
+  JWT_AUDIENCE: z.string().trim().min(1).default('soundwave-web'),
+  JWT_SECRET_BASE64URL: z.string().trim().optional(),
   OTP_HMAC_SECRET_BASE64URL: z.string().trim().optional(),
   GMAIL_SMTP_USER: z.string().trim().optional(),
   GMAIL_SMTP_APP_PASSWORD: z.string().optional(),
 });
 
+function decodeSecret32(encoded) {
+  if (!encoded) return undefined;
+  const secret = Buffer.from(encoded, 'base64url');
+  return secret.length === 32 && secret.toString('base64url') === encoded ? secret : undefined;
+}
+
 export function readServerConfig(env = process.env) {
   const config = serverEnvironment.parse(env);
-  const encodedSecret = config.OTP_HMAC_SECRET_BASE64URL;
-  const otpSecret = Buffer.from(encodedSecret ?? '', 'base64url');
   return {
     host: config.HOST,
     port: config.PORT,
     appOrigin: config.APP_ORIGIN,
     databaseUrl: config.DATABASE_URL,
-    otpHmacSecret: otpSecret.length === 32 && otpSecret.toString('base64url') === encodedSecret
-      ? otpSecret
-      : undefined,
+    jwtIssuer: config.JWT_ISSUER,
+    jwtAudience: config.JWT_AUDIENCE,
+    jwtSecret: decodeSecret32(config.JWT_SECRET_BASE64URL),
+    otpHmacSecret: decodeSecret32(config.OTP_HMAC_SECRET_BASE64URL),
     gmailSmtpUser: config.GMAIL_SMTP_USER,
     gmailSmtpAppPassword: config.GMAIL_SMTP_APP_PASSWORD?.replace(/\s/g, ''),
   };

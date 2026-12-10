@@ -1,6 +1,6 @@
 # Hiện trạng và bằng chứng
 
-Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
+Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
 
 ## Kiểm kê và kiểm tra lịch sử 11/11/2026
 
@@ -370,3 +370,6 @@ Run ID **FRONTEND-AUTH-20261211-01**, Asia/Saigon. Phạm vi: `frontend/` nối 
 | Trình duyệt — hồi quy đăng ký (`SCR06`) | `PASS` | Modal `SCR06_RegisterModal` mở và kiểm tra validation đầu vào bình thường. |
 
 Giới hạn: các luồng nghiệp vụ chưa có API backend (`API-05`–`API-29`, `API-32`–`API-38`) vẫn dùng dữ liệu mẫu ở tầng hiển thị ngoài Auth; `TC-05` đầy đủ tiếp tục chờ `API-23/25/33/34`.
+
+API-02/03/04/39 là `PRESENT` (tổng 7 API Auth đã triển khai: `API-01/02/03/04/30/31/39`). Module Creator có khung đọc `getProfileSummary` qua `backend/src/modules/creator/index.js`; các API ghi/xét duyệt Creator và 32 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`. `TC-05` đầy đủ vẫn chờ triển khai `API-23` (ban/unban), `API-25` (duyệt Creator) và `API-33/34` (reset/đổi mật khẩu). Frontend vẫn chưa nối `login`/`logout`/`me`/`csrf` sang backend. [Nghiệm thu](../testing/acceptance.md#tc-03).
+

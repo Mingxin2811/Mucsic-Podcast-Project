@@ -3,7 +3,17 @@ export function createUsersRepository(prisma) {
     async findByEmail(email) {
       return (await prisma.user.findUnique({
         where: { email },
-        select: { id: true, passwordHash: true, createdAt: true, emailVerifiedAt: true, deletedAt: true },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          passwordHash: true,
+          role: true,
+          avatarUrl: true,
+          createdAt: true,
+          emailVerifiedAt: true,
+          deletedAt: true,
+        },
       })) ?? undefined;
     },
 
@@ -21,6 +31,22 @@ export function createUsersRepository(prisma) {
 
     lockById(tx, userId) {
       return tx.$queryRaw`SELECT id FROM public.users WHERE id = ${userId}::integer FOR UPDATE`;
+    },
+
+    async lockAccountById(tx, userId) {
+      const [user] = await tx.$queryRaw`
+        SELECT id,
+          username,
+          email,
+          password_hash AS "passwordHash",
+          role,
+          avatar_url AS "avatarUrl",
+          created_at AS "createdAt",
+          email_verified_at AS "emailVerifiedAt",
+          deleted_at AS "deletedAt"
+        FROM public.users WHERE id = ${userId}::integer FOR UPDATE
+      `;
+      return user;
     },
 
     async insertPending(tx, { username, email, hash }) {

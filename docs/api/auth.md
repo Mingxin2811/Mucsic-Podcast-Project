@@ -41,7 +41,7 @@ Kiểm thử dự kiến: [TC-01](../testing/acceptance.md#tc-01), [TC-02](../te
 
 `POST /api/auth/login`
 
-- Đặc tả: hợp đồng local `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
+- Hợp đồng local `CONFIRMED`. Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng. [Bằng chứng](../project/status.md#auth-sessions-2026-12-09).
 - Mục tiêu và UC: [UC02](../requirements/use-cases.md#uc02).
 - Quyền đang được mô tả: `Public`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-003](../requirements/business-rules.md#br-003). Dữ liệu: [users](../architecture/data-model.md#users).
@@ -82,7 +82,7 @@ Kiểm thử dự kiến: [TC-03](../testing/acceptance.md#tc-03), [TC-05](../te
 
 `POST /api/auth/logout`
 
-- Đặc tả: hợp đồng local `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
+- Hợp đồng local `CONFIRMED`. Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng. [Bằng chứng](../project/status.md#auth-sessions-2026-12-09).
 - Mục tiêu và UC: [UC02](../requirements/use-cases.md#uc02).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-003](../requirements/business-rules.md#br-003). Dữ liệu: [users](../architecture/data-model.md#users).
@@ -118,7 +118,7 @@ Kiểm thử dự kiến: [TC-05](../testing/acceptance.md#tc-05).
 
 `GET /api/auth/me`
 
-- Đặc tả: hợp đồng local `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
+- Hợp đồng local `CONFIRMED`. Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng. [Bằng chứng](../project/status.md#auth-sessions-2026-12-09).
 - Mục tiêu và UC: [UC01](../requirements/use-cases.md#uc01), [UC02](../requirements/use-cases.md#uc02).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-001](../requirements/business-rules.md#br-001), [BR-003](../requirements/business-rules.md#br-003). Dữ liệu: [users](../architecture/data-model.md#users).
@@ -236,6 +236,6 @@ Auth qua cookie/phiên hiện tại, `X-CSRF-Token` và Origin. Body `{currentPa
 
 `GET /api/auth/csrf`
 
-Đặc tả CONFIRMED trong phạm vi ghi dưới, triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`. [Xác nhận](../decisions/open-decisions.md#evidence-api-contracts-2026-11-22), [quy ước](README.md), [BR-003](../requirements/business-rules.md#br-003).
+Hợp đồng local `CONFIRMED`. Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng. [Xác nhận](../decisions/open-decisions.md#evidence-api-contracts-2026-11-22), [quy ước](README.md), [BR-003](../requirements/business-rules.md#br-003), [bằng chứng](../project/status.md#auth-sessions-2026-12-09).
 
 Protected API đọc phiên hiện tại. Trả `200` với `data: {csrfToken}` và header `Cache-Control: no-store`. Giá trị `csrfToken` là 32 byte lưu cùng phiên, mã hóa base64url, ổn định trong phiên. Client gửi giá trị này qua `X-CSRF-Token` cho request ghi cần xác thực. Thiếu phiên, phiên hết hạn hoặc đã thu hồi trả `401 UNAUTHENTICATED`. Xem [quy ước API](README.md) cho request ghi dùng token. [TC-03](../testing/acceptance.md#tc-03)/[TC-05](../testing/acceptance.md#tc-05).
