@@ -46,3 +46,5 @@ Cùng ngày, [chuyển Auth sang Modular Monolith](2026-12-01-modular-monolith-a
 Cùng ngày, [chuyển repository Auth sang Prisma](2026-12-01-adopt-prisma-auth.md) và kiểm chứng giao dịch, lỗi kết nối và schema theo DEC-024.
 
 Ngày 02/12/2026, [chuyển luồng gửi OTP đăng ký sang Gmail SMTP](2026-12-02-use-gmail-smtp-for-otp.md) theo DEC-025.
+
+Ngày 09/12/2026, [triển khai phiên đăng nhập và CSRF](2026-12-09-implement-auth-sessions.md) cho API-02/03/04/39 và kiểm chứng TC-03 cùng phần vòng đời phiên/token của TC-05.

@@ -1,6 +1,6 @@
 # Danh mục và quy ước API backend
 
-Danh mục có **39 API-ID**. Hợp đồng HTTP cho MVP local đã được xác nhận tại [DEC-017](../decisions/open-decisions.md#evidence-http-contract-closure-2026-11-30). API-01/30/31 đã triển khai và kiểm chứng với SMTP giả lập. Các API nghiệp vụ còn lại `NOT_IMPLEMENTED` và `NOT_RUN`. [Bằng chứng](../project/status.md#gmail-smtp-2026-12-02).
+Danh mục có **39 API-ID**. Hợp đồng HTTP cho MVP local đã được xác nhận tại [DEC-017](../decisions/open-decisions.md#evidence-http-contract-closure-2026-11-30). `API-01/30/31` đã kiểm chứng với SMTP giả lập và `API-02/03/04/39` đã kiểm chứng trên PostgreSQL thử riêng. 32 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED` và `NOT_RUN`. [Bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [bằng chứng OTP](../project/status.md#gmail-smtp-2026-12-02).
 
 ## Quy ước chung CONFIRMED
 

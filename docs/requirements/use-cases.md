@@ -2,7 +2,7 @@
 
 Lựa chọn nghiệp vụ và hợp đồng HTTP local đã xác nhận tại [sổ DEC](../decisions/open-decisions.md). Mức cam kết MVP của 12 use case theo [DEC-001](../decisions/open-decisions.md#dec-001).
 
-UC01 đã triển khai đăng ký Listener, xác minh email và gửi lại OTP qua API-01/30/31. TC-01 và phần tích hợp của TC-02 đã qua với SMTP giả lập. Phần gửi và nhận OTP thật vẫn `NOT_RUN`. Các API nghiệp vụ còn lại đang ở mức đặc tả. [Hiện trạng và bằng chứng](../project/status.md#gmail-smtp-2026-12-02).
+UC01 đã triển khai đăng ký Listener, xác minh email và gửi lại OTP qua `API-01/30/31`; UC02 đã triển khai đăng nhập, đăng xuất, `/me` và `/csrf` qua `API-02/03/04/39`. `TC-01`, `TC-03`, phần tích hợp giả lập của `TC-02` và phần vòng đời phiên/token của `TC-05` đã qua trên PostgreSQL thử riêng. Phần gửi/nhận OTP thật của `TC-02`, các API khôi phục/đổi mật khẩu (`API-32/33/34`) và các API nghiệp vụ còn lại đang ở mức đặc tả. [Hiện trạng và bằng chứng](../project/status.md#auth-sessions-2026-12-09).
 
 ## Danh mục
 

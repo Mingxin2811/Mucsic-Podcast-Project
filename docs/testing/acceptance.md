@@ -1,6 +1,6 @@
 # Kịch bản nghiệm thu backend
 
-[TC-01](#tc-01) và phần tích hợp giả lập của [TC-02](#tc-02) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API đến xác minh tài khoản bằng mã nhận qua Gmail thật và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
+[TC-01](#tc-01), [TC-03](#tc-03), phần tích hợp giả lập của [TC-02](#tc-02) và phần vòng đời phiên/token của [TC-05](#tc-05) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API đến xác minh tài khoản bằng mã nhận qua Gmail thật, phần tích hợp API ban/approve/reset/đổi mật khẩu của TC-05 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
 
 Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực thi nhánh còn thiếu kết quả mong đợi, ghi `BLOCKED` theo DEC tương ứng. [Chiến lược kiểm thử](strategy.md).
 
@@ -68,7 +68,7 @@ Ghi mã trước khi gửi OTP với timeout năm giây. Lỗi gửi xác địn
 
 ## TC-03 Login và tài khoản hiện tại
 
-Trạng thái: `NOT_RUN`.
+Trạng thái: `PASS` trên PostgreSQL 18.4 thử riêng qua HTTP local. [Run AUTH-SESSIONS-20261209-01](../project/status.md#auth-sessions-2026-12-09).
 
 **Đầu vào và thao tác** — API-02/04/39 trên HTTP local, user đã/chưa xác minh hoặc bị khóa, mật khẩu đúng/sai/có khoảng trắng và hai lần đăng nhập. So sánh đúng status/body giữa sai mật khẩu, email không có tài khoản, user chưa xác minh và user bị khóa. So shape user của login và /me. Thử cả user chưa có hồ sơ, pending, rejected, approved và Admin chưa duyệt hồ sơ Creator.
 
@@ -104,7 +104,7 @@ API-33 thành công trả `204`, đồng thời đổi hash scrypt, đánh dấu
 
 ## TC-05 Token và vòng đời phiên
 
-Trạng thái: `NOT_RUN`.
+Phần vòng đời phiên/token/CSRF, logout, restart, đổi khóa JWT, tranh chấp login–đổi mật khẩu và mất kết nối DB đạt `PASS` trên PostgreSQL 18.4 thử riêng (mô phỏng cập nhật DB trực tiếp cho ban/unban, approve Creator và đổi hash). `TC-05` đầy đủ qua API `API-23/25/33/34` giữ `NOT_RUN`. [Run AUTH-SESSIONS-20261209-01](../project/status.md#auth-sessions-2026-12-09).
 
 **Đầu vào và thao tác** — JWT sai chữ ký/claim/thuật toán, thiếu hoặc hết hạn cookie, thu hồi, logout một phiên, ban/unban, đổi/reset mật khẩu, approve, restart và lỗi DB. Thử đổi khóa JWT, login bằng mật khẩu cũ đang xử lý khi reset commit và API-39 từ nhiều tab. Kiểm tra `X-CSRF-Token` đúng/sai/thiếu và Origin. Gửi lại logout sau khi phiên bị thu hồi và thử Origin thiếu/sai/null. Gọi logout với cả Origin và phiên đều thiếu, rồi lặp với Origin hợp lệ. Thử logout không body và không Content-Type với phiên/CSRF hợp lệ.
 

@@ -12,3 +12,7 @@ const username = textLength(z.string().trim(), 2, 50)
 export const registerBody = z.strictObject({ username, email, password });
 export const resendBody = z.strictObject({ email, password });
 export const verifyBody = resendBody.extend({ otp: z.string().regex(/^[0-9]{6}$/) });
+export const loginBody = z.strictObject({
+  email,
+  password: z.string().min(1, 'Mật khẩu không được để trống.'),
+});
