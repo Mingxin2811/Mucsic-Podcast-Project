@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import express from 'express';
 import { createDatabasePool, createPrismaClient } from './config/database.js';
 import { createAuthModule } from './modules/auth/index.js';
+import { createCreatorModule } from './modules/creator/index.js';
 
 export async function startServer(config, { createMailTransport } = {}) {
   const { databaseUrl, host, port } = config;
@@ -11,7 +12,13 @@ export async function startServer(config, { createMailTransport } = {}) {
 
   const pool = createDatabasePool(databaseUrl);
   const prisma = createPrismaClient(pool);
-  const auth = createAuthModule({ prisma, config, createMailTransport });
+  const creator = createCreatorModule({ prisma });
+  const auth = createAuthModule({
+    prisma,
+    config,
+    createMailTransport,
+    getCreatorProfile: creator.getProfileSummary,
+  });
   app.use('/api/auth', auth.router);
 
   async function closeDatabase() {

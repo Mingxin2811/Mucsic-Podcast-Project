@@ -24,7 +24,7 @@ Get-Content -Encoding UTF8 database/seed_data.sql
 
 ## Biến môi trường
 
-Tạo `.env` từ [`.env.example`](../../backend/.env.example) trong `backend/` khi chưa có file cấu hình. Điền URL của PostgreSQL 18 dành riêng cho Soundwave. Với test, đặt `TEST_DATABASE_URL` trong `.env.test` hoặc truyền qua môi trường đến một DB thử riêng. Backend dùng `APP_ORIGIN` ở dạng origin HTTP(S) chính tắc, ví dụ `http://127.0.0.1:3000`.
+Tạo `.env` từ [`.env.example`](../../backend/.env.example) trong `backend/` khi chưa có file cấu hình. Điền URL của PostgreSQL 18 dành riêng cho Soundwave. Với test, đặt `TEST_DATABASE_URL` trong `.env.test` hoặc truyền qua môi trường đến một DB thử riêng. Backend dùng `APP_ORIGIN` ở dạng origin HTTP(S) chính tắc, ví dụ `http://127.0.0.1:3000` khi gọi trực tiếp hoặc `http://localhost:5173` (trùng đúng URL mở trên trình duyệt) khi chạy qua proxy `/api` của [Vite](../../frontend/vite.config.js).
 
 Để gọi API đăng ký và gửi lại, đặt `OTP_HMAC_SECRET_BASE64URL`, `GMAIL_SMTP_USER` và `GMAIL_SMTP_APP_PASSWORD`. Xác minh email bằng mã đã cấp chỉ cần khóa HMAC. Thiếu cấu hình cần cho một API OTP thì API đó trả `503`. Có thể khởi động HTTP bootstrap để kiểm tra kết nối DB với ba biến này để trống. Bộ test cung cấp biến giả lập riêng.
 

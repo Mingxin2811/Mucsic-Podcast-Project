@@ -1,6 +1,9 @@
 import { RegistrationError } from '../application/registration.service.js';
-import { registerBody, resendBody, verifyBody } from './auth.dto.js';
+import { SessionError } from '../application/session.service.js';
+import { loginBody, registerBody, resendBody, verifyBody } from './auth.dto.js';
+import { SESSION_COOKIE_NAME, writeError, writeUnauthorized } from './auth.middleware.js';
 
+const SESSION_COOKIE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const successStatus = { created: 201, accepted: 202, verified: 200 };
 const registrationErrorStatus = {
   VALIDATION_ERROR: 400,
@@ -9,58 +12,70 @@ const registrationErrorStatus = {
   SERVICE_UNAVAILABLE: 503,
 };
 
-function writeError(response, status, code, message, details) {
-  response.status(status).json({ success: false, error: { code, message, details } });
-}
-
 function databaseUnavailable(error) {
+  const driverKind = error.meta?.driverAdapterError?.cause?.kind;
   const code = error.code === 'P2010' ? error.meta?.code : error.code ?? error.cause?.code;
-  return code?.startsWith('08') ||
+  const message = error.meta?.message ?? error.message ?? '';
+  return ['DatabaseNotReachable', 'ConnectionClosed', 'SocketTimeout', 'TooManyConnections'].includes(driverKind) ||
+    code?.startsWith('08') ||
     ['57P01', '57P02', '57P03', '53300', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT',
       'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH',
       'P1001', 'P1002', 'P1017', 'P2024'].includes(code) ||
     (error.code === 'P2028' && /unable to start a transaction in the given time|expired transaction/i.test(
       error.meta?.error ?? '',
     )) ||
-    /^(Connection terminated|timeout exceeded when trying to connect)/i.test(error.message);
+    /^(Connection terminated|timeout exceeded when trying to connect)/i.test(message) ||
+    /\b(ECONNREFUSED|ECONNRESET|ETIMEDOUT|EPIPE|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH)\b/.test(message);
 }
 
-export function checkRegistrationHeaders(appOrigin) {
-  return (request, response, next) => {
-    const origin = request.get('Origin');
-    if (!origin || origin !== appOrigin) {
-      return writeError(response, 403, 'FORBIDDEN', 'Origin không hợp lệ.');
-    }
+function collectUnexpectedQueryFields(request) {
+  return Object.keys(request.query).map((key) => ({
+    field: `query.${key}`, reason: 'Tham số không được hỗ trợ.',
+  }));
+}
 
-    const mediaType = request.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
-    if (mediaType !== 'application/json') {
-      return writeError(response, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Yêu cầu phải dùng application/json.');
+function parseJsonRequest(schema, request, response) {
+  const result = schema.safeParse(request.body);
+  const fields = collectUnexpectedQueryFields(request);
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      if (issue.code === 'unrecognized_keys') {
+        fields.push(...issue.keys.map((key) => ({ field: `body.${key}`, reason: 'Trường không được hỗ trợ.' })));
+      } else {
+        const path = issue.path.join('.');
+        fields.push({ field: path ? `body.${path}` : 'body', reason: issue.message });
+      }
     }
-    next();
+  }
+  if (fields.length) {
+    writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
+    return undefined;
+  }
+  return result.data;
+}
+
+function rejectUnexpectedQuery(request, response) {
+  const fields = collectUnexpectedQueryFields(request);
+  if (!fields.length) return false;
+  writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
+  return true;
+}
+
+function sessionCookieOptions(secureCookie) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    secure: secureCookie,
   };
 }
 
 function registrationHandler(schema, run) {
   return async (request, response) => {
-    const result = schema.safeParse(request.body);
-    const fields = Object.keys(request.query).map((key) => ({
-      field: `query.${key}`, reason: 'Tham số không được hỗ trợ.',
-    }));
-    if (!result.success) {
-      for (const issue of result.error.issues) {
-        if (issue.code === 'unrecognized_keys') {
-          fields.push(...issue.keys.map((key) => ({ field: `body.${key}`, reason: 'Trường không được hỗ trợ.' })));
-        } else {
-          const path = issue.path.join('.');
-          fields.push({ field: path ? `body.${path}` : 'body', reason: issue.message });
-        }
-      }
-    }
-    if (fields.length) {
-      return writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
-    }
+    const data = parseJsonRequest(schema, request, response);
+    if (!data) return;
 
-    const outcome = await run(result.data);
+    const outcome = await run(data);
     response.status(successStatus[outcome]).json({ success: true, data: { emailVerified: outcome === 'verified' } });
   };
 }
@@ -73,8 +88,50 @@ export function createRegistrationController(service) {
   };
 }
 
-export function handleRegistrationError(error, _request, response, next) {
+export function createSessionController(service, { secureCookie }) {
+  const cookieOptions = sessionCookieOptions(secureCookie);
+  return {
+    async login(request, response) {
+      const data = parseJsonRequest(loginBody, request, response);
+      if (!data) return;
+
+      const { token, user } = await service.login(data);
+      response.cookie(SESSION_COOKIE_NAME, token, { ...cookieOptions, maxAge: SESSION_COOKIE_MAX_AGE_MS });
+      response.status(200).json({ success: true, data: user });
+    },
+
+    async logout(request, response) {
+      if (rejectUnexpectedQuery(request, response)) return;
+
+      await service.logout(request.auth.session.id);
+      response.clearCookie(SESSION_COOKIE_NAME, cookieOptions);
+      response.status(204).end();
+    },
+
+    async me(request, response) {
+      if (rejectUnexpectedQuery(request, response)) return;
+
+      const user = await service.getCurrentUser(request.auth.user);
+      response.set('Cache-Control', 'no-store');
+      response.status(200).json({ success: true, data: user });
+    },
+
+    csrf(request, response) {
+      if (rejectUnexpectedQuery(request, response)) return;
+
+      const csrfToken = request.auth.session.csrfToken.toString('base64url');
+      response.set('Cache-Control', 'no-store');
+      response.status(200).json({ success: true, data: { csrfToken } });
+    },
+  };
+}
+
+export function handleAuthError(error, _request, response, next) {
   if (response.headersSent) return next(error);
+  if (error instanceof SessionError) {
+    if (error.code === 'UNAUTHENTICATED') return writeUnauthorized(response, error.message);
+    return writeError(response, 503, 'SERVICE_UNAVAILABLE', error.message);
+  }
   if (error instanceof RegistrationError) {
     if (error.retryAfter !== undefined) response.set('Retry-After', String(error.retryAfter));
     return writeError(response, registrationErrorStatus[error.code], error.code, error.message, error.details);
@@ -92,6 +149,6 @@ export function handleRegistrationError(error, _request, response, next) {
     return writeError(response, 503, 'SERVICE_UNAVAILABLE', 'Dịch vụ tạm thời không khả dụng.');
   }
 
-  console.error('Unexpected registration error.');
+  console.error('Unexpected auth error.');
   return writeError(response, 500, 'INTERNAL_ERROR', 'Đã xảy ra lỗi không mong muốn.');
 }
