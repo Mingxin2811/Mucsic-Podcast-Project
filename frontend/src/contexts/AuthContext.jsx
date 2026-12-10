@@ -1,62 +1,263 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { INITIAL_USERS } from '../mockData';
-import { registerListener } from '../api/services/auth';
+import {
+  fetchCsrfToken,
+  fetchCurrentUser,
+  loginAccount,
+  logoutSession,
+  registerListener,
+  requestJson,
+} from '../api/services/auth';
 
 const AuthContext = createContext();
 
+const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
 export const AuthProvider = ({ children }) => {
-  // Guest sessions stay signed out until the user explicitly logs in.
   const [users, setUsers] = useState(() => {
     const saved = localStorage.getItem('soundwave_users');
     return saved ? JSON.parse(saved) : INITIAL_USERS;
   });
 
-  const [currentUser, setCurrentUser] = useState(() => {
-    const savedUser = localStorage.getItem('soundwave_current_user');
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Modal system (SCR06, SCR07, SCR11, etc.)
-  const [activeModal, setActiveModal] = useState(null); // 'login' | 'register' | 'forgot' | 'add-to-playlist' | 'edit-track' | null
+  const [activeModal, setActiveModal] = useState(null);
   const [modalPayload, setModalPayload] = useState(null);
 
   // Toast feedback system
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
 
-  // Simulated OTP Console Store (Mirroring backend console output 0 VND local)
+  // Simulated OTP Console Store (used only by unimplemented forgot-password mock)
   const [lastConsoleOtp, setLastConsoleOtp] = useState(null);
 
-  // Save users to localStorage
+  // CSRF token kept strictly in memory (never persisted to localStorage)
+  const csrfTokenRef = useRef(null);
+
   useEffect(() => {
     localStorage.setItem('soundwave_users', JSON.stringify(users));
   }, [users]);
 
-  useEffect(() => {
-    if (currentUser) {
-      localStorage.setItem('soundwave_current_user', JSON.stringify(currentUser));
-    } else {
-      localStorage.removeItem('soundwave_current_user');
+  const showToast = useCallback((message, type = 'success') => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
     }
-  }, [currentUser]);
-
-  const showToast = (message, type = 'success') => {
     setToast({ id: Date.now(), message, type });
-    setTimeout(() => {
+    toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
+      toastTimerRef.current = null;
     }, 4000);
-  };
+  }, []);
 
-  const openModal = (modalName, payload = null) => {
+  const openModal = useCallback((modalName, payload = null) => {
     setActiveModal(modalName);
     setModalPayload(payload);
-  };
+  }, []);
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setActiveModal(null);
     setModalPayload(null);
-  };
+  }, []);
 
-  // Generate 6-digit OTP and simulate printing to server console
+  const handleUnauthorized = useCallback((message) => {
+    csrfTokenRef.current = null;
+    setCurrentUser(null);
+    showToast(
+      message || 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.',
+      'error',
+    );
+    openModal('login');
+  }, [openModal, showToast]);
+
+  const ensureCsrfToken = useCallback(async ({ forceRefresh = false } = {}) => {
+    if (!forceRefresh && csrfTokenRef.current) {
+      return { ok: true, token: csrfTokenRef.current };
+    }
+
+    const result = await fetchCsrfToken();
+    if (result.ok && result.data?.csrfToken) {
+      csrfTokenRef.current = result.data.csrfToken;
+      return { ok: true, token: result.data.csrfToken };
+    }
+
+    csrfTokenRef.current = null;
+    return {
+      ok: false,
+      expired: result.status === 401,
+      result,
+    };
+  }, []);
+
+  const refreshCurrentUser = useCallback(async ({ silent = false } = {}) => {
+    const result = await fetchCurrentUser();
+    if (result.ok && result.data) {
+      setCurrentUser(result.data);
+      await ensureCsrfToken();
+      return { ok: true, user: result.data };
+    }
+
+    csrfTokenRef.current = null;
+    setCurrentUser(null);
+    if (!silent && result.status === 401) {
+      handleUnauthorized();
+    }
+    return { ok: false, result };
+  }, [ensureCsrfToken, handleUnauthorized]);
+
+  // Restore session from HttpOnly cookie on initial SPA load
+  useEffect(() => {
+    let active = true;
+    localStorage.removeItem('soundwave_token');
+    localStorage.removeItem('soundwave_current_user');
+
+    (async () => {
+      const result = await fetchCurrentUser();
+      if (!active) return;
+
+      if (result.ok && result.data) {
+        setCurrentUser(result.data);
+        const csrfResult = await fetchCsrfToken();
+        if (active && csrfResult.ok && csrfResult.data?.csrfToken) {
+          csrfTokenRef.current = csrfResult.data.csrfToken;
+        }
+      } else {
+        csrfTokenRef.current = null;
+        setCurrentUser(null);
+      }
+
+      if (active) {
+        setIsAuthLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const login = useCallback(async ({ email, password }) => {
+    const result = await loginAccount({ email, password });
+    if (result.ok && result.data) {
+      setCurrentUser(result.data);
+      csrfTokenRef.current = null;
+      await ensureCsrfToken({ forceRefresh: true });
+      showToast(`Đăng nhập thành công! Chào mừng ${result.data.username}`, 'success');
+      closeModal();
+    }
+    return result;
+  }, [closeModal, ensureCsrfToken, showToast]);
+
+  const logout = useCallback(async () => {
+    if (isLoggingOut) return false;
+    setIsLoggingOut(true);
+
+    try {
+      const csrfResult = await ensureCsrfToken();
+      if (!csrfResult.ok) {
+        if (csrfResult.expired) {
+          setCurrentUser(null);
+          csrfTokenRef.current = null;
+          showToast('Phiên đăng nhập đã hết hạn hoặc đã được đăng xuất.', 'info');
+          return true;
+        }
+        showToast(
+          csrfResult.result?.status === 0
+            ? 'Không kết nối được máy chủ để đăng xuất.'
+            : 'Không thể lấy mã bảo mật CSRF. Vui lòng thử lại.',
+          'error',
+        );
+        return false;
+      }
+
+      let result = await logoutSession(csrfResult.token);
+
+      if (result.status === 403) {
+        const refreshed = await ensureCsrfToken({ forceRefresh: true });
+        if (refreshed.ok) {
+          result = await logoutSession(refreshed.token);
+        } else if (refreshed.expired) {
+          setCurrentUser(null);
+          csrfTokenRef.current = null;
+          showToast('Phiên đăng nhập đã hết hạn hoặc đã được đăng xuất.', 'info');
+          return true;
+        }
+      }
+
+      if (result.ok || result.status === 204) {
+        csrfTokenRef.current = null;
+        setCurrentUser(null);
+        showToast('Đã đăng xuất khỏi hệ thống', 'info');
+        return true;
+      }
+
+      if (result.status === 401) {
+        csrfTokenRef.current = null;
+        setCurrentUser(null);
+        showToast('Phiên đăng nhập đã hết hạn hoặc đã được thu hồi.', 'info');
+        return true;
+      }
+
+      showToast(
+        result.status === 0
+          ? 'Không kết nối được máy chủ. Vui lòng thử lại.'
+          : result.error?.message || 'Không thể đăng xuất lúc này. Vui lòng thử lại.',
+        'error',
+      );
+      return false;
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }, [ensureCsrfToken, isLoggingOut, showToast]);
+
+  const authorizedFetch = useCallback(async (url, options = {}) => {
+    const method = (options.method || 'GET').toUpperCase();
+    const needsCsrf = WRITE_METHODS.has(method);
+    const baseHeaders = { ...(options.headers || {}) };
+
+    if (needsCsrf) {
+      const csrfResult = await ensureCsrfToken();
+      if (!csrfResult.ok) {
+        if (csrfResult.expired) {
+          handleUnauthorized();
+          return { ok: false, status: 401, data: null, error: { code: 'UNAUTHENTICATED' } };
+        }
+        return csrfResult.result;
+      }
+      baseHeaders['X-CSRF-Token'] = csrfResult.token;
+    }
+
+    let result = await requestJson(url, { ...options, method, headers: baseHeaders });
+
+    if (needsCsrf && result.status === 403) {
+      const refreshed = await ensureCsrfToken({ forceRefresh: true });
+      if (refreshed.ok) {
+        result = await requestJson(url, {
+          ...options,
+          method,
+          headers: { ...(options.headers || {}), 'X-CSRF-Token': refreshed.token },
+        });
+      } else if (refreshed.expired) {
+        handleUnauthorized();
+        return { ok: false, status: 401, data: null, error: { code: 'UNAUTHENTICATED' } };
+      }
+    }
+
+    if (result.status === 401) {
+      handleUnauthorized();
+    }
+
+    return result;
+  }, [ensureCsrfToken, handleUnauthorized]);
+
+  const register = registerListener;
+
+  // Generate 6-digit OTP and simulate printing to server console (for unimplemented forgot-password mock)
   const generateConsoleOtp = (email, action = 'Xác thực') => {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const logMessage = `[AUTH OTP CONSOLE] ${action} - Email: ${email} -> OTP: ${otp}`;
@@ -65,47 +266,7 @@ export const AuthProvider = ({ children }) => {
     return otp;
   };
 
-  const login = (email, password) => {
-    const found = users.find(u => u.email.toLowerCase() === email.toLowerCase());
-    if (!found) {
-      showToast('Tài khoản email không tồn tại trong hệ thống', 'error');
-      return false;
-    }
-    if (found.deleted_at) {
-      showToast('Tài khoản này đã bị khóa bởi Quản trị viên', 'error');
-      return false;
-    }
-    // Set token & user
-    localStorage.setItem('soundwave_token', 'jwt_token_sample_' + Date.now());
-    setCurrentUser(found);
-    showToast(`Đăng nhập thành công! Chào mừng ${found.username}`, 'success');
-    closeModal();
-    return true;
-  };
-
-  const loginAsRole = (role) => {
-    let target;
-    if (role === 'admin') target = users.find(u => u.role === 'admin');
-    else if (role === 'creator') target = users.find(u => u.role === 'creator');
-    else target = users.find(u => u.role === 'listener' && u.creator_status === 'none');
-
-    if (target) {
-      setCurrentUser(target);
-      localStorage.setItem('soundwave_token', 'jwt_token_' + target.role);
-      showToast(`Chuyển sang vai trò: ${target.role.toUpperCase()} (${target.username})`, 'info');
-      closeModal();
-    }
-  };
-
-  const logout = () => {
-    localStorage.removeItem('soundwave_token');
-    setCurrentUser(null);
-    showToast('Đã đăng xuất khỏi hệ thống', 'info');
-  };
-
-  const register = registerListener;
-
-  const resetPassword = (email, newPassword) => {
+  const resetPassword = (email) => {
     const userIndex = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
     if (userIndex === -1) {
       showToast('Không tìm thấy tài khoản với email này', 'error');
@@ -119,7 +280,9 @@ export const AuthProvider = ({ children }) => {
     if (!currentUser) return;
     const updated = {
       ...currentUser,
+      creatorStatus: 'pending',
       creator_status: 'pending',
+      channelName: channel_name,
       channel_name,
       bio,
     };
@@ -144,6 +307,7 @@ export const AuthProvider = ({ children }) => {
       setCurrentUser(prev => ({
         ...prev,
         role: decision === 'approved' ? 'creator' : 'listener',
+        creatorStatus: decision === 'approved' ? 'approved' : 'rejected',
         creator_status: decision === 'approved' ? 'approved' : 'rejected',
       }));
     }
@@ -168,15 +332,20 @@ export const AuthProvider = ({ children }) => {
     <AuthContext.Provider
       value={{
         currentUser,
+        isAuthLoading,
+        isLoggingOut,
         users,
         activeModal,
         modalPayload,
         toast,
         lastConsoleOtp,
         login,
-        loginAsRole,
         logout,
         register,
+        ensureCsrfToken,
+        authorizedFetch,
+        refreshCurrentUser,
+        handleUnauthorized,
         resetPassword,
         applyCreator,
         adminReviewCreator,

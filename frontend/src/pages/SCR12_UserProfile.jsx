@@ -5,6 +5,7 @@ import {
   Clock, AlertCircle, Upload, LayoutDashboard, Edit3, Lock 
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { UserAvatar } from '../components/common/UserAvatar';
 import { ROUTES } from '../router/routes';
 
 export const SCR12_UserProfile = () => {
@@ -32,6 +33,13 @@ export const SCR12_UserProfile = () => {
       </div>
     );
   }
+
+  const creatorStatus = currentUser.creatorStatus || currentUser.creator_status || 'none';
+  const channelTitle = currentUser.channelName || currentUser.channel_name;
+  const avatarSrc = currentUser.avatarUrl || currentUser.avatar_url;
+  const joinedLabel = currentUser.createdAt
+    ? new Date(currentUser.createdAt).toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })
+    : 'Tháng 10 / 2026';
 
   const handleApply = (e) => {
     e.preventDefault();
@@ -63,10 +71,11 @@ export const SCR12_UserProfile = () => {
         <div className="bg-[#141720] border border-[#212634] rounded-3xl p-6 shadow-md space-y-6">
           <div className="text-center space-y-3">
             <div className="relative w-24 h-24 mx-auto">
-              <img 
-                src={currentUser.avatar_url} 
-                alt={currentUser.username} 
-                className="w-full h-full rounded-full object-cover border-2 border-[#2fd17b]/60 shadow-lg"
+              <UserAvatar
+                src={avatarSrc}
+                alt={currentUser.username}
+                className="w-full h-full rounded-full border-2 border-[#2fd17b]/60 shadow-lg"
+                iconClassName="w-10 h-10 text-[#2fd17b]"
               />
               <button 
                 title="Thay đổi ảnh đại diện"
@@ -95,11 +104,11 @@ export const SCR12_UserProfile = () => {
             </div>
             <div className="flex justify-between text-gray-400">
               <span>Ngày tham gia:</span>
-              <span className="text-white">Tháng 10 / 2026</span>
+              <span className="text-white">{joinedLabel}</span>
             </div>
             <div className="flex justify-between text-gray-400">
               <span>Trạng thái Creator:</span>
-              <span className="font-semibold text-white capitalize">{currentUser.creator_status}</span>
+              <span className="font-semibold text-white capitalize">{creatorStatus}</span>
             </div>
           </div>
 
@@ -127,14 +136,14 @@ export const SCR12_UserProfile = () => {
           </div>
 
           {/* CASE 1: Role = Creator or Status = Approved */}
-          {(currentUser.role === 'creator' || currentUser.creator_status === 'approved') && (
+          {(currentUser.role === 'creator' || creatorStatus === 'approved') && (
             <div className="space-y-6">
               <div className="p-6 rounded-2xl bg-gradient-to-r from-[#142e22] to-[#121f1a] border border-[#2fd17b]/40 space-y-3">
                 <div className="flex items-center gap-2 text-[#2fd17b] font-bold text-sm">
                   <CheckCircle2 className="w-5 h-5" />
                   <span>Kênh Nhà Sáng Tạo Đã Được Xác Minh!</span>
                 </div>
-                <h4 className="text-xl font-extrabold text-white">{currentUser.channel_name || currentUser.username}</h4>
+                <h4 className="text-xl font-extrabold text-white">{channelTitle || currentUser.username}</h4>
                 <p className="text-xs text-gray-300 leading-relaxed">
                   {currentUser.bio || 'Chào mừng bạn đến với mạng lưới sáng tạo SOUNDWAVE. Bạn có toàn quyền tải lên tác phẩm mới và theo dõi lượt nghe tại Creator Studio.'}
                 </p>
@@ -163,17 +172,17 @@ export const SCR12_UserProfile = () => {
           )}
 
           {/* CASE 2: Status = Pending */}
-          {currentUser.role === 'listener' && currentUser.creator_status === 'pending' && (
+          {currentUser.role === 'listener' && creatorStatus === 'pending' && (
             <div className="p-6 rounded-2xl bg-[#282216] border border-amber-500/40 space-y-4">
               <div className="flex items-center gap-2.5 text-amber-400 font-bold text-sm">
                 <Clock className="w-5 h-5" />
                 <span>Hồ Sơ Của Bạn Đang Được Ban Quản Trị Xem Xét (Pending)</span>
               </div>
               <p className="text-xs text-gray-300 leading-relaxed">
-                Chúng tôi đã tiếp nhận hồ sơ đăng ký kênh <strong className="text-white">"{currentUser.channel_name}"</strong>. Ban Quản Trị (Admin) sẽ đối soát và phê duyệt trong vòng 24 giờ.
+                Chúng tôi đã tiếp nhận hồ sơ đăng ký kênh <strong className="text-white">"{channelTitle}"</strong>. Ban Quản Trị (Admin) sẽ đối soát và phê duyệt trong vòng 24 giờ.
               </p>
               <div className="p-3 bg-[#181510] rounded-xl text-xs space-y-1 text-gray-400 border border-amber-900/40">
-                <p>Nghệ danh: <span className="text-white font-semibold">{currentUser.channel_name}</span></p>
+                <p>Nghệ danh: <span className="text-white font-semibold">{channelTitle}</span></p>
                 <p>Mô tả: <span className="text-white">{currentUser.bio || 'Chưa cập nhật'}</span></p>
               </div>
               <p className="text-[11px] text-gray-400 italic">
@@ -183,7 +192,7 @@ export const SCR12_UserProfile = () => {
           )}
 
           {/* CASE 3: Status = None (Form to apply) */}
-          {currentUser.role === 'listener' && currentUser.creator_status === 'none' && (
+          {currentUser.role === 'listener' && creatorStatus === 'none' && (
             <form onSubmit={handleApply} className="space-y-4">
               <div className="p-4 rounded-2xl bg-[#161a24] border border-[#232838] text-xs text-gray-300 space-y-1">
                 <p className="font-bold text-white">Đăng ký trở thành Nhà sáng tạo (Creator)</p>
@@ -246,7 +255,7 @@ export const SCR12_UserProfile = () => {
           )}
 
           {/* CASE 4: Status = Rejected */}
-          {currentUser.creator_status === 'rejected' && (
+          {creatorStatus === 'rejected' && (
             <div className="p-6 rounded-2xl bg-rose-950/30 border border-rose-500/40 space-y-4">
               <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
                 <AlertCircle className="w-5 h-5" />
@@ -256,7 +265,7 @@ export const SCR12_UserProfile = () => {
                 Rất tiếc, hồ sơ của bạn chưa đáp ứng đủ tiêu chuẩn phát hành nội dung. Bạn có thể cập nhật lại thông tin và nộp lại.
               </p>
               <button
-                onClick={() => applyCreator({ channel_name: currentUser.channel_name || 'Kênh mới', bio: 'Bổ sung thông tin' })}
+                onClick={() => applyCreator({ channel_name: channelTitle || 'Kênh mới', bio: 'Bổ sung thông tin' })}
                 className="px-4 py-2 rounded-xl bg-[#202534] hover:bg-[#282e3f] text-xs font-bold text-white"
               >
                 Gửi lại hồ sơ

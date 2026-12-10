@@ -2,9 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, matchPath } from 'react-router-dom';
 import {
   Search, Bell, ChevronRight,
-  User, Shield, Sparkles, LogIn, ChevronDown
+  User, Shield, Sparkles, LogIn, LogOut, ChevronDown, LayoutDashboard
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { UserAvatar } from '../common/UserAvatar';
 import { ROUTES, ROUTE_META } from '../../router/routes';
 
 // Map pathname → tên breadcrumb
@@ -16,19 +17,19 @@ const getBreadcrumb = (pathname) => {
 export const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, loginAsRole, logout, openModal } = useAuth();
+  const { currentUser, isAuthLoading, isLoggingOut, logout, openModal } = useAuth();
   const [searchValue, setSearchValue] = useState('');
-  const [showRoleDropdown, setShowRoleDropdown] = useState(false);
-  const roleDropdownRef = useRef(null);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const accountMenuRef = useRef(null);
 
   useEffect(() => {
-    if (!showRoleDropdown) return;
+    if (!showAccountMenu) return;
     const closeOnOutsideClick = (event) => {
-      if (!roleDropdownRef.current?.contains(event.target)) setShowRoleDropdown(false);
+      if (!accountMenuRef.current?.contains(event.target)) setShowAccountMenu(false);
     };
     document.addEventListener('mousedown', closeOnOutsideClick);
     return () => document.removeEventListener('mousedown', closeOnOutsideClick);
-  }, [showRoleDropdown]);
+  }, [showAccountMenu]);
 
   const breadcrumb = getBreadcrumb(location.pathname);
 
@@ -88,96 +89,116 @@ export const Header = () => {
           </button>
         </div>
 
-        {/* Quick Role Switcher Dropdown (Demo Helper) */}
-        <div ref={roleDropdownRef} className="relative">
-          <button
-            onClick={() => setShowRoleDropdown(!showRoleDropdown)}
-            className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-full bg-[#161922] hover:bg-[#1d2230] border border-[#242938] transition-colors"
-          >
-            {currentUser ? (
-              <>
-                <img
-                  src={currentUser.avatar_url}
-                  alt={currentUser.username}
-                  className="w-7 h-7 rounded-full object-cover border border-[#2fd17b]/50"
-                />
-                <div className="text-left leading-tight hidden sm:block">
-                  <p className="text-xs font-semibold text-white max-w-[100px] truncate">{currentUser.username}</p>
-                  <p className="text-[10px] text-[#2fd17b] font-medium capitalize">{currentUser.role}</p>
+        {/* Account & Auth Actions */}
+        {isAuthLoading ? (
+          <div className="h-10 w-32 rounded-full bg-[#161922] border border-[#242938] animate-pulse" />
+        ) : currentUser ? (
+          <div ref={accountMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setShowAccountMenu(!showAccountMenu)}
+              className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-full bg-[#161922] hover:bg-[#1d2230] border border-[#242938] transition-colors"
+            >
+              <UserAvatar
+                src={currentUser.avatarUrl || currentUser.avatar_url}
+                alt={currentUser.username}
+                className="w-7 h-7 rounded-full border border-[#2fd17b]/50"
+                iconClassName="w-3.5 h-3.5 text-[#2fd17b]"
+              />
+              <div className="text-left leading-tight hidden sm:block">
+                <p className="text-xs font-semibold text-white max-w-[120px] truncate">{currentUser.username}</p>
+                <p className="text-[10px] text-[#2fd17b] font-medium capitalize">{currentUser.role}</p>
+              </div>
+              <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+            </button>
+
+            {showAccountMenu && (
+              <div className="absolute right-0 mt-2 w-64 bg-[#181b24] rounded-2xl shadow-card-glow border border-[#292f40] py-2 z-50 text-xs">
+                <div className="px-4 py-2.5 border-b border-[#242938]">
+                  <p className="font-semibold text-white truncate">{currentUser.username}</p>
+                  <p className="text-[11px] text-gray-400 truncate">{currentUser.email}</p>
+                  <div className="mt-1.5 flex items-center gap-1.5">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#132c21] text-[#2fd17b] font-semibold capitalize">
+                      {currentUser.role}
+                    </span>
+                    {(currentUser.creatorStatus || currentUser.creator_status) && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#242938] text-gray-300 capitalize">
+                        Creator: {currentUser.creatorStatus || currentUser.creator_status}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </>
-            ) : (
-              <div className="flex items-center gap-1.5 px-2 py-0.5">
-                <User className="w-4 h-4 text-gray-400" />
-                <span className="text-xs text-gray-300">Khách vãng lai</span>
+
+                <div className="p-1 space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => { navigate(ROUTES.PROFILE); setShowAccountMenu(false); }}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#202534] flex items-center gap-2 text-gray-200"
+                  >
+                    <User className="w-4 h-4 text-[#2fd17b]" />
+                    <span>Hồ sơ cá nhân</span>
+                  </button>
+
+                  {(currentUser.role === 'creator' || currentUser.role === 'admin') && (
+                    <button
+                      type="button"
+                      onClick={() => { navigate(ROUTES.CREATOR_STUDIO); setShowAccountMenu(false); }}
+                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#202534] flex items-center gap-2 text-gray-200"
+                    >
+                      <LayoutDashboard className="w-4 h-4 text-[#2fd17b]" />
+                      <span>Creator Studio</span>
+                    </button>
+                  )}
+
+                  {currentUser.role === 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => { navigate(ROUTES.ADMIN); setShowAccountMenu(false); }}
+                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#202534] flex items-center gap-2 text-amber-300"
+                    >
+                      <Shield className="w-4 h-4 text-amber-400" />
+                      <span>Admin Portal</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="border-t border-[#242938] mt-1 pt-1 px-1">
+                  <button
+                    type="button"
+                    disabled={isLoggingOut}
+                    onClick={async () => {
+                      await logout();
+                      setShowAccountMenu(false);
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-xl text-rose-400 hover:bg-rose-950/20 flex items-center gap-2 disabled:opacity-50"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>{isLoggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}</span>
+                  </button>
+                </div>
               </div>
             )}
-            <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
-          </button>
-
-          {/* Dropdown Menu */}
-          {showRoleDropdown && (
-            <div className="absolute right-0 mt-2 w-64 bg-[#181b24] rounded-2xl shadow-card-glow border border-[#292f40] py-2 z-50 text-xs">
-              <div className="px-4 py-2 border-b border-[#242938]">
-                <p className="font-semibold text-gray-300">Chuyển đổi vai trò Demo</p>
-                <p className="text-[10px] text-gray-500">Giúp kiểm thử nhanh phân quyền các màn hình</p>
-              </div>
-
-              <div className="p-1 space-y-0.5">
-                <button
-                  onClick={() => { loginAsRole('listener'); setShowRoleDropdown(false); }}
-                  className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#202534] flex items-center justify-between text-gray-200"
-                >
-                  <span className="flex items-center gap-2">
-                    <User className="w-4 h-4 text-emerald-400" />
-                    <span>Người nghe (Listener)</span>
-                  </span>
-                  <span className="text-[10px] bg-emerald-950 text-emerald-400 px-1.5 py-0.5 rounded">Tâm</span>
-                </button>
-
-                <button
-                  onClick={() => { loginAsRole('creator'); setShowRoleDropdown(false); }}
-                  className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#202534] flex items-center justify-between text-gray-200"
-                >
-                  <span className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#2fd17b]" />
-                    <span>Creator (Sơn Tùng M-TP)</span>
-                  </span>
-                  <span className="text-[10px] bg-[#132c21] text-[#2fd17b] px-1.5 py-0.5 rounded">Approved</span>
-                </button>
-
-                <button
-                  onClick={() => { loginAsRole('admin'); setShowRoleDropdown(false); }}
-                  className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#202534] flex items-center justify-between text-gray-200"
-                >
-                  <span className="flex items-center gap-2">
-                    <Shield className="w-4 h-4 text-amber-400" />
-                    <span>Quản trị viên (Admin)</span>
-                  </span>
-                  <span className="text-[10px] bg-amber-950 text-amber-400 px-1.5 py-0.5 rounded">Root</span>
-                </button>
-              </div>
-
-              <div className="border-t border-[#242938] mt-1 pt-1 px-1">
-                {currentUser ? (
-                  <button
-                    onClick={() => { logout(); setShowRoleDropdown(false); }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-rose-400 hover:bg-rose-950/20"
-                  >
-                    Đăng xuất (Chế độ Khách)
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => { openModal('login'); setShowRoleDropdown(false); }}
-                    className="w-full text-left px-3 py-2 rounded-xl text-[#2fd17b] hover:bg-[#132c21]"
-                  >
-                    Mở form Đăng nhập
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openModal('login')}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#161922] hover:bg-[#1d2230] border border-[#242938] text-xs font-semibold text-white transition-colors"
+            >
+              <LogIn className="w-3.5 h-3.5 text-[#2fd17b]" />
+              <span>Đăng nhập</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openModal('register')}
+              className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2fd17b] hover:bg-[#26b86b] text-xs font-bold text-black transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Đăng ký</span>
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

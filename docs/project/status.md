@@ -354,4 +354,22 @@ Run ID **AUTH-SESSIONS-20261209-01**, Asia/Saigon. Nền checkout `42c6fc8` cùn
 | Phần vòng đời phiên/token của `TC-05` | `PASS` | Kiểm tra thứ tự `Origin → Session → CSRF`, logout không body/không `Content-Type` trả `204` và thu hồi riêng phiên hiện tại, logout lặp/đồng thời trả `401`, từ chối JWT sai chữ ký/thuật toán/claim/hết hạn, giữ phiên qua restart, đổi khóa JWT local, cập nhật quyền Creator qua DB, khóa/mở khóa tài khoản, kiểm lại hash dưới khóa `FOR UPDATE` khi mật khẩu đổi lúc đang login và trả `503` khi thiếu khóa JWT hoặc mất kết nối PostgreSQL qua proxy TCP. |
 | `npm.cmd run lint` | `PASS` | ESLint thoát 0. |
 
+API-02/03/04/39 là `PRESENT` (tổng 7 API Auth đã triển khai: `API-01/02/03/04/30/31/39`). Module Creator có khung đọc `getProfileSummary` qua `backend/src/modules/creator/index.js`; các API ghi/xét duyệt Creator và 32 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`. `TC-05` đầy đủ vẫn chờ triển khai `API-23` (ban/unban), `API-25` (duyệt Creator) và `API-33/34` (reset/đổi mật khẩu). [Nghiệm thu](../testing/acceptance.md#tc-03).
+
+<a id="frontend-auth-sessions-2026-12-11"></a>
+
+## Tích hợp đăng nhập và phiên SPA ngày 11/12/2026
+
+Run ID **FRONTEND-AUTH-20261211-01**, Asia/Saigon. Phạm vi: `frontend/` nối `API-02/03/04/39` (đăng nhập `SCR07`, khôi phục phiên `/me`, lấy `X-CSRF-Token` qua `/csrf`, đăng xuất `204`, xóa token/user giả khỏi `localStorage`, gỡ menu chuyển vai trò demo và cập nhật giao diện theo tài khoản/quyền thực tế). Môi trường kiểm chứng: Windows/PowerShell, Node.js **24.15.0**, Vite **6.4.6**, Chrome headless qua CDP trên `http://localhost:5173` proxy `/api` tới backend `http://127.0.0.1:3000` (`APP_ORIGIN=http://localhost:5173`) và PostgreSQL cấu hình trong `backend/.env` với các tài khoản thử `e2e-*@example.test` được dọn sạch sau khi chạy.
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm.cmd run build` tại `frontend/` | `PASS` | Vite build thành công (`dist/`), không còn tham chiếu đọc/ghi `soundwave_token` hay `soundwave_current_user` trong `localStorage` hay `loginAsRole`. |
+| Trình duyệt — `TC-03` (Guest, SCR07, `/me`, `/csrf`, phân quyền) | `PASS` | Tải trang khi chưa đăng nhập nhận `401` từ `/api/auth/me` và hiển thị nút `Đăng nhập`/`Đăng ký`. Form `SCR07` kiểm tra validation phía client và hiển thị cùng thông báo `401` cho sai mật khẩu, chưa xác minh và bị khóa. Đăng nhập thành công (kể cả mật khẩu có khoảng trắng) nhận `200`, gọi `GET /api/auth/csrf`, cookie `soundwave_session` không lộ qua `document.cookie`, tải lại trang tại `/profile` khôi phục phiên qua `/api/auth/me`. Giao diện cập nhật đúng theo `listener`, `creator` (`/creator/studio`) và `admin` (`/admin`). |
+| Trình duyệt — phần `TC-05` (Logout, CSRF, phiên bị thu hồi) | `PASS` | `POST /api/auth/logout` gửi `X-CSRF-Token`, không gửi body và không gửi `Content-Type`, nhận `204` và xóa trạng thái phiên. Khi thu hồi `auth_sessions` trực tiếp trong DB, thao tác logout nhận `401` và xóa phiên sạch trên SPA. |
+| Trình duyệt — hồi quy đăng ký (`SCR06`) | `PASS` | Modal `SCR06_RegisterModal` mở và kiểm tra validation đầu vào bình thường. |
+
+Giới hạn: các luồng nghiệp vụ chưa có API backend (`API-05`–`API-29`, `API-32`–`API-38`) vẫn dùng dữ liệu mẫu ở tầng hiển thị ngoài Auth; `TC-05` đầy đủ tiếp tục chờ `API-23/25/33/34`.
+
 API-02/03/04/39 là `PRESENT` (tổng 7 API Auth đã triển khai: `API-01/02/03/04/30/31/39`). Module Creator có khung đọc `getProfileSummary` qua `backend/src/modules/creator/index.js`; các API ghi/xét duyệt Creator và 32 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`. `TC-05` đầy đủ vẫn chờ triển khai `API-23` (ban/unban), `API-25` (duyệt Creator) và `API-33/34` (reset/đổi mật khẩu). Frontend vẫn chưa nối `login`/`logout`/`me`/`csrf` sang backend. [Nghiệm thu](../testing/acceptance.md#tc-03).
+

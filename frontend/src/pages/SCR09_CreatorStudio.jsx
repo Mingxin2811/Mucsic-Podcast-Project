@@ -82,7 +82,7 @@ export const SCR09_CreatorStudio = () => {
             <span>Quản Lý Tác Phẩm Của Tôi (SCR09 - Creator Studio)</span>
           </h1>
           <p className="text-xs text-gray-400 mt-0.5">
-            Kênh: <strong className="text-white">{currentUser.channel_name || currentUser.username}</strong> • Thống kê và chỉnh sửa kho nội dung
+            Kênh: <strong className="text-white">{currentUser.channelName || currentUser.channel_name || currentUser.username}</strong> • Thống kê và chỉnh sửa kho nội dung
           </p>
         </div>
 
@@ -117,7 +117,7 @@ export const SCR09_CreatorStudio = () => {
           <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Trạng thái Kênh</p>
           <div className="flex items-center gap-2 mt-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#2fd17b]" />
-            <span className="text-sm font-bold text-white capitalize">{currentUser.creator_status} (Đã xác minh)</span>
+            <span className="text-sm font-bold text-white capitalize">{currentUser.creatorStatus || currentUser.creator_status} (Đã xác minh)</span>
           </div>
           <span className="text-[10px] text-gray-400 mt-1 block">Sẵn sàng phân phối toàn cầu</span>
         </div>

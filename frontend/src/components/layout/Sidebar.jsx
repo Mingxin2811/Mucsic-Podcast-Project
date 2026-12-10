@@ -7,12 +7,13 @@ import {
   LogOut, LogIn, ChevronLeft, ChevronRight, Sparkles
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { UserAvatar } from '../common/UserAvatar';
 import { ROUTES } from '../../router/routes';
 
 export const Sidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, logout, openModal } = useAuth();
+  const { currentUser, isLoggingOut, logout, openModal } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
 
   const isActive = (path) => location.pathname === path;
@@ -243,10 +244,11 @@ export const Sidebar = () => {
               onClick={() => navigate(ROUTES.PROFILE)}
               className="flex items-center gap-2.5 overflow-hidden cursor-pointer hover:opacity-90 flex-1"
             >
-              <img
-                src={currentUser.avatar_url}
+              <UserAvatar
+                src={currentUser.avatarUrl || currentUser.avatar_url}
                 alt={currentUser.username}
-                className="w-8 h-8 rounded-full object-cover border border-[#2fd17b]/40 flex-shrink-0"
+                className="w-8 h-8 rounded-full border border-[#2fd17b]/40"
+                iconClassName="w-4 h-4 text-[#2fd17b]"
               />
               {!collapsed && (
                 <div className="overflow-hidden">
@@ -257,9 +259,11 @@ export const Sidebar = () => {
             </div>
             {!collapsed && (
               <button
+                type="button"
+                disabled={isLoggingOut}
                 onClick={logout}
                 title="Đăng xuất"
-                className="p-1.5 text-gray-400 hover:text-rose-400 hover:bg-[#202534] rounded-lg transition-colors"
+                className="p-1.5 text-gray-400 hover:text-rose-400 hover:bg-[#202534] rounded-lg transition-colors disabled:opacity-50"
               >
                 <LogOut className="w-4 h-4" />
               </button>
