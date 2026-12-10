@@ -326,3 +326,47 @@ Run ID **GMAIL-OTP-20261202-01**, Asia/Saigon. Checkout `d7aa59a` và working tr
 Run ID **GMAIL-OTP-LIVE-20261202-01**, ngày 02/12/2026 (Asia/Saigon). Trên Windows/PowerShell, chạy trực tiếp adapter Gmail SMTP của backend bằng cấu hình local và gửi một mã thử đến hộp thư Gmail. Máy chủ SMTP trả `250` và chấp nhận một người nhận. Ảnh người dùng cung cấp xác nhận thư đã vào **Hộp thư đến**, hiển thị tên **Soundwave** và địa chỉ Gmail gửi.
 
 Gửi và nhận email thử qua Gmail SMTP thật đạt `PASS`. Mã thử được tạo cho lần kiểm tra SMTP. Kịch bản gọi API đăng ký hoặc gửi lại, nhận mã qua Gmail và dùng mã đó để xác minh tài khoản vẫn `NOT_RUN`. [TC-02](../testing/acceptance.md#tc-02), [cấu hình local](../development/local-setup.md).
+
+<a id="frontend-registration-sync-2026-12-09"></a>
+
+## Kiểm kê hiện trạng tích hợp đăng ký ngày 09/12/2026
+
+Mốc kiểm kê: **09/12/2026**, Asia/Saigon, trên checkout `42c6fc8` (sau PR #9 và PR #10). Phạm vi là kiểm tra tĩnh mã nguồn hiện có trong repo; không chạy thêm test runtime hoặc kiểm thử end-to-end mới.
+
+| Hạng mục | Triển khai | Kiểm chứng | Quan sát và giới hạn |
+| --- | --- | --- | --- |
+| Backend `API-01/30/31` (Auth Modular Monolith, Prisma 7, Gmail SMTP) | `PRESENT` | Xem [GMAIL-OTP-20261202-01](#gmail-smtp-2026-12-02) | Ba endpoint đăng ký, xác minh và gửi lại OTP là các route nghiệp vụ duy nhất đang được mount tại `backend/src/app.js`. 36 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. |
+| Frontend (`frontend/`) và proxy `/api` | `PRESENT` | `NOT_RUN` | Ứng dụng React/Vite có [vite.config.js](../../frontend/vite.config.js) proxy `/api` sang `http://127.0.0.1:3000`. [Dịch vụ auth](../../frontend/src/api/services/auth.js) nối modal đăng ký và xác minh email tới `API-01/30/31`. Các luồng còn lại (kể cả đăng nhập) dùng dữ liệu mẫu và `localStorage`. |
+| Luồng đăng ký → OTP Gmail thật → xác minh tài khoản (UI hoặc API) | `PRESENT` | `NOT_RUN` | Chưa có lần chạy kiểm chứng end-to-end từ đầu tới cuối; khi chạy cùng frontend Vite cần đặt `APP_ORIGIN` trong `backend/.env` trùng origin trình duyệt truy cập (ví dụ `http://localhost:5173`). [Thiết lập local](../development/local-setup.md). |
+
+Bộ docs vẫn không đặc tả chi tiết giao diện hoặc component frontend; mục này chỉ cập nhật hiện trạng checkout và điểm tích hợp HTTP đã quan sát. Các kịch bản `TC-02` (phần Gmail thật end-to-end) và `TC-03`–`TC-21` đầy đủ vẫn `NOT_RUN`.
+
+<a id="auth-sessions-2026-12-09"></a>
+
+## Triển khai phiên đăng nhập và CSRF ngày 09/12/2026
+
+Run ID **AUTH-SESSIONS-20261209-01**, Asia/Saigon. Nền checkout `42c6fc8` cùng working tree triển khai. Môi trường Windows/PowerShell, Node.js **24.14.1**, npm **11.11.0**, PostgreSQL **18.4** và Prisma **7.10.1**. Chạy cụm PostgreSQL 18.4 thử riêng biệt lập trên loopback cổng 55433 với xác thực SCRAM và DB trống mới. Cụm thử đã dừng và được dọn sạch sau khi chạy. [Kế hoạch](../plans/2026-12-09-implement-auth-sessions.md), [suite phiên](../../backend/test/session.test.js).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm.cmd run prisma:generate` và `npm.cmd test` | `PASS` | 29 qua, 0 lỗi (4 test bootstrap/schema, 4 test ranh giới module, 14 test đăng ký/OTP và 7 test phiên/CSRF). Sau dọn fixture, số hàng `pgmigrations/users/otp_challenges/auth_sessions/creator_applications` là `2/0/0/0/0`. |
+| `TC-03` (Login, `/me`, `/csrf`) | `PASS` | Login phát cookie `soundwave_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`, không `Domain`, tắt `Secure` trên HTTP local), JWT HS256 chỉ gồm `sub`/`sid`/`iss`/`aud`/`iat`/`exp` (hạn 24 giờ), không trả JWT trong JSON. Hai lần login tạo hai phiên độc lập. Bốn nhánh login lỗi trả cùng `401` kèm `WWW-Authenticate: SoundwaveSession realm="Soundwave"` và `Cache-Control: no-store`. Shape user của `login` và `/me` khớp qua các trạng thái `none`, `pending`, `rejected`, `approved` và Admin. `/csrf` trả token 32 byte ổn định với `no-store`. |
+| Phần vòng đời phiên/token của `TC-05` | `PASS` | Kiểm tra thứ tự `Origin → Session → CSRF`, logout không body/không `Content-Type` trả `204` và thu hồi riêng phiên hiện tại, logout lặp/đồng thời trả `401`, từ chối JWT sai chữ ký/thuật toán/claim/hết hạn, giữ phiên qua restart, đổi khóa JWT local, cập nhật quyền Creator qua DB, khóa/mở khóa tài khoản, kiểm lại hash dưới khóa `FOR UPDATE` khi mật khẩu đổi lúc đang login và trả `503` khi thiếu khóa JWT hoặc mất kết nối PostgreSQL qua proxy TCP. |
+| `npm.cmd run lint` | `PASS` | ESLint thoát 0. |
+
+API-02/03/04/39 là `PRESENT` (tổng 7 API Auth đã triển khai: `API-01/02/03/04/30/31/39`). Module Creator có khung đọc `getProfileSummary` qua `backend/src/modules/creator/index.js`; các API ghi/xét duyệt Creator và 32 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`. `TC-05` đầy đủ vẫn chờ triển khai `API-23` (ban/unban), `API-25` (duyệt Creator) và `API-33/34` (reset/đổi mật khẩu). [Nghiệm thu](../testing/acceptance.md#tc-03).
+
+<a id="frontend-auth-sessions-2026-12-11"></a>
+
+## Tích hợp đăng nhập và phiên SPA ngày 11/12/2026
+
+Run ID **FRONTEND-AUTH-20261211-01**, Asia/Saigon. Phạm vi: `frontend/` nối `API-02/03/04/39` (đăng nhập `SCR07`, khôi phục phiên `/me`, lấy `X-CSRF-Token` qua `/csrf`, đăng xuất `204`, xóa token/user giả khỏi `localStorage`, gỡ menu chuyển vai trò demo và cập nhật giao diện theo tài khoản/quyền thực tế). Môi trường kiểm chứng: Windows/PowerShell, Node.js **24.15.0**, Vite **6.4.6**, Chrome headless qua CDP trên `http://localhost:5173` proxy `/api` tới backend `http://127.0.0.1:3000` (`APP_ORIGIN=http://localhost:5173`) và PostgreSQL cấu hình trong `backend/.env` với các tài khoản thử `e2e-*@example.test` được dọn sạch sau khi chạy.
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm.cmd run build` tại `frontend/` | `PASS` | Vite build thành công (`dist/`), không còn tham chiếu đọc/ghi `soundwave_token` hay `soundwave_current_user` trong `localStorage` hay `loginAsRole`. |
+| Trình duyệt — `TC-03` (Guest, SCR07, `/me`, `/csrf`, phân quyền) | `PASS` | Tải trang khi chưa đăng nhập nhận `401` từ `/api/auth/me` và hiển thị nút `Đăng nhập`/`Đăng ký`. Form `SCR07` kiểm tra validation phía client và hiển thị cùng thông báo `401` cho sai mật khẩu, chưa xác minh và bị khóa. Đăng nhập thành công (kể cả mật khẩu có khoảng trắng) nhận `200`, gọi `GET /api/auth/csrf`, cookie `soundwave_session` không lộ qua `document.cookie`, tải lại trang tại `/profile` khôi phục phiên qua `/api/auth/me`. Giao diện cập nhật đúng theo `listener`, `creator` (`/creator/studio`) và `admin` (`/admin`). |
+| Trình duyệt — phần `TC-05` (Logout, CSRF, phiên bị thu hồi) | `PASS` | `POST /api/auth/logout` gửi `X-CSRF-Token`, không gửi body và không gửi `Content-Type`, nhận `204` và xóa trạng thái phiên. Khi thu hồi `auth_sessions` trực tiếp trong DB, thao tác logout nhận `401` và xóa phiên sạch trên SPA. |
+| Trình duyệt — hồi quy đăng ký (`SCR06`) | `PASS` | Modal `SCR06_RegisterModal` mở và kiểm tra validation đầu vào bình thường. |
+
+Giới hạn: các luồng nghiệp vụ chưa có API backend (`API-05`–`API-29`, `API-32`–`API-38`) vẫn dùng dữ liệu mẫu ở tầng hiển thị ngoài Auth; `TC-05` đầy đủ tiếp tục chờ `API-23/25/33/34`.

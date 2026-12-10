@@ -15,7 +15,7 @@ export const SCR08_CreatorUpload = () => {
 
   const [trackType, setTrackType] = useState('music'); // 'music' | 'podcast'
   const [title, setTitle] = useState('');
-  const [artistName, setArtistName] = useState(currentUser?.channel_name || currentUser?.username || '');
+  const [artistName, setArtistName] = useState(currentUser?.channelName || currentUser?.channel_name || currentUser?.username || '');
   const [genreId, setGenreId] = useState('1');
   const [lyrics, setLyrics] = useState('');
   const [description, setDescription] = useState('');
@@ -65,7 +65,7 @@ export const SCR08_CreatorUpload = () => {
         clearInterval(interval);
         creatorUploadTrack({
           title: title.trim(),
-          artist_name: artistName || currentUser.channel_name || currentUser.username,
+          artist_name: artistName || currentUser.channelName || currentUser.channel_name || currentUser.username,
           track_type: trackType,
           genre_id: genreId,
           duration: 215,
@@ -100,7 +100,7 @@ export const SCR08_CreatorUpload = () => {
             <span>Tải Lên Tác Phẩm Mới (SCR08 - Creator Upload)</span>
           </h1>
           <p className="text-xs text-gray-400 mt-0.5">
-            Kênh: <strong className="text-white">{currentUser.channel_name || currentUser.username}</strong>
+            Kênh: <strong className="text-white">{currentUser.channelName || currentUser.channel_name || currentUser.username}</strong>
           </p>
         </div>
       </div>

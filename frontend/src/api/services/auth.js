@@ -1,39 +1,89 @@
 export async function registerListener({ username, email, password }) {
-  return requestAuth('/api/auth/register', { username: username.trim(), email: email.trim().toLowerCase(), password });
+  return requestJson('/api/auth/register', {
+    method: 'POST',
+    body: { username: username.trim(), email: email.trim().toLowerCase(), password },
+  });
 }
 
 export async function verifyRegistrationEmail({ email, otp, password }) {
-  return requestAuth('/api/auth/verify-email', { email: email.trim().toLowerCase(), otp, password });
+  return requestJson('/api/auth/verify-email', {
+    method: 'POST',
+    body: { email: email.trim().toLowerCase(), otp, password },
+  });
 }
 
 export async function resendRegistrationOtp({ email, password }) {
-  return requestAuth('/api/auth/resend-verification', { email: email.trim().toLowerCase(), password });
+  return requestJson('/api/auth/resend-verification', {
+    method: 'POST',
+    body: { email: email.trim().toLowerCase(), password },
+  });
 }
 
-async function requestAuth(url, payload) {
+export async function loginAccount({ email, password }) {
+  return requestJson('/api/auth/login', {
+    method: 'POST',
+    body: { email: email.trim().toLowerCase(), password },
+  });
+}
+
+export async function fetchCurrentUser() {
+  return requestJson('/api/auth/me', {
+    method: 'GET',
+    cache: 'no-store',
+  });
+}
+
+export async function fetchCsrfToken() {
+  return requestJson('/api/auth/csrf', {
+    method: 'GET',
+    cache: 'no-store',
+  });
+}
+
+export async function logoutSession(csrfToken) {
+  return requestJson('/api/auth/logout', {
+    method: 'POST',
+    headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
+  });
+}
+
+export async function requestJson(url, { method = 'GET', headers = {}, body, cache } = {}) {
   try {
+    const requestHeaders = { ...headers };
+    let serializedBody;
+    if (body !== undefined) {
+      if (!requestHeaders['Content-Type']) {
+        requestHeaders['Content-Type'] = 'application/json';
+      }
+      serializedBody = typeof body === 'string' ? body : JSON.stringify(body);
+    }
+
     const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      method,
+      headers: requestHeaders,
       credentials: 'same-origin',
-      body: JSON.stringify(payload),
+      ...(cache ? { cache } : {}),
+      ...(serializedBody !== undefined ? { body: serializedBody } : {}),
     });
 
-    let body = null;
-    try {
-      body = await response.json();
-    } catch {
-      // Keep the HTTP status available when the service returns no JSON body.
+    let parsed = null;
+    if (response.status !== 204) {
+      try {
+        parsed = await response.json();
+      } catch {
+        // Keep the HTTP status available when the service returns no JSON body.
+      }
     }
 
     return {
       ok: response.ok,
       status: response.status,
-      data: body?.data,
-      error: body?.error,
+      data: parsed?.data ?? null,
+      error: parsed?.error ?? null,
+      message: parsed?.message ?? null,
       retryAfter: response.headers.get('Retry-After'),
     };
   } catch {
-    return { ok: false, status: 0, error: { code: 'NETWORK_ERROR' } };
+    return { ok: false, status: 0, data: null, error: { code: 'NETWORK_ERROR' }, message: null, retryAfter: null };
   }
 }
