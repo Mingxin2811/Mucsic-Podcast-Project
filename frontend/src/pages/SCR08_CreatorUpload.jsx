@@ -77,7 +77,6 @@ export const SCR08_CreatorUpload = () => {
         });
         setIsUploading(false);
         showToast('Tải lên tác phẩm thành công!', 'success');
-        setCurrentScreen('SCR09'); // keep for now, navigate below
         navigate(ROUTES.CREATOR_STUDIO); // Redirect to Creator Studio per wireframe specs!
       }
     }, 250);

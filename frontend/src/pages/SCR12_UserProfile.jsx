@@ -151,7 +151,7 @@ export const SCR12_UserProfile = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button
-                  onClick={() => setCurrentScreen('SCR09')}
+                  onClick={() => navigate(ROUTES.CREATOR_STUDIO)}
                   className="p-5 rounded-2xl bg-[#161922] hover:bg-[#1c212e] border border-[#262c3b] text-left space-y-2 group transition-all"
                 >
                   <LayoutDashboard className="w-6 h-6 text-[#2fd17b] group-hover:scale-110 transition-transform" />
@@ -160,7 +160,7 @@ export const SCR12_UserProfile = () => {
                 </button>
 
                 <button
-                  onClick={() => setCurrentScreen('SCR08')}
+                  onClick={() => navigate(ROUTES.CREATOR_UPLOAD)}
                   className="p-5 rounded-2xl bg-[#161922] hover:bg-[#1c212e] border border-[#262c3b] text-left space-y-2 group transition-all"
                 >
                   <Upload className="w-6 h-6 text-[#2fd17b] group-hover:scale-110 transition-transform" />
@@ -185,9 +185,6 @@ export const SCR12_UserProfile = () => {
                 <p>Nghệ danh: <span className="text-white font-semibold">{channelTitle}</span></p>
                 <p>Mô tả: <span className="text-white">{currentUser.bio || 'Chưa cập nhật'}</span></p>
               </div>
-              <p className="text-[11px] text-gray-400 italic">
-                * Mẹo: Bạn có thể đăng nhập bằng tài khoản Admin qua nút góc trên phải để duyệt hồ sơ này ngay lập tức!
-              </p>
             </div>
           )}
 
