@@ -1,6 +1,6 @@
 # Kịch bản nghiệm thu backend
 
-[TC-01](#tc-01), [TC-03](#tc-03), phần tích hợp giả lập của [TC-02](#tc-02) và phần vòng đời phiên/token của [TC-05](#tc-05) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API đến xác minh tài khoản bằng mã nhận qua Gmail thật, phần tích hợp API ban/approve/reset/đổi mật khẩu của TC-05 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
+[TC-01](#tc-01), [TC-03](#tc-03), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), cùng phần vòng đời phiên/token/reset/đổi mật khẩu của [TC-05](#tc-05) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, phần tích hợp API ban/approve của TC-05 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
 
 Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực thi nhánh còn thiếu kết quả mong đợi, ghi `BLOCKED` theo DEC tương ứng. [Chiến lược kiểm thử](strategy.md).
 
@@ -84,7 +84,7 @@ Trạng thái: `PASS` trên PostgreSQL 18.4 thử riêng qua HTTP local. [Run AU
 
 ## TC-04 Khôi phục mật khẩu
 
-Trạng thái: `NOT_RUN`.
+Tích hợp qua HTTP với SMTP giả lập đạt `PASS` trên PostgreSQL 18.4 thử riêng (`API-32/33/34`). Luồng gửi và nhận OTP reset qua Gmail thật giữ `NOT_RUN`. [Run AUTH-PASSWORD-20261211-01](../project/status.md#password-reset-change-2026-12-11).
 
 **Đầu vào và thao tác** — API-32/33/34, email tồn tại, không tồn tại, bị khóa, chưa xác minh và sai cú pháp; dịch vụ gửi OTP lỗi/timeout. So sánh status, body và thời gian phản hồi. Thử mốc 60 giây, lượt thứ sáu/email, hai yêu cầu đồng thời ở lượt cuối, bộ đếm độc lập với đăng ký, OTP đúng/sai/hết hạn/đã dùng/bị thay, `reserved` trước/sau 15 giây, thu hồi hai phiên, đổi mật khẩu đúng/sai và job dọn. Thử request reset thiếu Origin hoặc Origin null.
 
@@ -96,7 +96,7 @@ API-33 thành công trả `204`, đồng thời đổi hash scrypt, đánh dấu
 
 **Kiểm tra theo DEC-017 đã xác nhận** — Origin không hợp lệ trả 403 FORBIDDEN. Với Origin hợp lệ giữ các nhánh OTP và phản hồi 202 chung đã xác nhận.
 
-**Phụ thuộc** — API OTP đặt lại mật khẩu chờ triển khai. [Migration OTP nullable](../project/status.md#otp-ip-nullable-2026-11-30) đã qua kiểm tra DDL.
+**Phụ thuộc** — Demo gửi OTP reset thật cần tài khoản Gmail gửi và Mật khẩu ứng dụng. [Migration OTP nullable](../project/status.md#otp-ip-nullable-2026-11-30) đã qua kiểm tra DDL và `API-32/33/34` đã qua kiểm thử tích hợp với SMTP giả lập.
 
 **Bằng chứng cần có** — Password/OTP/hash được che, status/body và thời gian phản hồi giữa các nhánh, bộ đếm email, kết quả job, user/phiên trước và sau reset, đăng nhập riêng sau reset.
 
@@ -104,7 +104,7 @@ API-33 thành công trả `204`, đồng thời đổi hash scrypt, đánh dấu
 
 ## TC-05 Token và vòng đời phiên
 
-Phần vòng đời phiên/token/CSRF, logout, restart, đổi khóa JWT, tranh chấp login–đổi mật khẩu và mất kết nối DB đạt `PASS` trên PostgreSQL 18.4 thử riêng (mô phỏng cập nhật DB trực tiếp cho ban/unban, approve Creator và đổi hash). `TC-05` đầy đủ qua API `API-23/25/33/34` giữ `NOT_RUN`. [Run AUTH-SESSIONS-20261209-01](../project/status.md#auth-sessions-2026-12-09).
+Phần vòng đời phiên/token/CSRF, logout, restart, đổi khóa JWT, reset/đổi mật khẩu qua `API-33/34`, tranh chấp login–reset mật khẩu và mất kết nối DB đạt `PASS` trên PostgreSQL 18.4 thử riêng (mô phỏng cập nhật DB trực tiếp cho ban/unban và approve Creator). `TC-05` đầy đủ qua `API-23/25` giữ `NOT_RUN`. [Run AUTH-SESSIONS-20261209-01](../project/status.md#auth-sessions-2026-12-09), [Run AUTH-PASSWORD-20261211-01](../project/status.md#password-reset-change-2026-12-11).
 
 **Đầu vào và thao tác** — JWT sai chữ ký/claim/thuật toán, thiếu hoặc hết hạn cookie, thu hồi, logout một phiên, ban/unban, đổi/reset mật khẩu, approve, restart và lỗi DB. Thử đổi khóa JWT, login bằng mật khẩu cũ đang xử lý khi reset commit và API-39 từ nhiều tab. Kiểm tra `X-CSRF-Token` đúng/sai/thiếu và Origin. Gửi lại logout sau khi phiên bị thu hồi và thử Origin thiếu/sai/null. Gọi logout với cả Origin và phiên đều thiếu, rồi lặp với Origin hợp lệ. Thử logout không body và không Content-Type với phiên/CSRF hợp lệ.
 

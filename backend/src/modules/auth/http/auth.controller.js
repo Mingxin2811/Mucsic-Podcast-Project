@@ -1,6 +1,9 @@
+import { PasswordError } from '../application/password.service.js';
 import { RegistrationError } from '../application/registration.service.js';
 import { SessionError } from '../application/session.service.js';
-import { loginBody, registerBody, resendBody, verifyBody } from './auth.dto.js';
+import {
+  changePasswordBody, forgotPasswordBody, loginBody, registerBody, resendBody, resetPasswordBody, verifyBody,
+} from './auth.dto.js';
 import { SESSION_COOKIE_NAME, writeError, writeUnauthorized } from './auth.middleware.js';
 
 const SESSION_COOKIE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -126,8 +129,47 @@ export function createSessionController(service, { secureCookie }) {
   };
 }
 
+export function createPasswordController(service, { secureCookie }) {
+  const cookieOptions = sessionCookieOptions(secureCookie);
+  return {
+    async forgotPassword(request, response) {
+      const data = parseJsonRequest(forgotPasswordBody, request, response);
+      if (!data) return;
+
+      const { message } = await service.forgotPassword(data);
+      response.status(202).json({ success: true, data: null, message });
+    },
+
+    async resetPassword(request, response) {
+      const data = parseJsonRequest(resetPasswordBody, request, response);
+      if (!data) return;
+
+      await service.resetPassword(data);
+      response.status(204).end();
+    },
+
+    async changePassword(request, response) {
+      const data = parseJsonRequest(changePasswordBody, request, response);
+      if (!data) return;
+
+      await service.changePassword({
+        userId: request.auth.user.id,
+        sessionId: request.auth.session.id,
+        ...data,
+      });
+      response.clearCookie(SESSION_COOKIE_NAME, cookieOptions);
+      response.status(204).end();
+    },
+  };
+}
+
 export function handleAuthError(error, _request, response, next) {
   if (response.headersSent) return next(error);
+  if (error instanceof PasswordError) {
+    if (error.code === 'UNAUTHENTICATED') return writeUnauthorized(response, error.message);
+    if (error.code === 'VALIDATION_ERROR') return writeError(response, 400, error.code, error.message);
+    return writeError(response, 503, 'SERVICE_UNAVAILABLE', error.message);
+  }
   if (error instanceof SessionError) {
     if (error.code === 'UNAUTHENTICATED') return writeUnauthorized(response, error.message);
     return writeError(response, 503, 'SERVICE_UNAVAILABLE', error.message);

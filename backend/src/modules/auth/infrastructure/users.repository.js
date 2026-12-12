@@ -17,6 +17,18 @@ export function createUsersRepository(prisma) {
       })) ?? undefined;
     },
 
+    async findById(userId) {
+      return (await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          passwordHash: true,
+          emailVerifiedAt: true,
+          deletedAt: true,
+        },
+      })) ?? undefined;
+    },
+
     async lockByEmail(tx, email) {
       const [user] = await tx.$queryRaw`
         SELECT id,
@@ -66,6 +78,12 @@ export function createUsersRepository(prisma) {
     markEmailVerified(tx, userId, now) {
       return tx.user.update({
         where: { id: userId }, data: { emailVerifiedAt: now }, select: { id: true },
+      });
+    },
+
+    updatePasswordHash(tx, userId, hash) {
+      return tx.user.update({
+        where: { id: userId }, data: { passwordHash: hash }, select: { id: true },
       });
     },
   };

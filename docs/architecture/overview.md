@@ -35,7 +35,7 @@ Sơ đồ là kiến trúc đích. Bản hiện tại chạy local trên Windows
 
 ## Tổ chức mã đã có
 
-[Entrypoint](../../backend/src/server.js) đọc cấu hình và khởi động [HTTP server](../../backend/src/app.js) với PostgreSQL. Local mặc định bind loopback. `app.js` khởi tạo module Creator (đọc hồ sơ kênh qua `index.js`) và lắp router, session/CSRF guards cùng job OTP của Auth qua [giao diện module](../../backend/src/modules/auth/index.js). Auth xử lý đăng ký, xác minh, gửi lại OTP (`API-01/30/31`) và đăng nhập, đăng xuất, `/me`, `/csrf` (`API-02/03/04/39`). Gmail SMTP dùng cho demo và được giả lập khi kiểm thử tích hợp. [Bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [bằng chứng OTP](../project/status.md#gmail-smtp-2026-12-02).
+[Entrypoint](../../backend/src/server.js) đọc cấu hình và khởi động [HTTP server](../../backend/src/app.js) với PostgreSQL. Local mặc định bind loopback. `app.js` khởi tạo module Creator (đọc hồ sơ kênh qua `index.js`) và lắp router, session/CSRF guards cùng job dọn OTP của Auth qua [giao diện module](../../backend/src/modules/auth/index.js). Auth xử lý trọn bộ 10 API: đăng ký, xác minh, gửi lại OTP (`API-01/30/31`), đăng nhập, đăng xuất, `/me`, `/csrf` (`API-02/03/04/39`), và khôi phục/đổi mật khẩu (`API-32/33/34`). Gmail SMTP dùng cho demo và được giả lập khi kiểm thử tích hợp. [Bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [bằng chứng OTP](../project/status.md#gmail-smtp-2026-12-02).
 
 <a id="modular-monolith"></a>
 
@@ -45,7 +45,7 @@ Một tiến trình Express dùng chung PostgreSQL. Mỗi module có điểm và
 
 | Module | Trách nhiệm | Hiện trạng |
 | --- | --- | --- |
-| Auth | Tài khoản, vai trò, OTP, phiên và thông tin xác thực | `API-01/02/03/04/30/31/39`, session/CSRF guards và job dọn OTP đăng ký đã triển khai. `API-32/33/34` theo hợp đồng đích. |
+| Auth | Tài khoản, vai trò, OTP, phiên và thông tin xác thực | Trọn bộ 10 API (`API-01/02/03/04/30/31/32/33/34/39`), session/CSRF guards và job dọn lịch sử OTP đăng ký/reset đã triển khai. |
 | Creator | Nộp, duyệt, xem lịch sử hồ sơ và quản lý thông tin kênh | Đã có khung đọc `getProfileSummary` qua `index.js` cho `login`/`/me`; các API nộp, sửa và xét duyệt theo thiết kế đích. |
 | Tracks | Thể loại, tìm kiếm, upload, phát audio và đếm lượt nghe | Thiết kế đích |
 | Playlists | Playlist cá nhân, thành viên và thứ tự track | Thiết kế đích |

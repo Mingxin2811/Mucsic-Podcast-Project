@@ -18,7 +18,9 @@ Ngày 02/12/2026 chuyển gửi OTP đăng ký sang Gmail SMTP. Đã gửi email
 
 Ngày 09/12/2026 cập nhật kiểm kê hiện trạng: `frontend/` đã có ứng dụng React/Vite với proxy `/api` và nối luồng đăng ký/xác minh/gửi lại OTP tới `API-01/30/31`; phần kiểm chứng end-to-end qua Gmail thật của TC-02 giữ `NOT_RUN`. [Kiểm kê hiện trạng](project/status.md#frontend-registration-sync-2026-12-09).
 
-Cùng ngày 09/12/2026 đã triển khai và kiểm thử `API-02/03/04/39` (đăng nhập, đăng xuất, `/me`, `/csrf`) cùng khung đọc hồ sơ Creator qua `modules/creator/index.js` trên PostgreSQL 18 thử riêng (29/29 test `PASS`, ESLint `PASS`). 32 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Bằng chứng phiên đăng nhập](project/status.md#auth-sessions-2026-12-09).
+Cùng ngày 09/12/2026 đã triển khai và kiểm thử `API-02/03/04/39` (đăng nhập, đăng xuất, `/me`, `/csrf`) cùng khung đọc hồ sơ Creator qua `modules/creator/index.js` trên PostgreSQL 18 thử riêng (29/29 test `PASS`, ESLint `PASS`). [Bằng chứng phiên đăng nhập](project/status.md#auth-sessions-2026-12-09).
+
+Ngày 11/12/2026 đã tích hợp SPA cho đăng nhập/phiên/CSRF/đăng xuất và triển khai, kiểm thử backend `API-32/33/34` (quên mật khẩu, đặt lại mật khẩu bằng OTP, đổi mật khẩu) trên PostgreSQL 18 thử riêng với SMTP giả lập (36/36 test `PASS`, ESLint `PASS`), hoàn tất trọn bộ 10/10 API Auth; 29 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Tích hợp SPA](project/status.md#frontend-auth-sessions-2026-12-11), [bằng chứng khôi phục và đổi mật khẩu](project/status.md#password-reset-change-2026-12-11).
 
 ## Bắt đầu đọc
 

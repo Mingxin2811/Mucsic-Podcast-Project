@@ -16,3 +16,13 @@ export const loginBody = z.strictObject({
   email,
   password: z.string().min(1, 'Mật khẩu không được để trống.'),
 });
+export const forgotPasswordBody = z.strictObject({ email });
+export const resetPasswordBody = z.strictObject({
+  email,
+  otp: z.string().regex(/^[0-9]{6}$/),
+  newPassword: password,
+});
+export const changePasswordBody = z.strictObject({
+  currentPassword: z.string().min(1, 'Mật khẩu hiện tại không được để trống.'),
+  newPassword: password,
+});
