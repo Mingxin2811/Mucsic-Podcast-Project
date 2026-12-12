@@ -59,5 +59,25 @@ export function createSessionsRepository(prisma) {
       `;
       return rows.length === 1;
     },
+
+    async isActive(tx, sessionId, userId) {
+      const rows = await tx.$queryRaw`
+        SELECT id
+        FROM public.auth_sessions
+        WHERE id = ${sessionId}::uuid
+          AND user_id = ${userId}::integer
+          AND revoked_at IS NULL
+          AND expires_at > clock_timestamp()
+      `;
+      return rows.length === 1;
+    },
+
+    revokeAllForUser(tx, userId, now) {
+      return tx.$executeRaw`
+        UPDATE public.auth_sessions
+        SET revoked_at = ${now}::timestamptz
+        WHERE user_id = ${userId}::integer AND revoked_at IS NULL
+      `;
+    },
   };
 }

@@ -48,6 +48,7 @@ export async function startServer(config, { createMailTransport } = {}) {
         await promisify(server.close).call(server);
       } finally {
         await cleanup;
+        await auth.drainDeliveries();
         await closeDatabase();
       }
     },

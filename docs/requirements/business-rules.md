@@ -2,7 +2,7 @@
 
 Các kết quả được xác nhận theo [sổ quyết định](../decisions/open-decisions.md). Phần ghi `CONFIRMED` là lựa chọn nghiệp vụ. Validation và hợp đồng HTTP local theo [DEC-017](../decisions/open-decisions.md#dec-017).
 
-Phần đăng ký Listener, xác minh email và gửi lại OTP của BR-003 đã triển khai qua API-01/30/31 và được kiểm chứng với SMTP giả lập. Đăng nhập, quản lý phiên và khôi phục mật khẩu vẫn ở mức đặc tả. [Hiện trạng và bằng chứng](../project/status.md#gmail-smtp-2026-12-02).
+Trọn bộ 10 API của BR-003 (đăng ký/xác minh/gửi lại OTP qua `API-01/30/31`, đăng nhập/đăng xuất/`/me`/`/csrf` qua `API-02/03/04/39` và khôi phục/đổi mật khẩu qua `API-32/33/34`) đã triển khai và kiểm chứng trên PostgreSQL thử riêng với SMTP giả lập. [Hiện trạng và bằng chứng](../project/status.md#password-reset-change-2026-12-11).
 
 <a id="br-001"></a>
 

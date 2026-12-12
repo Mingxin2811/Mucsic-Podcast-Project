@@ -1,6 +1,6 @@
-export async function findRecentRegistrationChallenges(tx, userId, limit) {
+export async function findRecentChallenges(tx, userId, purpose, limit) {
   const rows = await tx.otpChallenge.findMany({
-    where: { userId, purpose: 'verify_email' },
+    where: { userId, purpose },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: limit,
     select: { id: true, createdAt: true, expiresAt: true, codeDigest: true },
@@ -11,21 +11,33 @@ export async function findRecentRegistrationChallenges(tx, userId, limit) {
   }));
 }
 
-export function invalidateOpenRegistrationChallenge(tx, userId, now) {
+export function findRecentRegistrationChallenges(tx, userId, limit) {
+  return findRecentChallenges(tx, userId, 'verify_email', limit);
+}
+
+export function invalidateOpenChallenge(tx, userId, purpose, now) {
   return tx.otpChallenge.updateMany({
-    where: { userId, purpose: 'verify_email', consumedAt: null, invalidatedAt: null },
+    where: { userId, purpose, consumedAt: null, invalidatedAt: null },
     data: { invalidatedAt: now },
   });
 }
 
-export function insertRegistrationChallenge(tx, { id, userId, digest, createdAt, expiresAt }) {
+export function invalidateOpenRegistrationChallenge(tx, userId, now) {
+  return invalidateOpenChallenge(tx, userId, 'verify_email', now);
+}
+
+export function insertChallenge(tx, { id, userId, purpose, digest, createdAt, expiresAt }) {
   return tx.otpChallenge.create({
     data: {
-      id, userId, purpose: 'verify_email', codeDigest: digest, requestIp: null,
+      id, userId, purpose, codeDigest: digest, requestIp: null,
       deliveryStatus: 'reserved', createdAt, expiresAt,
     },
     select: { id: true },
   });
+}
+
+export function insertRegistrationChallenge(tx, challenge) {
+  return insertChallenge(tx, { ...challenge, purpose: 'verify_email' });
 }
 
 export function recordDelivery(tx, id, status) {
@@ -40,7 +52,7 @@ export function recordDelivery(tx, id, status) {
   `;
 }
 
-export async function lockOpenRegistrationChallenge(tx, userId) {
+export async function lockOpenChallenge(tx, userId, purpose) {
   const [challenge] = await tx.$queryRaw`
     SELECT id,
       code_digest AS "codeDigest",
@@ -48,10 +60,14 @@ export async function lockOpenRegistrationChallenge(tx, userId) {
       created_at AS "createdAt",
       expires_at AS "expiresAt",
       delivery_status AS "deliveryStatus"
-    FROM public.otp_challenges WHERE user_id = ${userId}::integer AND purpose = 'verify_email'
+    FROM public.otp_challenges WHERE user_id = ${userId}::integer AND purpose = ${purpose}
       AND consumed_at IS NULL AND invalidated_at IS NULL FOR UPDATE
   `;
   return challenge && { ...challenge, codeDigest: Buffer.from(challenge.codeDigest) };
+}
+
+export function lockOpenRegistrationChallenge(tx, userId) {
+  return lockOpenChallenge(tx, userId, 'verify_email');
 }
 
 export function markDeliveryUnknown(tx, id) {
@@ -76,5 +92,13 @@ export function deleteOldRegistrationChallenges(prisma) {
   return prisma.$executeRaw`
     DELETE FROM public.otp_challenges
     WHERE purpose = 'verify_email' AND created_at < statement_timestamp() - INTERVAL '7 days'
+  `;
+}
+
+export function deleteOldChallenges(prisma) {
+  return prisma.$executeRaw`
+    DELETE FROM public.otp_challenges
+    WHERE purpose IN ('verify_email', 'reset_password')
+      AND created_at < statement_timestamp() - INTERVAL '7 days'
   `;
 }

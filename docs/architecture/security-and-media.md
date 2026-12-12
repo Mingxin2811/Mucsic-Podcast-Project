@@ -1,6 +1,6 @@
 # Xác thực và vòng đời media
 
-Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Đăng ký, xác minh, gửi lại OTP và dọn lịch sử đăng ký đã triển khai, kiểm chứng với SMTP giả lập. Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md), kết quả ở [hiện trạng](../project/status.md#gmail-smtp-2026-12-02).
+Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Trọn bộ Auth (`API-01/02/03/04/30/31/32/33/34/39`), session/CSRF và job dọn lịch sử OTP đăng ký/reset đã triển khai, kiểm chứng trên PostgreSQL thử riêng với SMTP giả lập. Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md), kết quả ở [hiện trạng](../project/status.md#password-reset-change-2026-12-11).
 
 ## Email, đăng ký và mật khẩu
 

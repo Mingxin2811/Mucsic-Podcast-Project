@@ -1,6 +1,6 @@
 # Hiện trạng và bằng chứng
 
-Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
+Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
 
 ## Kiểm kê và kiểm tra lịch sử 11/11/2026
 
@@ -370,4 +370,19 @@ Run ID **FRONTEND-AUTH-20261211-01**, Asia/Saigon. Phạm vi: `frontend/` nối 
 | Trình duyệt — hồi quy đăng ký (`SCR06`) | `PASS` | Modal `SCR06_RegisterModal` mở và kiểm tra validation đầu vào bình thường. |
 
 Giới hạn: các luồng nghiệp vụ chưa có API backend (`API-05`–`API-29`, `API-32`–`API-38`) vẫn dùng dữ liệu mẫu ở tầng hiển thị ngoài Auth; `TC-05` đầy đủ tiếp tục chờ `API-23/25/33/34`. [Nghiệm thu](../testing/acceptance.md#tc-03).
+
+<a id="password-reset-change-2026-12-11"></a>
+
+## Triển khai khôi phục và đổi mật khẩu ngày 11/12/2026
+
+Run ID **AUTH-PASSWORD-20261211-01**, Asia/Saigon. Nền checkout `c0bb993` cùng working tree triển khai. Môi trường Windows/PowerShell, Node.js **24.14.1**, npm **11.11.0**, PostgreSQL **18.4** và Prisma **7.10.1**. Chạy cụm PostgreSQL 18.4 thử riêng biệt lập trên loopback cổng 55434 với xác thực SCRAM và DB trống mới. Kiểm thử HTTP giả lập SMTP qua `createMailTransport`. Cụm thử đã dừng và được dọn sạch sau khi chạy. [Kế hoạch](../plans/2026-12-11-implement-password-reset-change.md), [suite](../../backend/test/password-reset.test.js).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm.cmd run prisma:generate` và `npm.cmd test` | `PASS` | 36 qua, 0 lỗi (4 test bootstrap/schema, 4 test ranh giới module, 7 test khôi phục/đổi mật khẩu, 14 test đăng ký/OTP và 7 test phiên/CSRF). Sau dọn fixture, số hàng `pgmigrations/users/otp_challenges/auth_sessions/creator_applications` là `2/0/0/0/0`. |
+| `TC-04` với SMTP giả lập (`API-32/33/34`) | `PASS` | `API-32` trả cùng `202`, `data: null`, `message` chung và thời gian phản hồi tương đương cho email tồn tại/không tồn tại/chưa xác minh/bị khóa/chạm hạn mức/SMTP lỗi `550`/SMTP timeout; hạn mức 5 lượt/email/giờ và 60 giây tách riêng khỏi đăng ký, tranh chấp lượt 5 nguyên tử, `request_ip = NULL`. `API-33` kiểm tra `reserved` dưới/từ 15 giây, vô hiệu ở lần sai thứ 3, hết hạn, đổi hash `scrypt` giữ nguyên khoảng trắng, đánh dấu mã đã dùng và thu hồi 2 phiên trong cùng transaction, trả `204` không body; rollback nguyên tử khi cập nhật user lỗi. `API-34` kiểm thứ tự `Origin → Content-Type → Session → CSRF → DTO`, sai mật khẩu hiện tại trả `400`, thành công trả `204`, xóa cookie và thu hồi toàn bộ phiên. Job dọn lịch sử OTP xóa cả `verify_email` và `reset_password` quá 7 ngày. |
+| Phần reset/đổi mật khẩu của `TC-05` | `PASS` | Kiểm tra tranh chấp `login` mật khẩu cũ khi `API-33` commit, thu hồi toàn bộ phiên trên `API-33` và `API-34`, thiếu cấu hình HMAC/SMTP và mất kết nối PostgreSQL qua proxy TCP trả `503`. |
+| `npm.cmd run lint` | `PASS` | ESLint thoát 0. |
+
+`API-32/33/34` là `PRESENT` (hoàn tất toàn bộ **10/10 API Auth**: `API-01/02/03/04/30/31/32/33/34/39`; 29 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`). Phần gửi/nhận email reset qua Gmail SMTP thật và nối UI Frontend (`SCR11_ForgotPasswordModal`, đổi mật khẩu tại `SCR12_UserProfile`) giữ `NOT_RUN`. `TC-05` đầy đủ tiếp tục chờ `API-23` (ban/unban) và `API-25` (duyệt Creator). [Nghiệm thu](../testing/acceptance.md#tc-04).
 

@@ -48,3 +48,5 @@ Cùng ngày, [chuyển repository Auth sang Prisma](2026-12-01-adopt-prisma-auth
 Ngày 02/12/2026, [chuyển luồng gửi OTP đăng ký sang Gmail SMTP](2026-12-02-use-gmail-smtp-for-otp.md) theo DEC-025.
 
 Ngày 09/12/2026, [triển khai phiên đăng nhập và CSRF](2026-12-09-implement-auth-sessions.md) cho API-02/03/04/39 và kiểm chứng TC-03 cùng phần vòng đời phiên/token của TC-05.
+
+Ngày 11/12/2026, [triển khai khôi phục và đổi mật khẩu](2026-12-11-implement-password-reset-change.md) cho API-32/33/34 và kiểm chứng TC-04 cùng phần reset/đổi mật khẩu của TC-05 với SMTP giả lập.

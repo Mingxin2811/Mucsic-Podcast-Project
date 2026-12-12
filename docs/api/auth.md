@@ -194,7 +194,7 @@ Public, JSON và kiểm Origin. Body `{email,password}`. User phải chưa xác 
 
 `POST /api/auth/forgot-password`
 
-Đặc tả CONFIRMED trong phạm vi ghi dưới. Triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`. [Xác nhận](../decisions/open-decisions.md#evidence-password-reset-otp-2026-11-21).
+- Hợp đồng local `CONFIRMED`. Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng và SMTP giả lập. [Xác nhận](../decisions/open-decisions.md#evidence-password-reset-otp-2026-11-21), [bằng chứng](../project/status.md#password-reset-change-2026-12-11).
 
 Public, JSON và kiểm Origin. Body `{email}`. Kiểm tra cú pháp email theo quy ước validation. Hạn mức cấp mã theo email của API-32 tách riêng khỏi đăng ký.
 
@@ -214,7 +214,7 @@ Với email hợp lệ về cú pháp, trả cùng `202`, cùng body và thời 
 
 `POST /api/auth/reset-password`
 
-Đặc tả CONFIRMED trong phạm vi ghi dưới. Triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`. [Xác nhận](../decisions/open-decisions.md#evidence-password-reset-otp-2026-11-21).
+- Hợp đồng local `CONFIRMED`. Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng và SMTP giả lập. [Xác nhận](../decisions/open-decisions.md#evidence-password-reset-otp-2026-11-21), [bằng chứng](../project/status.md#password-reset-change-2026-12-11).
 
 Public, JSON và kiểm Origin. Body `{email,otp,newPassword}`. Giữ nguyên password 12–128 ký tự. User đã xác minh, chưa khóa và có OTP reset hợp lệ được đổi hash scrypt, đánh dấu mã đã dùng và thu hồi mọi phiên trong một transaction. Trả `204` không body. User đăng nhập riêng sau reset.
 
@@ -226,7 +226,7 @@ Dùng chung `400 VALIDATION_ERROR` cho tài khoản không đủ điều kiện,
 
 `POST /api/auth/change-password`
 
-Đặc tả CONFIRMED trong phạm vi ghi dưới, triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`. [Xác nhận](../decisions/open-decisions.md#evidence-api-contracts-2026-11-22), [quy ước](README.md), [BR-003](../requirements/business-rules.md#br-003).
+- Hợp đồng local `CONFIRMED`. Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng. [Xác nhận](../decisions/open-decisions.md#evidence-api-contracts-2026-11-22), [quy ước](README.md), [BR-003](../requirements/business-rules.md#br-003), [bằng chứng](../project/status.md#password-reset-change-2026-12-11).
 
 Auth qua cookie/phiên hiện tại, `X-CSRF-Token` và Origin. Body `{currentPassword,newPassword}`. Sai mật khẩu hiện tại trả `400 VALIDATION_ERROR`. Khi đổi mật khẩu và thu hồi mọi phiên thành công, trả `204` không body và xóa cookie phiên hiện tại. User đăng nhập lại. [Giao dịch auth](../architecture/security-and-media.md#auth-transaction-order), [TC-04](../testing/acceptance.md#tc-04)/[TC-05](../testing/acceptance.md#tc-05).
 
