@@ -2,7 +2,7 @@
 
 Các kết quả được xác nhận theo [sổ quyết định](../decisions/open-decisions.md). Phần ghi `CONFIRMED` là lựa chọn nghiệp vụ. Validation và hợp đồng HTTP local theo [DEC-017](../decisions/open-decisions.md#dec-017).
 
-Trọn bộ 10 API của BR-003 (đăng ký/xác minh/gửi lại OTP qua `API-01/30/31`, đăng nhập/đăng xuất/`/me`/`/csrf` qua `API-02/03/04/39` và khôi phục/đổi mật khẩu qua `API-32/33/34`) đã triển khai và kiểm chứng trên PostgreSQL thử riêng với SMTP giả lập. [Hiện trạng và bằng chứng](../project/status.md#password-reset-change-2026-12-11).
+Trọn bộ 10 API của BR-003 (đăng ký/xác minh/gửi lại OTP qua `API-01/30/31`, đăng nhập/đăng xuất/`/me`/`/csrf` qua `API-02/03/04/39` và khôi phục/đổi mật khẩu qua `API-32/33/34`) và trọn bộ 5 API vòng đời Creator của BR-002 (`API-24/25/35/36/37`) đã triển khai và kiểm chứng trên PostgreSQL thử riêng (các API OTP dùng SMTP giả lập). [Hiện trạng và bằng chứng](../project/status.md#creator-module-2026-12-12).
 
 <a id="br-001"></a>
 

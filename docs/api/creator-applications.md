@@ -1,6 +1,6 @@
 # API hồ sơ Creator và kênh
 
-Nguồn [xác nhận DEC-005](../decisions/open-decisions.md#evidence-api-contracts-2026-11-22), [BR-002](../requirements/business-rules.md#br-002), UC12/[TC-18](../testing/acceptance.md#tc-18). Áp dụng [quy ước HTTP](README.md). Cả ba API có trạng thái `NOT_IMPLEMENTED` và `NOT_RUN`.
+Nguồn [xác nhận DEC-005](../decisions/open-decisions.md#evidence-api-contracts-2026-11-22), [BR-002](../requirements/business-rules.md#br-002), UC12/[TC-18](../testing/acceptance.md#tc-18). Áp dụng [quy ước HTTP](README.md). Cả ba API có trạng thái `PRESENT` và đã kiểm chứng `PASS` trên PostgreSQL thử riêng. [Bằng chứng](../project/status.md#creator-module-2026-12-12).
 
 <a id="creator-application-response"></a>
 

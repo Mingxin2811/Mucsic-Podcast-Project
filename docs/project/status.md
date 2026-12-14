@@ -1,6 +1,6 @@
 # Hiện trạng và bằng chứng
 
-Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
+Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [module Creator](#creator-module-2026-12-12), [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
 
 ## Kiểm kê và kiểm tra lịch sử 11/11/2026
 
@@ -385,4 +385,19 @@ Run ID **AUTH-PASSWORD-20261211-01**, Asia/Saigon. Nền checkout `c0bb993` cùn
 | `npm.cmd run lint` | `PASS` | ESLint thoát 0. |
 
 `API-32/33/34` là `PRESENT` (hoàn tất toàn bộ **10/10 API Auth**: `API-01/02/03/04/30/31/32/33/34/39`; 29 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`). Phần gửi/nhận email reset qua Gmail SMTP thật và nối UI Frontend (`SCR11_ForgotPasswordModal`, đổi mật khẩu tại `SCR12_UserProfile`) giữ `NOT_RUN`. `TC-05` đầy đủ tiếp tục chờ `API-23` (ban/unban) và `API-25` (duyệt Creator). [Nghiệm thu](../testing/acceptance.md#tc-04).
+
+<a id="creator-module-2026-12-12"></a>
+
+## Triển khai module Creator ngày 12/12/2026
+
+Run ID **CREATOR-MODULE-20261212-01**, Asia/Saigon. Nền checkout `fb84457` cùng working tree triển khai. Môi trường Windows/PowerShell, Node.js **24.14.1**, npm **11.11.0**, PostgreSQL **18.4** và Prisma **7.10.1**. Chạy cụm PostgreSQL 18.4 thử riêng biệt lập trên loopback cổng 55435 với xác thực SCRAM và DB trống mới. Cụm thử đã dừng và được dọn sạch sau khi chạy. [Kế hoạch](../plans/2026-12-12-implement-creator-module.md), [suite Creator](../../backend/test/creator.test.js).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm.cmd run prisma:generate` và `npm.cmd test` | `PASS` | 47 qua, 0 lỗi (4 test bootstrap/schema, 2 test middleware RBAC, 3 test hồ sơ Creator `API-35/36/37`, 6 test vòng đời Creator/Admin `TC-18`, 4 test ranh giới module, 7 test khôi phục/đổi mật khẩu, 14 test đăng ký/OTP và 7 test phiên/CSRF). Sau dọn fixture, số hàng `pgmigrations/users/otp_challenges/auth_sessions/creator_applications` là `2/0/0/0/0`. |
+| `TC-18` (`API-35/36/37/24/25`) | `PASS` | Kiểm tra đầy đủ vòng đời `none → pending → rejected → nộp lại → approved → sửa kênh`: `API-35` trả `201` (nhận dấu `/` cuối, `submittedAt` tách biệt `user.created_at`, `bio` rỗng thành `null`, trùng `pending` trả `409`); `API-36` trả `creatorStatus`, `channel` và lịch sử `submittedAt DESC, id DESC` có `pagination` ngoài `data`; `API-37` chỉ cập nhật `channelName`/`bio` trên hồ sơ duyệt, giữ nguyên snapshot lúc nộp và quyền; `API-24` xếp `submittedAt ASC, id ASC` và loại tài khoản bị khóa; `API-25` từ chối yêu cầu `rejectionReason` 1–500 ký tự Unicode, duyệt cấm gửi `rejectionReason`, trả `404` khi thiếu hồ sơ và `409` khi đã xử lý hoặc người nộp bị khóa. |
+| Thứ tự kiểm tra `DEC-017`, khóa `DEC-022` và phần duyệt Creator của `TC-05` | `PASS` | Kiểm tra đủ thứ tự `Origin → Content-Type → Session (401 + challenge + no-store) → CSRF → Role → Validation (Unicode ngoài BMP, PATCH rỗng, query lặp/lạ, ID ngoài miền, JSON hỏng, 413)`. Hai request `API-35` đồng thời tạo đúng một `pending` (`201/409`); hai Admin gọi `API-25` đồng thời theo hai chiều ID (`admin1 < applicant < admin2`) không deadlock (`200/409`). Phiên đăng nhập trước khi duyệt có quyền `creator` ngay trên `/api/auth/me` và `API-37`. Rollback nguyên tử khi cập nhật `users.role` thất bại; mất kết nối PostgreSQL qua TCP proxy trả `503`. |
+| `npm.cmd run lint` | `PASS` | ESLint thoát 0. |
+
+`API-35/36/37/24/25` là `PRESENT` (tổng **15/39 API** backend đã triển khai và kiểm chứng: 10 API Auth + 5 API Creator; 24 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`). Tích hợp UI Frontend cho luồng Creator giữ `NOT_RUN`. `TC-05` đầy đủ chỉ còn chờ `API-23` (ban/unban). [Nghiệm thu](../testing/acceptance.md#tc-18).
 

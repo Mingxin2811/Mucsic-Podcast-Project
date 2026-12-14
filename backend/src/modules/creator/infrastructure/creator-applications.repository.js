@@ -99,5 +99,95 @@ export function createCreatorApplicationsRepository(prisma) {
         select: { channelName: true, channelBio: true },
       });
     },
+
+    async listPendingForActiveUsers({ page, limit }) {
+      const where = {
+        status: 'pending',
+        applicant: {
+          deletedAt: null,
+          emailVerifiedAt: { not: null },
+        },
+      };
+      const total = await prisma.creatorApplication.count({ where });
+      const offset = (page - 1) * limit;
+      if (total === 0 || offset >= total) {
+        return { items: [], total };
+      }
+      const items = await prisma.creatorApplication.findMany({
+        where,
+        orderBy: [{ submittedAt: 'asc' }, { id: 'asc' }],
+        skip: offset,
+        take: limit,
+        select: {
+          ...APPLICATION_SELECT,
+          applicant: {
+            select: {
+              username: true,
+              email: true,
+            },
+          },
+        },
+      });
+      return { items, total };
+    },
+
+    async findApplicantIdById(tx, applicationId) {
+      const row = await tx.creatorApplication.findUnique({
+        where: { id: applicationId },
+        select: { userId: true },
+      });
+      return row?.userId;
+    },
+
+    async lockById(tx, applicationId) {
+      const [row] = await tx.$queryRaw`
+        SELECT id,
+          user_id AS "userId",
+          submitted_channel_name AS "submittedChannelName",
+          submitted_bio AS "submittedBio",
+          activity_field AS "activityField",
+          status,
+          submitted_at AS "submittedAt",
+          reviewed_by AS "reviewedBy",
+          reviewed_at AS "reviewedAt",
+          rejection_reason AS "rejectionReason",
+          channel_name AS "channelName",
+          channel_bio AS "channelBio"
+        FROM public.creator_applications
+        WHERE id = ${applicationId}::integer
+        FOR UPDATE
+      `;
+      return row;
+    },
+
+    markApproved(tx, { applicationId, reviewedBy, reviewedAt, channelName, channelBio }) {
+      return tx.creatorApplication.update({
+        where: { id: applicationId },
+        data: {
+          status: 'approved',
+          reviewedBy,
+          reviewedAt,
+          rejectionReason: null,
+          channelName,
+          channelBio,
+        },
+        select: APPLICATION_SELECT,
+      });
+    },
+
+    markRejected(tx, { applicationId, reviewedBy, reviewedAt, rejectionReason }) {
+      return tx.creatorApplication.update({
+        where: { id: applicationId },
+        data: {
+          status: 'rejected',
+          reviewedBy,
+          reviewedAt,
+          rejectionReason,
+          channelName: null,
+          channelBio: null,
+        },
+        select: APPLICATION_SELECT,
+      });
+    },
   };
 }

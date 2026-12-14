@@ -1,6 +1,6 @@
 # Kịch bản nghiệm thu backend
 
-[TC-01](#tc-01), [TC-03](#tc-03), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), cùng phần vòng đời phiên/token/reset/đổi mật khẩu của [TC-05](#tc-05) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, phần tích hợp API ban/approve của TC-05 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
+[TC-01](#tc-01), [TC-03](#tc-03), [TC-18](#tc-18), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), cùng phần vòng đời phiên/token/reset/đổi mật khẩu/duyệt Creator của [TC-05](#tc-05) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, phần tích hợp API ban/unban (`API-23`) của TC-05 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
 
 Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực thi nhánh còn thiếu kết quả mong đợi, ghi `BLOCKED` theo DEC tương ứng. [Chiến lược kiểm thử](strategy.md).
 
@@ -104,7 +104,7 @@ API-33 thành công trả `204`, đồng thời đổi hash scrypt, đánh dấu
 
 ## TC-05 Token và vòng đời phiên
 
-Phần vòng đời phiên/token/CSRF, logout, restart, đổi khóa JWT, reset/đổi mật khẩu qua `API-33/34`, tranh chấp login–reset mật khẩu và mất kết nối DB đạt `PASS` trên PostgreSQL 18.4 thử riêng (mô phỏng cập nhật DB trực tiếp cho ban/unban và approve Creator). `TC-05` đầy đủ qua `API-23/25` giữ `NOT_RUN`. [Run AUTH-SESSIONS-20261209-01](../project/status.md#auth-sessions-2026-12-09), [Run AUTH-PASSWORD-20261211-01](../project/status.md#password-reset-change-2026-12-11).
+Phần vòng đời phiên/token/CSRF, logout, restart, đổi khóa JWT, reset/đổi mật khẩu qua `API-33/34`, duyệt Creator qua `API-25`, tranh chấp login–reset mật khẩu và mất kết nối DB đạt `PASS` trên PostgreSQL 18.4 thử riêng (mô phỏng cập nhật DB trực tiếp cho ban/unban). `TC-05` đầy đủ chỉ còn chờ `API-23` (ban/unban). [Run CREATOR-MODULE-20261212-01](../project/status.md#creator-module-2026-12-12), [Run AUTH-SESSIONS-20261209-01](../project/status.md#auth-sessions-2026-12-09), [Run AUTH-PASSWORD-20261211-01](../project/status.md#password-reset-change-2026-12-11).
 
 **Đầu vào và thao tác** — JWT sai chữ ký/claim/thuật toán, thiếu hoặc hết hạn cookie, thu hồi, logout một phiên, ban/unban, đổi/reset mật khẩu, approve, restart và lỗi DB. Thử đổi khóa JWT, login bằng mật khẩu cũ đang xử lý khi reset commit và API-39 từ nhiều tab. Kiểm tra `X-CSRF-Token` đúng/sai/thiếu và Origin. Gửi lại logout sau khi phiên bị thu hồi và thử Origin thiếu/sai/null. Gọi logout với cả Origin và phiên đều thiếu, rồi lặp với Origin hợp lệ. Thử logout không body và không Content-Type với phiên/CSRF hợp lệ.
 
@@ -252,7 +252,7 @@ Trạng thái: `NOT_RUN`.
 
 API-20 thêm mới trả `201`, thêm lại track đang hiển thị trả `200` với cùng dạng `data: {playlistId, trackId, sortOrder}` và thứ tự hiện tại, thêm track không khả dụng trả `404`. API-21 trả `204` kể cả khi liên kết đã vắng, sau khi kiểm tra playlist và quyền. API-38 thành công trả `200` và `{playlistId, trackIds}` đúng thứ tự đã lưu; ID trùng hoặc sai kiểu trả `400 VALIDATION_ERROR`; tập khác trả `409 CONFLICT`. Mảng rỗng thành công khi tập hiển thị rỗng.
 
-**Chi tiết chưa chốt/phụ thuộc** — API chờ triển khai.
+**Chi tiết chưa chốt/phụ thuộc** — Kiểm thử dùng `API-35/36/37/24/25` và `/api/auth/me`; phần upload sau duyệt thuộc `TC-09` khi triển khai module `Tracks`.
 
 **Kiểm tra theo DEC-022 đã xác nhận** — Cho reorder lấy khóa chia sẻ trước hoặc khóa Creator lấy khóa độc quyền trước. Sau khi khóa Creator commit, payload cũ chứa track bị ẩn trả `409`. Mở khóa khi chưa có reorder trong lúc track bị ẩn. Track hiện lại đứng sau các track đang hiển thị, các liên kết vẫn ẩn nằm phía sau. Giữ thứ tự tương đối trong từng nhóm và kiểm UNIQUE tại commit.
 
@@ -326,7 +326,7 @@ Trạng thái: `NOT_RUN`.
 
 ## TC-18 Vòng đời Creator
 
-Trạng thái: `NOT_RUN`.
+Trạng thái: `PASS` trên PostgreSQL 18.4 thử riêng qua HTTP local (`API-35/36/37/24/25`). [Run CREATOR-MODULE-20261212-01](../project/status.md#creator-module-2026-12-12).
 
 **Đầu vào và thao tác** — API-35/36/37/24/25. Thử Listener chưa nộp, đã hoặc chưa xác minh, pending, rejected, bị khóa và Creator đã duyệt. Thử ID hồ sơ khác ID user, hai review cạnh tranh, cookie trước approve, độ dài tại và ngoài giới hạn tên kênh/lĩnh vực/bio/lý do, PATCH bỏ trường và `bio: null`.
 
@@ -336,7 +336,7 @@ API-35 nhận tên kênh và lĩnh vực 2–100 ký tự sau trim, `bio` tối 
 
 API-24 trả hồ sơ chờ cũ nhất trước theo `submittedAt` với `applicationId`. API-25 yêu cầu `rejectionReason` 1–500 ký tự sau trim khi từ chối và bỏ trường khi duyệt; trả `200` với hồ sơ đã cập nhật và role hiện tại, `404` khi thiếu hồ sơ và `409` khi hồ sơ đã được xử lý.
 
-**Chi tiết chưa chốt/phụ thuộc** — API chờ triển khai.
+**Chi tiết chưa chốt/phụ thuộc** — Kiểm thử dùng `API-35/36/37/24/25` và `/api/auth/me`; phần upload sau duyệt thuộc `TC-09` khi triển khai module `Tracks`.
 
 **Kiểm tra theo DEC-022 đã xác nhận** — Cho hai request nộp và hai Admin review cùng dữ liệu theo từng ca riêng. Có một hồ sơ pending, chỉ một review thành công và lần review sau trả `409`. Review lấy khóa Admin và người nộp theo ID trước khóa hồ sơ. Khi approve, xác nhận hồ sơ và role cùng thay đổi hoặc cùng rollback.
 
