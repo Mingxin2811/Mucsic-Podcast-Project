@@ -1,0 +1,37 @@
+export function withTransaction(prisma, run) {
+  return prisma.$transaction(run, { isolationLevel: 'ReadCommitted', maxWait: 3000, timeout: 5000 });
+}
+
+export async function databaseNow(tx) {
+  const [{ now }] = await tx.$queryRaw`SELECT clock_timestamp() AS now`;
+  return now;
+}
+
+export function isDatabaseUnavailable(error) {
+  const driverKind = error?.meta?.driverAdapterError?.cause?.kind;
+  const code = error?.code === 'P2010' ? error.meta?.code : error?.code ?? error?.cause?.code;
+  const message = error?.meta?.message ?? error?.message ?? '';
+  return ['DatabaseNotReachable', 'ConnectionClosed', 'SocketTimeout', 'TooManyConnections'].includes(driverKind) ||
+    code?.startsWith('08') ||
+    ['57P01', '57P02', '57P03', '53300', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT',
+      'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH',
+      'P1001', 'P1002', 'P1017', 'P2024'].includes(code) ||
+    (error?.code === 'P2028' && /unable to start a transaction in the given time|expired transaction/i.test(
+      error.meta?.error ?? '',
+    )) ||
+    /^(Connection terminated|timeout exceeded when trying to connect)/i.test(message) ||
+    /\b(ECONNREFUSED|ECONNRESET|ETIMEDOUT|EPIPE|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH)\b/.test(message);
+}
+
+export function isUniqueViolation(error, constraintName) {
+  const code = error?.code === 'P2010' ? error.meta?.code : error?.code ?? error?.cause?.code;
+  const isUnique = code === '23505' || error?.code === 'P2002';
+  if (!isUnique) return false;
+  if (!constraintName) return true;
+  const driverConstraint = error?.meta?.driverAdapterError?.cause?.constraint?.index
+    ?? error?.meta?.constraint
+    ?? error?.cause?.constraint
+    ?? '';
+  const message = error?.meta?.message ?? error?.message ?? '';
+  return driverConstraint === constraintName || message.includes(constraintName);
+}
