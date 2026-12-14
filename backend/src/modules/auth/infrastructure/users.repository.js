@@ -86,5 +86,11 @@ export function createUsersRepository(prisma) {
         where: { id: userId }, data: { passwordHash: hash }, select: { id: true },
       });
     },
+
+    updateRole(tx, userId, role) {
+      return tx.user.update({
+        where: { id: userId }, data: { role }, select: { id: true, role: true },
+      });
+    },
   };
 }

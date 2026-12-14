@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+import { SessionError } from '../application/session.service.js';
 
 export const SESSION_COOKIE_NAME = 'soundwave_session';
 const UNAUTHORIZED_CHALLENGE = 'SoundwaveSession realm="Soundwave"';
@@ -31,6 +32,16 @@ export function requireJsonContentType(request, response, next) {
   next();
 }
 
+export function requireRole(...allowedRoles) {
+  const allowed = new Set(allowedRoles);
+  return (request, response, next) => {
+    if (!request.auth?.user || !allowed.has(request.auth.user.role)) {
+      return writeError(response, 403, 'FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này.');
+    }
+    next();
+  };
+}
+
 export function readSessionCookie(request) {
   const header = request.get('Cookie');
   if (!header) return undefined;
@@ -48,10 +59,18 @@ export function readSessionCookie(request) {
 
 export function createSessionGuards(sessionService) {
   return {
-    async requireAuth(request, _response, next) {
+    async requireAuth(request, response, next) {
       const token = readSessionCookie(request);
-      request.auth = await sessionService.authenticate(token);
-      next();
+      try {
+        request.auth = await sessionService.authenticate(token);
+        next();
+      } catch (error) {
+        if (error instanceof SessionError) {
+          if (error.code === 'UNAUTHENTICATED') return writeUnauthorized(response, error.message);
+          return writeError(response, 503, 'SERVICE_UNAVAILABLE', error.message);
+        }
+        next(error);
+      }
     },
 
     requireCsrf(request, response, next) {

@@ -2,7 +2,9 @@ import { createPasswordService } from './application/password.service.js';
 import { scheduleRegistrationOtpCleanup } from './application/registration-otp-cleanup.js';
 import { createRegistrationService } from './application/registration.service.js';
 import { createSessionService } from './application/session.service.js';
-import { createSessionGuards, requireOrigin } from './http/auth.middleware.js';
+import {
+  createSessionGuards, requireJsonContentType, requireOrigin, requireRole,
+} from './http/auth.middleware.js';
 import { createAuthRouter } from './http/auth.routes.js';
 import { createOtpMailSender } from './infrastructure/gmail-smtp.js';
 import { signSessionToken, verifySessionToken } from './infrastructure/jwt.js';
@@ -59,7 +61,27 @@ export function createAuthModule({ prisma, config, createMailTransport, getCreat
 
   const guards = {
     requireOrigin: requireOrigin(config.appOrigin),
+    requireJsonContentType,
+    requireRole,
     ...createSessionGuards(sessionService),
+  };
+
+  const userAccess = {
+    lockAccountById(tx, userId) {
+      return users.lockAccountById(tx, userId);
+    },
+    async lockAccountsByIds(tx, userIds) {
+      const sorted = [...new Set(userIds)].sort((a, b) => a - b);
+      const locked = new Map();
+      for (const userId of sorted) {
+        const user = await users.lockAccountById(tx, userId);
+        if (user) locked.set(user.id, user);
+      }
+      return locked;
+    },
+    updateRole(tx, userId, role) {
+      return users.updateRole(tx, userId, role);
+    },
   };
 
   return {
@@ -71,6 +93,7 @@ export function createAuthModule({ prisma, config, createMailTransport, getCreat
       appOrigin: config.appOrigin,
     }),
     guards,
+    userAccess,
     startOtpCleanup() {
       return scheduleRegistrationOtpCleanup(() => challenges.deleteOldChallenges(prisma));
     },
