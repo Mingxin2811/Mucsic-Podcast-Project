@@ -12,14 +12,20 @@ export async function startServer(config, { createMailTransport } = {}) {
 
   const pool = createDatabasePool(databaseUrl);
   const prisma = createPrismaClient(pool);
-  const creator = createCreatorModule({ prisma });
+  let creator;
   const auth = createAuthModule({
     prisma,
     config,
     createMailTransport,
-    getCreatorProfile: creator.getProfileSummary,
+    getCreatorProfile: (userId) => creator.getProfileSummary(userId),
+  });
+  creator = createCreatorModule({
+    prisma,
+    guards: auth.guards,
+    userAccess: auth.userAccess,
   });
   app.use('/api/auth', auth.router);
+  app.use('/api', creator.router);
 
   async function closeDatabase() {
     try {
