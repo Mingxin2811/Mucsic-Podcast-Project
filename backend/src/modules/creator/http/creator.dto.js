@@ -50,3 +50,50 @@ export const updateChannelBody = z.strictObject({
   hasBio: data.bio !== undefined,
   bio: data.bio,
 }));
+
+export const reviewApplicationBody = z.strictObject({
+  decision: z.enum(['approve', 'reject'], { error: 'Quyết định phải là approve hoặc reject.' }),
+  rejectionReason: z.unknown().optional(),
+}).superRefine((data, ctx) => {
+  if (data.decision === 'approve') {
+    if (data.rejectionReason !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['rejectionReason'],
+        message: 'Không được gửi lý do từ chối khi duyệt hồ sơ.',
+      });
+    }
+    return;
+  }
+
+  if (typeof data.rejectionReason !== 'string') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['rejectionReason'],
+      message: 'Lý do từ chối là bắt buộc và phải là chuỗi.',
+    });
+    return;
+  }
+
+  const trimmed = data.rejectionReason.trim();
+  const length = codePointLength(trimmed);
+  if (length < 1 || length > 500) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['rejectionReason'],
+      message: 'Lý do từ chối phải có từ 1 đến 500 ký tự.',
+    });
+    return;
+  }
+  if (trimmed.includes('\0')) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['rejectionReason'],
+      message: 'Lý do từ chối chứa ký tự không được hỗ trợ.',
+    });
+  }
+}).transform((data) => (
+  data.decision === 'approve'
+    ? { decision: 'approve', rejectionReason: null }
+    : { decision: 'reject', rejectionReason: data.rejectionReason.trim() }
+));

@@ -29,7 +29,7 @@ Ngoài MVP: thanh toán/Premium, AI speech-to-text, nghe offline, chia sẻ play
 
 ## Định hướng kiến trúc
 
-Đích là Node.js 24 LTS/Express 5, JavaScript ESM/npm, PostgreSQL 18 qua pg, JWT cùng phiên PostgreSQL/cookie bảo vệ và filesystem máy chủ. Bootstrap HTTP, migration và ba API đăng ký/xác minh/gửi lại OTP đã chạy trên PostgreSQL 18 thử nghiệm. Các API nghiệp vụ còn lại ở mức đặc tả. [Kiến trúc](../architecture/overview.md), [hiện trạng và bằng chứng](status.md#listener-registration-2026-12-01).
+Đích là Node.js 24 LTS/Express 5, JavaScript ESM/npm, PostgreSQL 18 qua Prisma 7 trên pool `pg`, JWT cùng phiên PostgreSQL/cookie bảo vệ và filesystem máy chủ. Bootstrap HTTP, hai migration, trọn bộ 10 API Auth (`API-01/02/03/04/30/31/32/33/34/39`) và 5 API Creator (`API-24/25/35/36/37`) đã triển khai và kiểm chứng trên PostgreSQL 18 thử nghiệm. 24 API nghiệp vụ còn lại ở mức đặc tả. [Kiến trúc](../architecture/overview.md), [hiện trạng và bằng chứng](status.md#creator-module-2026-12-12).
 
 ## Thuật ngữ
 

@@ -1,8 +1,11 @@
 import {
-  handleCommonHttpError, parseJsonRequest, parsePaginationQuery, writeError, writeUnauthorized,
+  handleCommonHttpError, parseJsonRequest, parsePaginationQuery, parsePositiveInt, writeError,
+  writeUnauthorized,
 } from '../../../shared/http.js';
 import { CreatorError } from '../application/creator.service.js';
-import { submitApplicationBody, updateChannelBody } from './creator.dto.js';
+import {
+  reviewApplicationBody, submitApplicationBody, updateChannelBody,
+} from './creator.dto.js';
 
 const creatorErrorStatus = {
   FORBIDDEN: 403,
@@ -48,6 +51,36 @@ export function createCreatorController(service) {
         ...data,
       });
       response.status(200).json({ success: true, data: channel });
+    },
+
+    async listPendingApplications(request, response) {
+      const pagination = parsePaginationQuery(request, response);
+      if (!pagination) return;
+
+      const result = await service.listPendingApplications(pagination);
+      response.set('Cache-Control', 'no-store');
+      response.status(200).json({
+        success: true,
+        data: result.data,
+        pagination: result.pagination,
+      });
+    },
+
+    async reviewApplication(request, response) {
+      const applicationId = parsePositiveInt(request.params.id);
+      const extraFields = applicationId === undefined
+        ? [{ field: 'params.id', reason: 'ID hồ sơ phải là số nguyên dương hợp lệ.' }]
+        : [];
+
+      const data = parseJsonRequest(reviewApplicationBody, request, response, extraFields);
+      if (!data) return;
+
+      const result = await service.reviewApplication({
+        adminUserId: request.auth.user.id,
+        applicationId,
+        ...data,
+      });
+      response.status(200).json({ success: true, data: result });
     },
   };
 }

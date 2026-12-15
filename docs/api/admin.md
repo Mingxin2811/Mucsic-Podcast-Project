@@ -124,7 +124,7 @@ Kiểm thử dự kiến: [TC-05](../testing/acceptance.md#tc-05), [TC-15](../te
 
 `GET /api/admin/creators/pending`
 
-Đặc tả `CONFIRMED` trong phạm vi ghi dưới. Triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`. Yêu cầu phiên hợp lệ và quyền Admin. Query `page`, `limit` theo [quy ước API](README.md).
+Đặc tả `CONFIRMED` trong phạm vi ghi dưới. Triển khai `PRESENT`, kiểm chứng `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#creator-module-2026-12-12)). Yêu cầu phiên hợp lệ và quyền Admin. Query `page`, `limit` theo [quy ước API](README.md).
 
 Trả `200` với `data` là mảng hồ sơ `pending` của user hoạt động và `pagination: {page, limit, total}` ở cấp ngoài. Mỗi phần tử có các trường của [hồ sơ Creator](creator-applications.md#creator-application-response) cùng `username` và `email` của người nộp. Xếp hồ sơ cũ nhất trước theo `submittedAt ASC, applicationId ASC`. `submittedAt` là ngày gửi hồ sơ.
 
@@ -162,7 +162,7 @@ Lỗi xác thực, phân quyền và dịch vụ theo [quy ước API](README.md
 
 `PATCH /api/admin/creators/:id/review`
 
-Đặc tả `CONFIRMED` trong phạm vi ghi dưới. Triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`. Yêu cầu phiên hợp lệ, quyền Admin, CSRF và Origin.
+Đặc tả `CONFIRMED` trong phạm vi ghi dưới. Triển khai `PRESENT`, kiểm chứng `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#creator-module-2026-12-12)). Yêu cầu phiên hợp lệ, quyền Admin, CSRF và Origin.
 
 Path `:id` là `applicationId`. Body có `decision` là `approve` hoặc `reject`. Với `reject`, `rejectionReason` bắt buộc, là chuỗi 1–500 ký tự sau trim. Với `approve`, request phải bỏ trường `rejectionReason`.
 

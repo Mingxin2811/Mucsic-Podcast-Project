@@ -20,7 +20,9 @@ Ngày 09/12/2026 cập nhật kiểm kê hiện trạng: `frontend/` đã có �
 
 Cùng ngày 09/12/2026 đã triển khai và kiểm thử `API-02/03/04/39` (đăng nhập, đăng xuất, `/me`, `/csrf`) cùng khung đọc hồ sơ Creator qua `modules/creator/index.js` trên PostgreSQL 18 thử riêng (29/29 test `PASS`, ESLint `PASS`). [Bằng chứng phiên đăng nhập](project/status.md#auth-sessions-2026-12-09).
 
-Ngày 11/12/2026 đã tích hợp SPA cho đăng nhập/phiên/CSRF/đăng xuất và triển khai, kiểm thử backend `API-32/33/34` (quên mật khẩu, đặt lại mật khẩu bằng OTP, đổi mật khẩu) trên PostgreSQL 18 thử riêng với SMTP giả lập (36/36 test `PASS`, ESLint `PASS`), hoàn tất trọn bộ 10/10 API Auth; 29 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Tích hợp SPA](project/status.md#frontend-auth-sessions-2026-12-11), [bằng chứng khôi phục và đổi mật khẩu](project/status.md#password-reset-change-2026-12-11).
+Ngày 11/12/2026 đã tích hợp SPA cho đăng nhập/phiên/CSRF/đăng xuất và triển khai, kiểm thử backend `API-32/33/34` (quên mật khẩu, đặt lại mật khẩu bằng OTP, đổi mật khẩu) trên PostgreSQL 18 thử riêng với SMTP giả lập (36/36 test `PASS`, ESLint `PASS`), hoàn tất trọn bộ 10/10 API Auth. [Tích hợp SPA](project/status.md#frontend-auth-sessions-2026-12-11), [bằng chứng khôi phục và đổi mật khẩu](project/status.md#password-reset-change-2026-12-11).
+
+Ngày 12/12/2026 đã triển khai và kiểm thử trọn bộ 5 API module Creator (`API-35/36/37/24/25`, `UC12`/`TC-18`) cùng giao dịch khóa liên module theo `DEC-022`/`DEC-023` trên PostgreSQL 18 thử riêng (47/47 test `PASS`, ESLint `PASS`), nâng tổng số lên **15/39 API** đã triển khai; 24 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Bằng chứng module Creator](project/status.md#creator-module-2026-12-12).
 
 ## Bắt đầu đọc
 

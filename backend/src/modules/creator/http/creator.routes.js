@@ -31,6 +31,22 @@ export function createCreatorRouter({ creatorService, guards }) {
     parseJson,
     controller.updateChannel,
   );
+  router.get(
+    '/admin/creators/pending',
+    guards.requireAuth,
+    guards.requireRole('admin'),
+    controller.listPendingApplications,
+  );
+  router.patch(
+    '/admin/creators/:id/review',
+    guards.requireOrigin,
+    guards.requireJsonContentType,
+    guards.requireAuth,
+    guards.requireCsrf,
+    guards.requireRole('admin'),
+    parseJson,
+    controller.reviewApplication,
+  );
 
   router.use(handleCreatorError);
   return router;
