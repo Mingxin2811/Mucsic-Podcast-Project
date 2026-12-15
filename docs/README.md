@@ -24,6 +24,8 @@ Ngày 11/12/2026 đã tích hợp SPA cho đăng nhập/phiên/CSRF/đăng xuấ
 
 Ngày 12/12/2026 đã triển khai và kiểm thử trọn bộ 5 API module Creator (`API-35/36/37/24/25`, `UC12`/`TC-18`) cùng giao dịch khóa liên module theo `DEC-022`/`DEC-023` trên PostgreSQL 18 thử riêng (47/47 test `PASS`, ESLint `PASS`), nâng tổng số lên **15/39 API** đã triển khai; 24 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Bằng chứng module Creator](project/status.md#creator-module-2026-12-12).
 
+Ngày 15/12/2026 đã triển khai và kiểm thử 2 API quản trị tài khoản Admin (`API-22/23`, `UC10`) kèm chuẩn hóa tìm kiếm tiếng Việt `BR-009` và khung đồng bộ hiển thị `playlist_tracks` theo `DEC-022` trên PostgreSQL 18 thử riêng (52/52 test `PASS`, ESLint `PASS`), nâng tổng số lên **17/39 API** đã triển khai và hoàn tất `TC-05` đầy đủ; 22 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Bằng chứng quản trị tài khoản](project/status.md#admin-users-2026-12-15).
+
 ## Bắt đầu đọc
 
 - Thành viên mới: [tổng quan](project/overview.md) → [hiện trạng](project/status.md) → [kiến trúc](architecture/overview.md) → [use case](requirements/use-cases.md).

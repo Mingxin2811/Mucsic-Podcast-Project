@@ -8,7 +8,7 @@ Hợp đồng HTTP local xác nhận ngày 30/11/2026 theo [DEC-017](../decision
 
 `GET /api/admin/users`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#admin-users-2026-12-15)).
 - Mục tiêu và UC: [UC10](../requirements/use-cases.md#uc10).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("admin")`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-001](../requirements/business-rules.md#br-001), [BR-003](../requirements/business-rules.md#br-003). Dữ liệu: [users](../architecture/data-model.md#users).
@@ -73,7 +73,7 @@ Kiểm thử dự kiến: [TC-15](../testing/acceptance.md#tc-15).
 
 `PATCH /api/admin/users/:id/status`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#admin-users-2026-12-15)).
 - Mục tiêu và UC: [UC10](../requirements/use-cases.md#uc10).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("admin")`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-001](../requirements/business-rules.md#br-001), [BR-003](../requirements/business-rules.md#br-003), [BR-004](../requirements/business-rules.md#br-004). Dữ liệu: [users](../architecture/data-model.md#users).

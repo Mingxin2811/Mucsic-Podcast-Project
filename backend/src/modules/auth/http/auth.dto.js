@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { parsePaginationFields } from '../../../shared/http.js';
+import { parseSearchKeyword } from '../../../shared/search.js';
+
+const ADMIN_USER_ROLES = new Set(['listener', 'creator', 'admin']);
+const ADMIN_USER_STATUSES = new Set(['active', 'banned']);
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 const textLength = (schema, min, max) => schema.refine((value) => {
@@ -26,3 +31,57 @@ export const changePasswordBody = z.strictObject({
   currentPassword: z.string().min(1, 'Mật khẩu hiện tại không được để trống.'),
   newPassword: password,
 });
+export const updateUserStatusBody = z.strictObject({
+  action: z.enum(['ban', 'unban'], { error: 'Hành động phải là ban hoặc unban.' }),
+});
+
+export function parseAdminUsersQuery(request) {
+  const { page, limit, fields } = parsePaginationFields(
+    request,
+    ['role', 'status', 'keyword', 'page', 'limit'],
+  );
+  let role;
+  let status;
+  let searchTerms = [];
+
+  if (Object.hasOwn(request.query, 'role')) {
+    const rawRole = request.query.role;
+    if (Array.isArray(rawRole)) {
+      fields.push({ field: 'query.role', reason: 'Tham số không được lặp lại.' });
+    } else if (typeof rawRole !== 'string' || !ADMIN_USER_ROLES.has(rawRole)) {
+      fields.push({ field: 'query.role', reason: 'Vai trò phải là listener, creator hoặc admin.' });
+    } else {
+      role = rawRole;
+    }
+  }
+
+  if (Object.hasOwn(request.query, 'status')) {
+    const rawStatus = request.query.status;
+    if (Array.isArray(rawStatus)) {
+      fields.push({ field: 'query.status', reason: 'Tham số không được lặp lại.' });
+    } else if (typeof rawStatus !== 'string' || !ADMIN_USER_STATUSES.has(rawStatus)) {
+      fields.push({ field: 'query.status', reason: 'Trạng thái phải là active hoặc banned.' });
+    } else {
+      status = rawStatus;
+    }
+  }
+
+  if (Object.hasOwn(request.query, 'keyword')) {
+    const rawKeyword = request.query.keyword;
+    if (Array.isArray(rawKeyword)) {
+      fields.push({ field: 'query.keyword', reason: 'Tham số không được lặp lại.' });
+    } else {
+      const parsed = parseSearchKeyword(rawKeyword);
+      if (parsed.errorReason) {
+        fields.push({ field: 'query.keyword', reason: parsed.errorReason });
+      } else {
+        searchTerms = parsed.terms;
+      }
+    }
+  }
+
+  return {
+    value: { role, status, searchTerms, page, limit },
+    fields,
+  };
+}

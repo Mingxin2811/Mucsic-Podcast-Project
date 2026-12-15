@@ -1,6 +1,7 @@
 import express from 'express';
 import {
-  createPasswordController, createRegistrationController, createSessionController, handleAuthError,
+  createAdminUsersController, createPasswordController, createRegistrationController,
+  createSessionController, handleAuthError,
 } from './auth.controller.js';
 import { requireJsonContentType } from './auth.middleware.js';
 
@@ -31,6 +32,32 @@ export function createAuthRouter({ registrationService, sessionService, password
     guards.requireCsrf,
     parseJson,
     password.changePassword,
+  );
+
+  router.use(handleAuthError);
+  return router;
+}
+
+export function createAdminUsersRouter({ adminUsersService, guards }) {
+  const router = express.Router();
+  const adminUsers = createAdminUsersController(adminUsersService);
+  const parseJson = express.json({ limit: '128kb' });
+
+  router.get(
+    '/admin/users',
+    guards.requireAuth,
+    guards.requireRole('admin'),
+    adminUsers.listUsers,
+  );
+  router.patch(
+    '/admin/users/:id/status',
+    guards.requireOrigin,
+    requireJsonContentType,
+    guards.requireAuth,
+    guards.requireCsrf,
+    guards.requireRole('admin'),
+    parseJson,
+    adminUsers.updateUserStatus,
   );
 
   router.use(handleAuthError);

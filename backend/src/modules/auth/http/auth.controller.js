@@ -1,13 +1,20 @@
+import { parseJsonRequest as parseSharedJsonRequest, parsePositiveInt } from '../../../shared/http.js';
+import { AdminUsersError } from '../application/admin-users.service.js';
 import { PasswordError } from '../application/password.service.js';
 import { RegistrationError } from '../application/registration.service.js';
 import { SessionError } from '../application/session.service.js';
 import {
-  changePasswordBody, forgotPasswordBody, loginBody, registerBody, resendBody, resetPasswordBody, verifyBody,
+  changePasswordBody, forgotPasswordBody, loginBody, parseAdminUsersQuery, registerBody, resendBody,
+  resetPasswordBody, updateUserStatusBody, verifyBody,
 } from './auth.dto.js';
 import { SESSION_COOKIE_NAME, writeError, writeUnauthorized } from './auth.middleware.js';
 
 const SESSION_COOKIE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const successStatus = { created: 201, accepted: 202, verified: 200 };
+const adminUsersErrorStatus = {
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+};
 const registrationErrorStatus = {
   VALIDATION_ERROR: 400,
   CONFLICT: 409,
@@ -163,8 +170,54 @@ export function createPasswordController(service, { secureCookie }) {
   };
 }
 
+export function createAdminUsersController(service) {
+  return {
+    async listUsers(request, response) {
+      const { value, fields } = parseAdminUsersQuery(request);
+      if (fields.length) {
+        writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
+        return;
+      }
+
+      const result = await service.listUsers(value);
+      response.set('Cache-Control', 'no-store');
+      response.status(200).json({
+        success: true,
+        data: result.data,
+        pagination: result.pagination,
+      });
+    },
+
+    async updateUserStatus(request, response) {
+      const targetUserId = parsePositiveInt(request.params.id);
+      const extraFields = targetUserId === undefined
+        ? [{ field: 'params.id', reason: 'ID người dùng phải là số nguyên dương hợp lệ.' }]
+        : [];
+
+      const data = parseSharedJsonRequest(updateUserStatusBody, request, response, extraFields);
+      if (!data) return;
+
+      const result = await service.updateUserStatus({
+        adminUserId: request.auth.user.id,
+        targetUserId,
+        action: data.action,
+      });
+      response.status(200).json({
+        success: true,
+        message: result.message,
+        data: result.data,
+      });
+    },
+  };
+}
+
 export function handleAuthError(error, _request, response, next) {
   if (response.headersSent) return next(error);
+  if (error instanceof AdminUsersError) {
+    if (error.code === 'UNAUTHENTICATED') return writeUnauthorized(response, error.message);
+    const status = adminUsersErrorStatus[error.code] ?? 500;
+    return writeError(response, status, error.code, error.message, error.details);
+  }
   if (error instanceof PasswordError) {
     if (error.code === 'UNAUTHENTICATED') return writeUnauthorized(response, error.message);
     if (error.code === 'VALIDATION_ERROR') return writeError(response, 400, error.code, error.message);

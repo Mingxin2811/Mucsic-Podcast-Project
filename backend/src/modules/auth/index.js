@@ -1,3 +1,4 @@
+import { createAdminUsersService } from './application/admin-users.service.js';
 import { createPasswordService } from './application/password.service.js';
 import { scheduleRegistrationOtpCleanup } from './application/registration-otp-cleanup.js';
 import { createRegistrationService } from './application/registration.service.js';
@@ -5,7 +6,7 @@ import { createSessionService } from './application/session.service.js';
 import {
   createSessionGuards, requireJsonContentType, requireOrigin, requireRole,
 } from './http/auth.middleware.js';
-import { createAuthRouter } from './http/auth.routes.js';
+import { createAdminUsersRouter, createAuthRouter } from './http/auth.routes.js';
 import { createOtpMailSender } from './infrastructure/gmail-smtp.js';
 import { signSessionToken, verifySessionToken } from './infrastructure/jwt.js';
 import * as challenges from './infrastructure/otp.repository.js';
@@ -14,7 +15,14 @@ import { databaseNow, withTransaction } from './infrastructure/postgres.js';
 import { createSessionsRepository } from './infrastructure/sessions.repository.js';
 import { createUsersRepository } from './infrastructure/users.repository.js';
 
-export function createAuthModule({ prisma, config, createMailTransport, getCreatorProfile }) {
+export function createAuthModule({
+  prisma,
+  config,
+  createMailTransport,
+  getCreatorProfile,
+  getCreatorProfiles,
+  syncPlaylistVisibilityForCreator,
+}) {
   const users = createUsersRepository(prisma);
   const sessions = createSessionsRepository(prisma);
   const runInTransaction = (run) => withTransaction(prisma, run);
@@ -84,6 +92,16 @@ export function createAuthModule({ prisma, config, createMailTransport, getCreat
     },
   };
 
+  const adminUsersService = createAdminUsersService({
+    users,
+    sessions,
+    lockAccountsByIds: userAccess.lockAccountsByIds,
+    getCreatorProfiles,
+    syncPlaylistVisibilityForCreator,
+    withTransaction: runInTransaction,
+    databaseNow,
+  });
+
   return {
     router: createAuthRouter({
       registrationService,
@@ -91,6 +109,10 @@ export function createAuthModule({ prisma, config, createMailTransport, getCreat
       passwordService,
       guards,
       appOrigin: config.appOrigin,
+    }),
+    adminRouter: createAdminUsersRouter({
+      adminUsersService,
+      guards,
     }),
     guards,
     userAccess,

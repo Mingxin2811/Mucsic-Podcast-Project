@@ -1,6 +1,6 @@
 # Hiện trạng và bằng chứng
 
-Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [module Creator](#creator-module-2026-12-12), [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
+Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [quản trị tài khoản Admin](#admin-users-2026-12-15), [module Creator](#creator-module-2026-12-12), [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
 
 ## Kiểm kê và kiểm tra lịch sử 11/11/2026
 
@@ -400,4 +400,20 @@ Run ID **CREATOR-MODULE-20261212-01**, Asia/Saigon. Nền checkout `fb84457` cù
 | `npm.cmd run lint` | `PASS` | ESLint thoát 0. |
 
 `API-35/36/37/24/25` là `PRESENT` (tổng **15/39 API** backend đã triển khai và kiểm chứng: 10 API Auth + 5 API Creator; 24 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`). Tích hợp UI Frontend cho luồng Creator giữ `NOT_RUN`. `TC-05` đầy đủ chỉ còn chờ `API-23` (ban/unban). [Nghiệm thu](../testing/acceptance.md#tc-18).
+
+<a id="admin-users-2026-12-15"></a>
+
+## Triển khai quản trị tài khoản Admin ngày 15/12/2026
+
+Run ID **ADMIN-USERS-20261215-01**, Asia/Saigon. Nền checkout `deb87dd` cùng working tree triển khai. Môi trường Windows/PowerShell, Node.js **24.14.1**, npm **11.11.0**, PostgreSQL **18.4** và Prisma **7.10.1**. Chạy cụm PostgreSQL 18.4 thử riêng biệt lập trên loopback cổng `55436` với locale `C`, xác thực SCRAM và DB trống mới. Cụm thử đã dừng và được dọn sạch sau khi chạy. [Kế hoạch](../plans/2026-12-15-implement-admin-users.md), [suite quản trị tài khoản](../../backend/test/admin-users.test.js).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm.cmd run prisma:generate` và `npm.cmd test` | `PASS` | 52 qua, 0 lỗi (5 test `API-22/23`, 4 test bootstrap/schema, 2 test middleware RBAC, 3 test hồ sơ Creator `API-35/36/37`, 6 test vòng đời Creator/Admin `TC-18`, 4 test ranh giới module, 7 test khôi phục/đổi mật khẩu, 14 test đăng ký/OTP và 7 test phiên/CSRF). Sau dọn fixture, số hàng `pgmigrations/users/otp_challenges/auth_sessions/creator_applications/genres/tracks/playlists/playlist_tracks` là `2/0/0/0/0/0/0/0/0`. |
+| `API-22` và chuẩn hóa tìm kiếm `BR-009` | `PASS` | Kiểm tra đủ 10 trường JSON (không lộ `passwordHash`), `avatarUrl` mặc định, ghép lô `creatorStatus`/`channelName`, lọc `role`/`status`, phân trang ngoài `data`, xếp `created_at DESC, id DESC` kể cả khi trùng mốc thời gian. Tìm kiếm `keyword` kiểm tra bỏ dấu tiếng Việt (`Son Tung` ↔ `Sơn Tùng`), `đ`/`Đ` → `d`, Unicode NFC/NFD, gom khoảng trắng, đảo từ, khớp chéo `email` + `username`, ký tự literal `%`/`_`/`\`, biên 100/101 điểm mã Unicode (gồm ngoài BMP) và 10/11 từ. |
+| `API-23` và `TC-05` đầy đủ | `PASS` | Cấm tự khóa/mở khóa và cấm thao tác trên Admin khác (`403`), tài khoản vắng trả `404`. Ban thu hồi toàn bộ nhiều phiên độc lập ngay lập tức (`401` cho `/api/auth/me` cũ và `login`), ban lặp giữ mốc `deletedAt` cũ và bảo đảm không còn phiên hoạt động; unban trả `deletedAt: null`, phiên cũ không hoạt động lại và đăng nhập mới thành công; hai Admin cập nhật đồng thời (`admin1 < target < admin2`) không deadlock. |
+| Đồng bộ `playlist_tracks` (`DEC-022`), thứ tự `DEC-017`, rollback và `503` | `PASS` | Khóa advisory độc quyền cấp transaction chặn giao dịch giữ khóa chia sẻ; ban Creator chuyển track active xuống nhóm ẩn mà không sửa `tracks.deleted_at` và không đụng playlist đã xóa mềm; unban đặt track chưa gỡ riêng vào cuối nhóm hiển thị trước nhóm vẫn ẩn, giữ nguyên track đã soft-delete riêng; ban/unban lặp không đổi thứ tự playlist. Kiểm đủ thứ tự `Origin → Content-Type → Session → CSRF → Role → Validation`, dấu `/` cuối, rollback nguyên tử khi đồng bộ playlist lỗi và `503` khi mất kết nối PostgreSQL qua TCP proxy. |
+| `npm.cmd run lint` | `PASS` | ESLint thoát 0. |
+
+`API-22/23` là `PRESENT` (tổng **17/39 API** backend đã triển khai và kiểm chứng: 12 API trong module Auth gồm 10 API Auth + 2 API Admin Users, và 5 API Creator; 22 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`). Module `Playlists` có khung đồng bộ nội bộ `syncCreatorTrackVisibility` qua `backend/src/modules/playlists/index.js`; toàn bộ 8 API playlist giữ `NOT_IMPLEMENTED`. `TC-05` đầy đủ đạt `PASS`; phần chặn audio mới (`API-28/29`) và ẩn track trên `API-05/07` của `TC-15` chờ triển khai module `Tracks`, và tích hợp UI Frontend cho `API-22/23` giữ `NOT_RUN`. [Nghiệm thu](../testing/acceptance.md#tc-15).
 

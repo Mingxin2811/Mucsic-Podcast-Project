@@ -2,7 +2,7 @@
 
 Lựa chọn nghiệp vụ và hợp đồng HTTP local đã xác nhận tại [sổ DEC](../decisions/open-decisions.md). Mức cam kết MVP của 12 use case theo [DEC-001](../decisions/open-decisions.md#dec-001).
 
-UC01 đã triển khai đăng ký Listener, xác minh email và gửi lại OTP qua `API-01/30/31`; UC02 đã triển khai trọn bộ đăng nhập, đăng xuất, `/me`, `/csrf`, khôi phục và đổi mật khẩu qua `API-02/03/04/32/33/34/39`; UC12 đã triển khai trọn bộ nộp hồ sơ, xem lịch sử, sửa kênh và xét duyệt Creator qua `API-24/25/35/36/37`. `TC-01`, `TC-03`, `TC-18`, phần tích hợp giả lập của `TC-02` và `TC-04`, cùng phần phiên/token/reset/đổi mật khẩu/duyệt Creator của `TC-05` đã qua trên PostgreSQL thử riêng. Phần gửi/nhận OTP thật của `TC-02`/`TC-04` và 24 API nghiệp vụ còn lại đang ở mức đặc tả. [Hiện trạng và bằng chứng](../project/status.md#creator-module-2026-12-12).
+UC01 đã triển khai đăng ký Listener, xác minh email và gửi lại OTP qua `API-01/30/31`; UC02 đã triển khai trọn bộ đăng nhập, đăng xuất, `/me`, `/csrf`, khôi phục và đổi mật khẩu qua `API-02/03/04/32/33/34/39`; UC10 đã triển khai trọn bộ danh sách và khóa/mở khóa tài khoản qua `API-22/23`; UC12 đã triển khai trọn bộ nộp hồ sơ, xem lịch sử, sửa kênh và xét duyệt Creator qua `API-24/25/35/36/37`. `TC-01`, `TC-03`, `TC-05`, `TC-18`, phần tích hợp giả lập của `TC-02` và `TC-04`, phần `API-22/23`/đồng bộ `playlist_tracks` của `TC-15` và nhánh chuẩn hóa tìm kiếm trên `API-22` của `TC-07` đã qua trên PostgreSQL thử riêng. Phần gửi/nhận OTP thật của `TC-02`/`TC-04`, phần chặn audio/ẩn track public của `TC-15` và 22 API nghiệp vụ còn lại đang ở mức đặc tả. [Hiện trạng và bằng chứng](../project/status.md#admin-users-2026-12-15).
 
 ## Danh mục
 

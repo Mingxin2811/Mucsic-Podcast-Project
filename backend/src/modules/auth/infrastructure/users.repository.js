@@ -1,3 +1,8 @@
+import { escapeLikePattern, PG_COMBINING_MARKS_PATTERN } from '../../../shared/search.js';
+
+const PG_WHITESPACE_PATTERN = '\\s+';
+const PG_LIKE_ESCAPE = '\\';
+
 export function createUsersRepository(prisma) {
   return {
     async findByEmail(email) {
@@ -91,6 +96,116 @@ export function createUsersRepository(prisma) {
       return tx.user.update({
         where: { id: userId }, data: { role }, select: { id: true, role: true },
       });
+    },
+
+    setDeletedAt(tx, userId, deletedAt) {
+      return tx.user.update({
+        where: { id: userId },
+        data: { deletedAt },
+        select: { id: true, deletedAt: true },
+      });
+    },
+
+    async listForAdmin({ role, status, searchTerms = [], page, limit }) {
+      const roleFilter = role ?? null;
+      const statusFilter = status ?? null;
+      const patterns = searchTerms.map((term) => `%${escapeLikePattern(term)}%`);
+
+      const [{ total }] = await prisma.$queryRaw`
+        SELECT COUNT(*)::integer AS total
+        FROM public.users u
+        WHERE (${roleFilter}::text IS NULL OR u.role = ${roleFilter}::text)
+          AND (
+            ${statusFilter}::text IS NULL
+            OR (${statusFilter}::text = 'active' AND u.deleted_at IS NULL)
+            OR (${statusFilter}::text = 'banned' AND u.deleted_at IS NOT NULL)
+          )
+          AND (
+            cardinality(${patterns}::text[]) = 0
+            OR NOT EXISTS (
+              SELECT 1
+              FROM unnest(${patterns}::text[]) AS p(pattern)
+              WHERE NOT (
+                btrim(
+                  regexp_replace(
+                    translate(
+                      lower(
+                        regexp_replace(
+                          normalize(u.email || ' ' || u.username, NFD),
+                          ${PG_COMBINING_MARKS_PATTERN}::text,
+                          '',
+                          'g'
+                        )
+                      ),
+                      'đĐ',
+                      'dd'
+                    ),
+                    ${PG_WHITESPACE_PATTERN}::text,
+                    ' ',
+                    'g'
+                  )
+                ) LIKE p.pattern ESCAPE ${PG_LIKE_ESCAPE}::text
+              )
+            )
+          )
+      `;
+
+      const offset = (page - 1) * limit;
+      if (total === 0 || offset >= total) {
+        return { items: [], total };
+      }
+
+      const items = await prisma.$queryRaw`
+        SELECT
+          u.id,
+          u.username,
+          u.email,
+          u.role,
+          u.avatar_url AS "avatarUrl",
+          u.created_at AS "createdAt",
+          u.email_verified_at AS "emailVerifiedAt",
+          u.deleted_at AS "deletedAt"
+        FROM public.users u
+        WHERE (${roleFilter}::text IS NULL OR u.role = ${roleFilter}::text)
+          AND (
+            ${statusFilter}::text IS NULL
+            OR (${statusFilter}::text = 'active' AND u.deleted_at IS NULL)
+            OR (${statusFilter}::text = 'banned' AND u.deleted_at IS NOT NULL)
+          )
+          AND (
+            cardinality(${patterns}::text[]) = 0
+            OR NOT EXISTS (
+              SELECT 1
+              FROM unnest(${patterns}::text[]) AS p(pattern)
+              WHERE NOT (
+                btrim(
+                  regexp_replace(
+                    translate(
+                      lower(
+                        regexp_replace(
+                          normalize(u.email || ' ' || u.username, NFD),
+                          ${PG_COMBINING_MARKS_PATTERN}::text,
+                          '',
+                          'g'
+                        )
+                      ),
+                      'đĐ',
+                      'dd'
+                    ),
+                    ${PG_WHITESPACE_PATTERN}::text,
+                    ' ',
+                    'g'
+                  )
+                ) LIKE p.pattern ESCAPE ${PG_LIKE_ESCAPE}::text
+              )
+            )
+          )
+        ORDER BY u.created_at DESC, u.id DESC
+        LIMIT ${limit}::integer
+        OFFSET ${offset}::integer
+      `;
+
+      return { items, total };
     },
   };
 }

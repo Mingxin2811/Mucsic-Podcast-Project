@@ -42,6 +42,49 @@ export function createCreatorApplicationsRepository(prisma) {
       };
     },
 
+    async findProfileSummariesByUserIds(userIds) {
+      const summaries = new Map();
+      const uniqueIds = [...new Set(userIds)];
+      if (uniqueIds.length === 0) return summaries;
+
+      for (const userId of uniqueIds) {
+        summaries.set(userId, { creatorStatus: 'none', channelName: null, bio: null });
+      }
+
+      const [latestRows, approvedRows] = await Promise.all([
+        prisma.$queryRaw`
+          SELECT DISTINCT ON (user_id)
+            user_id AS "userId",
+            status
+          FROM public.creator_applications
+          WHERE user_id = ANY(${uniqueIds}::integer[])
+          ORDER BY user_id, submitted_at DESC, id DESC
+        `,
+        prisma.$queryRaw`
+          SELECT
+            user_id AS "userId",
+            channel_name AS "channelName",
+            channel_bio AS "channelBio"
+          FROM public.creator_applications
+          WHERE user_id = ANY(${uniqueIds}::integer[])
+            AND status = 'approved'
+        `,
+      ]);
+
+      for (const row of latestRows) {
+        const current = summaries.get(row.userId);
+        if (current) current.creatorStatus = row.status;
+      }
+      for (const row of approvedRows) {
+        const current = summaries.get(row.userId);
+        if (current) {
+          current.channelName = row.channelName ?? null;
+          current.bio = row.channelBio ?? null;
+        }
+      }
+      return summaries;
+    },
+
     findBlockingForSubmission(tx, userId) {
       return tx.creatorApplication.findFirst({
         where: { userId, status: { in: ['pending', 'approved'] } },
