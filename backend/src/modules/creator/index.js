@@ -17,5 +17,8 @@ export function createCreatorModule({ prisma, guards, userAccess }) {
     getProfileSummary(userId) {
       return applications.findProfileSummary(userId);
     },
+    getProfileSummaries(userIds) {
+      return applications.findProfileSummariesByUserIds(userIds);
+    },
   };
 }

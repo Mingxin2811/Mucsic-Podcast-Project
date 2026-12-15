@@ -1,6 +1,6 @@
 # Kịch bản nghiệm thu backend
 
-[TC-01](#tc-01), [TC-03](#tc-03), [TC-18](#tc-18), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), cùng phần vòng đời phiên/token/reset/đổi mật khẩu/duyệt Creator của [TC-05](#tc-05) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, phần tích hợp API ban/unban (`API-23`) của TC-05 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
+[TC-01](#tc-01), [TC-03](#tc-03), [TC-05](#tc-05), [TC-18](#tc-18), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), phần `API-22/23`/đồng bộ `playlist_tracks` của [TC-15](#tc-15) và nhánh chuẩn hóa tìm kiếm `API-22` của [TC-07](#tc-07) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, phần chặn audio (`API-28/29`) và ẩn track public (`API-05/07`) của TC-15 cùng các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
 
 Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực thi nhánh còn thiếu kết quả mong đợi, ghi `BLOCKED` theo DEC tương ứng. [Chiến lược kiểm thử](strategy.md).
 
@@ -104,7 +104,7 @@ API-33 thành công trả `204`, đồng thời đổi hash scrypt, đánh dấu
 
 ## TC-05 Token và vòng đời phiên
 
-Phần vòng đời phiên/token/CSRF, logout, restart, đổi khóa JWT, reset/đổi mật khẩu qua `API-33/34`, duyệt Creator qua `API-25`, tranh chấp login–reset mật khẩu và mất kết nối DB đạt `PASS` trên PostgreSQL 18.4 thử riêng (mô phỏng cập nhật DB trực tiếp cho ban/unban). `TC-05` đầy đủ chỉ còn chờ `API-23` (ban/unban). [Run CREATOR-MODULE-20261212-01](../project/status.md#creator-module-2026-12-12), [Run AUTH-SESSIONS-20261209-01](../project/status.md#auth-sessions-2026-12-09), [Run AUTH-PASSWORD-20261211-01](../project/status.md#password-reset-change-2026-12-11).
+Trạng thái: `PASS` đầy đủ trên PostgreSQL 18.4 thử riêng qua HTTP local (bao gồm vòng đời phiên/token/CSRF, logout, restart, đổi khóa JWT, reset/đổi mật khẩu qua `API-33/34`, duyệt Creator qua `API-25`, ban/unban qua `API-23`, tranh chấp login–reset mật khẩu và mất kết nối DB). [Run ADMIN-USERS-20261215-01](../project/status.md#admin-users-2026-12-15), [Run CREATOR-MODULE-20261212-01](../project/status.md#creator-module-2026-12-12), [Run AUTH-SESSIONS-20261209-01](../project/status.md#auth-sessions-2026-12-09), [Run AUTH-PASSWORD-20261211-01](../project/status.md#password-reset-change-2026-12-11).
 
 **Đầu vào và thao tác** — JWT sai chữ ký/claim/thuật toán, thiếu hoặc hết hạn cookie, thu hồi, logout một phiên, ban/unban, đổi/reset mật khẩu, approve, restart và lỗi DB. Thử đổi khóa JWT, login bằng mật khẩu cũ đang xử lý khi reset commit và API-39 từ nhiều tab. Kiểm tra `X-CSRF-Token` đúng/sai/thiếu và Origin. Gửi lại logout sau khi phiên bị thu hồi và thử Origin thiếu/sai/null. Gọi logout với cả Origin và phiên đều thiếu, rồi lặp với Origin hợp lệ. Thử logout không body và không Content-Type với phiên/CSRF hợp lệ.
 
@@ -140,7 +140,7 @@ Trạng thái: `NOT_RUN`.
 
 ## TC-07 Tìm kiếm và thể loại
 
-Trạng thái: `NOT_RUN`.
+Phần chuẩn hóa tìm kiếm tiếng Việt (`BR-009`) trên `API-22` đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run ADMIN-USERS-20261215-01](../project/status.md#admin-users-2026-12-15)). Kịch bản `TC-07` đầy đủ giữ `NOT_RUN` do `API-05/13/14/26` chưa triển khai.
 
 **Đầu vào và thao tác:** API-05/13/14/22/26: Son Tung/Sơn Tùng/đ-Đ/Unicode tổ hợp-tách/khoảng trắng, từ đảo thứ tự, %, _ và backslash; keyword 100/101 ký tự và 10/11 từ; genre/type/sort/pagination. Thử keyword có ký tự Unicode ngoài BMP, query lặp, ID ngoài miền và URL có một dấu / cuối. Thử slug viết hoa, dấu gạch sai vị trí, slug hợp lệ vắng, bỏ sort và gửi keyword vào API-14.
 
@@ -278,7 +278,7 @@ Trạng thái: `NOT_RUN`.
 
 ## TC-15 Quản trị tài khoản
 
-Trạng thái: `NOT_RUN`.
+Phần HTTP `API-22/23`, phân quyền Admin, cấm tự khóa/khóa Admin khác, thu hồi toàn bộ phiên, thao tác ban/unban lặp và đồng bộ thứ tự `playlist_tracks` (bằng fixture DB cho `genres`/`tracks`/`playlists`/`playlist_tracks`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run ADMIN-USERS-20261215-01](../project/status.md#admin-users-2026-12-15)). Kịch bản `TC-15` đầy đủ giữ `NOT_RUN` cho nhánh ẩn track qua `API-05/07` và chặn request audio mới qua `API-28/29` khi chưa triển khai module `Tracks`.
 
 **Đầu vào và thao tác:** Admin/Listener, user thường active/locked, chính Admin và Admin khác; API-22/23, login/protected/media trước/sau ban/unban. Thử Admin tự khóa, khóa Admin khác và người dùng thiếu quyền Admin gọi API-23. Chạy ban và unban hai lần trên cùng user và so mốc khóa, phiên, trạng thái hiển thị và thứ tự playlist.
 

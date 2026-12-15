@@ -39,8 +39,8 @@ export function parsePositiveInt(raw) {
   return parsed;
 }
 
-export function parsePaginationQuery(request, response) {
-  const fields = collectUnexpectedQueryFields(request, ['page', 'limit']);
+export function parsePaginationFields(request, allowedKeys = ['page', 'limit']) {
+  const fields = collectUnexpectedQueryFields(request, allowedKeys);
   let page = 1;
   let limit = 10;
 
@@ -72,6 +72,11 @@ export function parsePaginationQuery(request, response) {
     }
   }
 
+  return { page, limit, fields };
+}
+
+export function parsePaginationQuery(request, response) {
+  const { page, limit, fields } = parsePaginationFields(request);
   if (fields.length) {
     writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
     return undefined;

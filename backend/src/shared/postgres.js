@@ -1,5 +1,25 @@
+const PLAYLIST_VISIBILITY_LOCK_CLASS_ID = 0x53575056;
+const PLAYLIST_VISIBILITY_LOCK_OBJECT_ID = 1;
+
 export function withTransaction(prisma, run) {
   return prisma.$transaction(run, { isolationLevel: 'ReadCommitted', maxWait: 3000, timeout: 5000 });
+}
+
+export function acquirePlaylistVisibilityLock(tx, mode = 'exclusive') {
+  if (mode === 'shared') {
+    return tx.$executeRaw`
+      SELECT pg_advisory_xact_lock_shared(
+        ${PLAYLIST_VISIBILITY_LOCK_CLASS_ID}::integer,
+        ${PLAYLIST_VISIBILITY_LOCK_OBJECT_ID}::integer
+      )
+    `;
+  }
+  return tx.$executeRaw`
+    SELECT pg_advisory_xact_lock(
+      ${PLAYLIST_VISIBILITY_LOCK_CLASS_ID}::integer,
+      ${PLAYLIST_VISIBILITY_LOCK_OBJECT_ID}::integer
+    )
+  `;
 }
 
 export async function databaseNow(tx) {

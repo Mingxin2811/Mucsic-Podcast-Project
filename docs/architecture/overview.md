@@ -35,7 +35,7 @@ Sơ đồ là kiến trúc đích. Bản hiện tại chạy local trên Windows
 
 ## Tổ chức mã đã có
 
-[Entrypoint](../../backend/src/server.js) đọc cấu hình và khởi động [HTTP server](../../backend/src/app.js) với PostgreSQL. Local mặc định bind loopback. `app.js` đóng vai trò composition root: lắp router, guards, `userAccess` và job dọn OTP của Auth qua [giao diện Auth](../../backend/src/modules/auth/index.js), đồng thời lắp router và `getProfileSummary` của Creator qua [giao diện Creator](../../backend/src/modules/creator/index.js) mà không tạo phụ thuộc vòng. Auth xử lý trọn bộ 10 API (`API-01/02/03/04/30/31/32/33/34/39`), Creator xử lý trọn bộ 5 API (`API-24/25/35/36/37`). Gmail SMTP dùng cho demo và được giả lập khi kiểm thử tích hợp. [Bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [bằng chứng OTP](../project/status.md#gmail-smtp-2026-12-02).
+[Entrypoint](../../backend/src/server.js) đọc cấu hình và khởi động [HTTP server](../../backend/src/app.js) với PostgreSQL. Local mặc định bind loopback. `app.js` đóng vai trò composition root: lắp `router`, `adminRouter`, `guards`, `userAccess` và job dọn OTP của Auth qua [giao diện Auth](../../backend/src/modules/auth/index.js), lắp `router`, `getProfileSummary` và `getProfileSummaries` của Creator qua [giao diện Creator](../../backend/src/modules/creator/index.js), đồng thời tiêm khung `syncCreatorTrackVisibility` của Playlists qua [giao diện Playlists](../../backend/src/modules/playlists/index.js) mà không tạo phụ thuộc vòng. Auth xử lý trọn bộ 10 API Auth (`API-01/02/03/04/30/31/32/33/34/39`) cùng 2 API quản trị tài khoản (`API-22/23`), Creator xử lý trọn bộ 5 API (`API-24/25/35/36/37`). Gmail SMTP dùng cho demo và được giả lập khi kiểm thử tích hợp. [Bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [bằng chứng OTP](../project/status.md#gmail-smtp-2026-12-02).
 
 <a id="modular-monolith"></a>
 
@@ -45,10 +45,10 @@ Một tiến trình Express dùng chung PostgreSQL. Mỗi module có điểm và
 
 | Module | Trách nhiệm | Hiện trạng |
 | --- | --- | --- |
-| Auth | Tài khoản, vai trò, OTP, phiên và thông tin xác thực | Trọn bộ 10 API (`API-01/02/03/04/30/31/32/33/34/39`), session/CSRF guards và job dọn lịch sử OTP đăng ký/reset đã triển khai. |
-| Creator | Nộp, duyệt, xem lịch sử hồ sơ và quản lý thông tin kênh | Trọn bộ 5 API (`API-24/25/35/36/37`) và đọc `getProfileSummary` qua `index.js` đã triển khai và kiểm chứng. |
+| Auth | Tài khoản, vai trò, OTP, phiên, xác thực và quản trị tài khoản | Trọn bộ 10 API Auth (`API-01/02/03/04/30/31/32/33/34/39`), 2 API Admin Users (`API-22/23`), session/CSRF guards và job dọn lịch sử OTP đăng ký/reset đã triển khai. |
+| Creator | Nộp, duyệt, xem lịch sử hồ sơ và quản lý thông tin kênh | Trọn bộ 5 API (`API-24/25/35/36/37`), đọc `getProfileSummary` và `getProfileSummaries` qua `index.js` đã triển khai và kiểm chứng. |
 | Tracks | Thể loại, tìm kiếm, upload, phát audio và đếm lượt nghe | Thiết kế đích |
-| Playlists | Playlist cá nhân, thành viên và thứ tự track | Thiết kế đích |
+| Playlists | Playlist cá nhân, thành viên và thứ tự track | Đã mở khung nội bộ `syncCreatorTrackVisibility` qua `index.js`; 8 API playlist ở mức thiết kế đích. |
 
 Các route quản trị gọi nghiệp vụ của module tương ứng. Khi ghi liên module, tầng ứng dụng điều phối các thao tác qua giao diện module và truyền cùng Prisma transaction client `tx`. Khi đọc tổng hợp như `/me`, tầng ứng dụng ghép thông tin tài khoản và kênh từ Auth và Creator. [Sở hữu dữ liệu](data-model.md#module-data-ownership), [giao dịch](data-model.md#business-transactions).
 
