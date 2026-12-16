@@ -1,6 +1,6 @@
 # Hiện trạng và bằng chứng
 
-Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [tab Phê duyệt Creator Admin (SCR10)](#frontend-admin-creator-review-2026-12-16), [tích hợp hồ sơ và Creator Hub (SCR12)](#frontend-profile-creator-2026-12-16), [quản trị tài khoản Admin](#admin-users-2026-12-15), [module Creator](#creator-module-2026-12-12), [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
+Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [tab Quản lý người dùng Admin (SCR10)](#frontend-admin-users-2026-12-16), [tab Phê duyệt Creator Admin (SCR10)](#frontend-admin-creator-review-2026-12-16), [tích hợp hồ sơ và Creator Hub (SCR12)](#frontend-profile-creator-2026-12-16), [quản trị tài khoản Admin](#admin-users-2026-12-15), [module Creator](#creator-module-2026-12-12), [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
 
 ## Kiểm kê và kiểm tra lịch sử 11/11/2026
 
@@ -446,4 +446,19 @@ Run ID **FRONTEND-SCR10-20261216-01**, Asia/Saigon. Phạm vi: `frontend/` (`src
 | Trình duyệt — Phối hợp PB46 trên `SCR12` | `PASS` | Listener thấy trạng thái `Bị từ chối` và lý do từ chối trên `SCR12`, nộp lại hồ sơ mới (`201`), sau khi Admin duyệt (`200`) tải lại `SCR12` thấy `Đã phê duyệt` và mở khóa `Creator Studio`. |
 
 Giới hạn: Tab 2 (Quản lý người dùng) và Tab 3 (Kiểm duyệt nội dung) trên `SCR10_AdminPortal.jsx` giữ nguyên ngoài phạm vi tác vụ.
+
+<a id="frontend-admin-users-2026-12-16"></a>
+
+## Tích hợp tab Quản lý người dùng trên Admin Portal (SCR10 / PI12) ngày 16/12/2026
+
+Run ID **FRONTEND-SCR10-USERS-20261216-01**, Asia/Saigon. Phạm vi: `frontend/` (`src/api/services/admin.js`, `src/contexts/AuthContext.jsx`, `src/pages/SCR10_AdminPortal.jsx`) chạy trên `http://localhost:5173` proxy `/api` tới backend `127.0.0.1:3000` và PostgreSQL 18.6 local; đồng thời kiểm chứng lại bộ test backend trên DB thử riêng `soundwave_test_pi12`. Dữ liệu thử đã được dọn sạch sau khi chạy. [Kế hoạch PI12](../plans/2026-12-16-frontend-admin-users-pi12.md).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm.cmd run lint` và `npm.cmd test` (`backend/` trên `soundwave_test_pi12`) | `PASS` | ESLint thoát `0`; **52/52 test `PASS`** (gồm 5 test `API-22/23`, khóa advisory `DEC-022`, đồng bộ `playlist_tracks`, `BR-009`, `TC-05`, `TC-15`). |
+| `npm.cmd run build` (`frontend/`) | `PASS` | Vite 6.4.6 build production thành công trong 3.58s (`1633 modules`). |
+| Trình duyệt — Phân quyền, danh sách, tìm/lọc & phân trang (`API-22`) | `PASS` | Listener vào `/admin` bị chuyển hướng về `/` không gọi `/api/admin/`. Admin mở Tab 2 thấy danh sách phân trang (`Trang 1 / 2` → `Trang 2 / 2`), bảo vệ tự khóa (`Hiện tại`) và Admin khác (`Quản trị viên`), tìm tiếng Việt không dấu (`nguyen van son` → `Nguyễn Văn Sơn`), chặn từ khóa `> 100` ký tự, lọc vai trò `Creator` (`Kênh: Kênh Nhạc Thử PI12`) và lọc trạng thái `Đã khóa`. |
+| Trình duyệt — Khóa/mở khóa, CSRF, thu hồi phiên & DB track/playlist (`API-23`) | `PASS` | Xác nhận khóa/mở khóa gửi `PATCH /api/admin/users/:id/status` kèm `X-CSRF-Token` (`200`); khóa Creator thu hồi phiên cũ (`401`) và chặn đăng nhập lại (`401`), giữ nguyên `tracks.deleted_at` và đồng bộ `playlist_tracks`; mở khóa giữ phiên cũ `401`, cho phép đăng nhập mới (`200`) và khôi phục vị trí hiển thị track chưa gỡ trong `playlist_tracks` (track đã xóa mềm giữ ở cuối). |
+
+Giới hạn: Tab 3 (Kiểm duyệt nội dung) trên `SCR10_AdminPortal.jsx` giữ nguyên hiện trạng ngoài phạm vi tác vụ.
 

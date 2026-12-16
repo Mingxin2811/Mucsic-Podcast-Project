@@ -259,20 +259,6 @@ export const AuthProvider = ({ children }) => {
     setCurrentUser(null);
   }, []);
 
-  const adminToggleUserStatus = (userId) => {
-    setUsers(prev => prev.map(u => {
-      if (u.id === userId) {
-        const isLocked = !!u.deleted_at;
-        return {
-          ...u,
-          deleted_at: isLocked ? null : new Date().toISOString(),
-        };
-      }
-      return u;
-    }));
-    showToast('Đã cập nhật trạng thái tài khoản thành công', 'info');
-  };
-
   return (
     <AuthContext.Provider
       value={{
@@ -291,7 +277,6 @@ export const AuthProvider = ({ children }) => {
         authorizedFetch,
         refreshCurrentUser,
         handleUnauthorized,
-        adminToggleUserStatus,
         openModal,
         closeModal,
         showToast,

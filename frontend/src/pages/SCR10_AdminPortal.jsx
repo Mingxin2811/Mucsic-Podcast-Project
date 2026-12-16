@@ -3,17 +3,38 @@ import {
   ShieldCheck, UserCheck, Users, FileX, Check,
   X, Lock, Unlock, AlertTriangle, ShieldAlert,
   RefreshCw, Loader2, ChevronLeft, ChevronRight,
-  CheckCircle2, AlertCircle, Calendar,
+  CheckCircle2, AlertCircle, Calendar, Search,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useMusic } from '../contexts/MusicContext';
 import { UserAvatar } from '../components/common/UserAvatar';
 import {
+  fetchAdminUsers,
   fetchPendingCreatorApplications,
   reviewCreatorApplication,
+  updateAdminUserStatus,
 } from '../api/services/admin';
 
 const PENDING_PAGE_LIMIT = 10;
+const USERS_PAGE_LIMIT = 10;
+const SEARCH_KEYWORD_MAX_LENGTH = 100;
+const SEARCH_KEYWORD_MAX_TERMS = 10;
+
+function validateSearchKeyword(raw) {
+  if (raw.includes('\0')) {
+    return 'Từ khóa tìm kiếm chứa ký tự không được hỗ trợ.';
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (Array.from(trimmed.normalize('NFC')).length > SEARCH_KEYWORD_MAX_LENGTH) {
+    return `Từ khóa tìm kiếm tối đa ${SEARCH_KEYWORD_MAX_LENGTH} ký tự.`;
+  }
+  const terms = trimmed.replace(/\s+/g, ' ').split(' ');
+  if (terms.length > SEARCH_KEYWORD_MAX_TERMS) {
+    return `Từ khóa tìm kiếm tối đa ${SEARCH_KEYWORD_MAX_TERMS} từ.`;
+  }
+  return '';
+}
 
 function formatDateTime(isoString) {
   if (!isoString) return '—';
@@ -29,11 +50,10 @@ function formatDateTime(isoString) {
 }
 
 export const SCR10_AdminPortal = () => {
-  const { currentUser, users, authorizedFetch, adminToggleUserStatus, showToast } = useAuth();
+  const { currentUser, authorizedFetch, showToast } = useAuth();
   const { tracks, adminToggleTrackViolation } = useMusic();
 
   const [activeTab, setActiveTab] = useState('tab1'); // 'tab1' | 'tab2' | 'tab3'
-  const [userRoleFilter, setUserRoleFilter] = useState('all');
 
   // Tab 1: Pending creator applications state (API-24 / API-25)
   const [pendingApplications, setPendingApplications] = useState([]);
@@ -53,6 +73,27 @@ export const SCR10_AdminPortal = () => {
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [rejectValidationError, setRejectValidationError] = useState('');
+
+  // Tab 2: Admin users management state (API-22 / API-23)
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [usersPagination, setUsersPagination] = useState({
+    page: 1,
+    limit: USERS_PAGE_LIMIT,
+    total: 0,
+  });
+  const [usersPage, setUsersPage] = useState(1);
+  const [userRoleFilter, setUserRoleFilter] = useState('all');
+  const [userStatusFilter, setUserStatusFilter] = useState('all');
+  const [userSearchInput, setUserSearchInput] = useState('');
+  const [userKeyword, setUserKeyword] = useState('');
+  const [userSearchValidationError, setUserSearchValidationError] = useState('');
+  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
+  const [isRefreshingUsers, setIsRefreshingUsers] = useState(false);
+  const [usersError, setUsersError] = useState('');
+  const [usersSuccess, setUsersSuccess] = useState('');
+  const [togglingUserId, setTogglingUserId] = useState(null);
+  const [statusTarget, setStatusTarget] = useState(null);
+  const [statusModalError, setStatusModalError] = useState('');
 
   const isAdmin = currentUser?.role === 'admin';
 
@@ -103,6 +144,170 @@ export const SCR10_AdminPortal = () => {
     if (!isAdmin) return;
     loadPendingApplications(pendingPage);
   }, [isAdmin, pendingPage, loadPendingApplications]);
+
+  const loadAdminUsers = useCallback(async ({
+    page = usersPage,
+    role = userRoleFilter,
+    status = userStatusFilter,
+    keyword = userKeyword,
+  } = {}, { isRefresh = false } = {}) => {
+    if (!isAdmin) return;
+
+    if (isRefresh) {
+      setIsRefreshingUsers(true);
+    } else {
+      setIsLoadingUsers(true);
+    }
+    setUsersError('');
+
+    try {
+      const result = await fetchAdminUsers(authorizedFetch, {
+        page,
+        limit: USERS_PAGE_LIMIT,
+        role,
+        status,
+        keyword,
+      });
+
+      if (result.ok) {
+        const items = Array.isArray(result.data) ? result.data : [];
+        const paginationData = result.pagination || {
+          page,
+          limit: USERS_PAGE_LIMIT,
+          total: items.length,
+        };
+        setAdminUsers(items);
+        setUsersPagination(paginationData);
+        return;
+      }
+
+      if (result.status !== 401) {
+        const message =
+          result.status === 0
+            ? 'Không thể kết nối máy chủ. Vui lòng thử lại.'
+            : result.status === 403
+              ? 'Bạn không có quyền truy cập danh sách tài khoản.'
+              : result.error?.message || 'Không tải được danh sách tài khoản.';
+        setUsersError(message);
+      }
+    } finally {
+      setIsLoadingUsers(false);
+      setIsRefreshingUsers(false);
+    }
+  }, [authorizedFetch, isAdmin, userKeyword, userRoleFilter, userStatusFilter, usersPage]);
+
+  useEffect(() => {
+    if (!isAdmin || activeTab !== 'tab2') return;
+    loadAdminUsers({
+      page: usersPage,
+      role: userRoleFilter,
+      status: userStatusFilter,
+      keyword: userKeyword,
+    });
+  }, [activeTab, isAdmin, loadAdminUsers, userKeyword, userRoleFilter, userStatusFilter, usersPage]);
+
+  const handleSearchUsersSubmit = (e) => {
+    e.preventDefault();
+    const validationError = validateSearchKeyword(userSearchInput);
+    if (validationError) {
+      setUserSearchValidationError(validationError);
+      return;
+    }
+    setUserSearchValidationError('');
+    setUsersSuccess('');
+    const nextKeyword = userSearchInput.trim();
+    if (nextKeyword === userKeyword && usersPage === 1) {
+      loadAdminUsers({ page: 1, role: userRoleFilter, status: userStatusFilter, keyword: nextKeyword }, { isRefresh: true });
+      return;
+    }
+    setUsersPage(1);
+    setUserKeyword(nextKeyword);
+  };
+
+  const handleResetUserFilters = () => {
+    setUserSearchInput('');
+    setUserSearchValidationError('');
+    setUsersError('');
+    setUsersSuccess('');
+    setUserRoleFilter('all');
+    setUserStatusFilter('all');
+    setUserKeyword('');
+    setUsersPage(1);
+  };
+
+  const openStatusModal = (user, action) => {
+    if (togglingUserId !== null) return;
+    setStatusTarget({ user, action });
+    setStatusModalError('');
+  };
+
+  const closeStatusModal = () => {
+    if (togglingUserId !== null) return;
+    setStatusTarget(null);
+    setStatusModalError('');
+  };
+
+  const handleConfirmStatusChange = async () => {
+    if (!statusTarget || togglingUserId !== null) return;
+    const { user, action } = statusTarget;
+
+    setTogglingUserId(user.id);
+    setStatusModalError('');
+    setUsersError('');
+    setUsersSuccess('');
+
+    try {
+      const result = await updateAdminUserStatus(authorizedFetch, user.id, action);
+
+      if (result.ok) {
+        const msg = result.message || (
+          action === 'ban'
+            ? `Đã khóa tài khoản #${user.id} (${user.username}).`
+            : `Đã mở khóa tài khoản #${user.id} (${user.username}).`
+        );
+        setUsersSuccess(msg);
+        showToast(msg, action === 'ban' ? 'info' : 'success');
+        setStatusTarget(null);
+
+        const shouldStepBack =
+          userStatusFilter !== 'all' &&
+          adminUsers.length <= 1 &&
+          usersPage > 1;
+        if (shouldStepBack) {
+          setUsersPage((p) => Math.max(1, p - 1));
+        } else {
+          await loadAdminUsers(
+            { page: usersPage, role: userRoleFilter, status: userStatusFilter, keyword: userKeyword },
+            { isRefresh: true },
+          );
+        }
+        return;
+      }
+
+      if (result.status !== 401) {
+        const errMsg =
+          result.status === 403
+            ? result.error?.message || 'Không thể thay đổi trạng thái khóa của chính mình hoặc tài khoản Admin khác.'
+            : result.status === 404
+              ? result.error?.message || 'Không tìm thấy tài khoản người dùng.'
+              : result.status === 0
+                ? 'Không thể kết nối máy chủ. Vui lòng thử lại.'
+                : result.error?.message || 'Không thể cập nhật trạng thái tài khoản lúc này.';
+        setStatusModalError(errMsg);
+        showToast(errMsg, 'error');
+
+        if (result.status === 404) {
+          setStatusTarget(null);
+          await loadAdminUsers(
+            { page: usersPage, role: userRoleFilter, status: userStatusFilter, keyword: userKeyword },
+            { isRefresh: true },
+          );
+        }
+      }
+    } finally {
+      setTogglingUserId(null);
+    }
+  };
 
   const reloadAfterReview = useCallback(async () => {
     const nextPage = pendingApplications.length <= 1 && pendingPage > 1
@@ -262,11 +467,9 @@ export const SCR10_AdminPortal = () => {
   const totalPages = Math.max(1, Math.ceil(totalPending / (pendingPagination.limit || PENDING_PAGE_LIMIT)));
   const trimmedReasonCount = Array.from(rejectionReason.trim()).length;
 
-  // Tab 2: Filtered users list
-  const filteredUsers = users.filter(u => {
-    if (userRoleFilter === 'all') return true;
-    return u.role === userRoleFilter;
-  });
+  const totalUsers = usersPagination.total ?? 0;
+  const totalUserPages = Math.max(1, Math.ceil(totalUsers / (usersPagination.limit || USERS_PAGE_LIMIT)));
+  const hasActiveUserFilters = userRoleFilter !== 'all' || userStatusFilter !== 'all' || Boolean(userKeyword);
 
   return (
     <div className="space-y-6 pb-16">
@@ -592,89 +795,400 @@ export const SCR10_AdminPortal = () => {
       {/* TAB 2: QUẢN LÝ NGƯỜI DÙNG [UC10] */}
       {activeTab === 'tab2' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-400">Lọc theo vai trò:</span>
-              <div className="flex gap-1 bg-[#161922] p-1 rounded-xl border border-[#242938]">
-                {['all', 'listener', 'creator', 'admin'].map((role) => (
-                  <button
-                    key={role}
-                    onClick={() => setUserRoleFilter(role)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold capitalize transition-colors
-                      ${userRoleFilter === role ? 'bg-[#242b3b] text-white' : 'text-gray-400 hover:text-white'}`}
-                  >
-                    {role === 'all' ? 'Tất cả' : role}
-                  </button>
-                ))}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                Danh sách tài khoản hệ thống ({totalUsers})
+              </h3>
+              <p className="text-xs text-gray-400 mt-0.5">
+                Tìm kiếm theo email hoặc tên hiển thị, lọc vai trò/trạng thái và khóa/mở khóa tài khoản (SCR10 / UC10)
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => loadAdminUsers(
+                { page: usersPage, role: userRoleFilter, status: userStatusFilter, keyword: userKeyword },
+                { isRefresh: true },
+              )}
+              disabled={isLoadingUsers || isRefreshingUsers || togglingUserId !== null}
+              className="self-start lg:self-auto px-3 py-1.5 rounded-xl bg-[#181c26] hover:bg-[#222838] border border-[#2a3142] text-xs font-semibold text-gray-200 flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingUsers ? 'animate-spin' : ''}`} />
+              <span>Làm mới</span>
+            </button>
+          </div>
+
+          {/* Search & Filters */}
+          <div className="bg-[#141720] border border-[#212634] rounded-2xl p-4 space-y-3">
+            <form onSubmit={handleSearchUsersSubmit} className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={userSearchInput}
+                  onChange={(e) => {
+                    setUserSearchInput(e.target.value);
+                    if (userSearchValidationError) setUserSearchValidationError('');
+                  }}
+                  placeholder="Tìm theo email hoặc tên hiển thị (hỗ trợ tiếng Việt không dấu)..."
+                  aria-label="Tìm kiếm tài khoản"
+                  className="w-full rounded-xl border border-[#2a3142] bg-[#0f1219] pl-9 pr-3 py-2 text-xs text-white placeholder-gray-500 focus:border-[#2fd17b]/60 focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isLoadingUsers || isRefreshingUsers}
+                className="px-4 py-2 rounded-xl bg-[#142e22] hover:bg-[#1e4734] border border-[#2fd17b]/40 text-[#2fd17b] text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>Tìm kiếm</span>
+              </button>
+              {hasActiveUserFilters && (
+                <button
+                  type="button"
+                  onClick={handleResetUserFilters}
+                  disabled={isLoadingUsers || isRefreshingUsers}
+                  className="px-3 py-2 rounded-xl bg-[#181c26] hover:bg-[#222838] border border-[#2a3142] text-xs font-semibold text-gray-300 disabled:opacity-50"
+                >
+                  Xóa lọc
+                </button>
+              )}
+            </form>
+
+            {userSearchValidationError && (
+              <p className="text-xs text-rose-400 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>{userSearchValidationError}</span>
+              </p>
+            )}
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-gray-400">Vai trò:</span>
+                <div className="flex flex-wrap gap-1 bg-[#161922] p-1 rounded-xl border border-[#242938]">
+                  {[
+                    { value: 'all', label: 'Tất cả' },
+                    { value: 'listener', label: 'Listener' },
+                    { value: 'creator', label: 'Creator' },
+                    { value: 'admin', label: 'Admin' },
+                  ].map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => {
+                        setUsersPage(1);
+                        setUserRoleFilter(item.value);
+                        setUsersSuccess('');
+                      }}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors
+                        ${userRoleFilter === item.value ? 'bg-[#242b3b] text-white' : 'text-gray-400 hover:text-white'}`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-gray-400">Trạng thái:</span>
+                <div className="flex flex-wrap gap-1 bg-[#161922] p-1 rounded-xl border border-[#242938]">
+                  {[
+                    { value: 'all', label: 'Tất cả' },
+                    { value: 'active', label: 'Hoạt động' },
+                    { value: 'banned', label: 'Đã khóa' },
+                  ].map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => {
+                        setUsersPage(1);
+                        setUserStatusFilter(item.value);
+                        setUsersSuccess('');
+                      }}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors
+                        ${userStatusFilter === item.value ? 'bg-[#242b3b] text-white' : 'text-gray-400 hover:text-white'}`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-            <span className="text-xs text-gray-400">Tổng cộng {filteredUsers.length} tài khoản</span>
           </div>
+
+          {usersSuccess && (
+            <div className="flex items-center gap-2 rounded-xl border border-[#2fd17b]/40 bg-[#142e22] px-4 py-3 text-xs text-[#2fd17b]">
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <span>{usersSuccess}</span>
+            </div>
+          )}
+
+          {usersError && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-xs text-rose-300">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{usersError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => loadAdminUsers(
+                  { page: usersPage, role: userRoleFilter, status: userStatusFilter, keyword: userKeyword },
+                  { isRefresh: true },
+                )}
+                className="px-2.5 py-1 rounded-lg bg-rose-900/60 hover:bg-rose-900 text-rose-200 font-semibold flex-shrink-0"
+              >
+                Thử lại
+              </button>
+            </div>
+          )}
 
           <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden shadow-md">
             <div className="grid grid-cols-12 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 border-b border-[#1f2433]">
               <span className="col-span-4">Tài khoản</span>
-              <span className="col-span-3">Vai trò & Quyền</span>
+              <span className="col-span-3">Vai trò & Kênh</span>
               <span className="col-span-3">Trạng thái</span>
               <span className="col-span-2 text-right">Khóa / Mở</span>
             </div>
 
-            <div className="divide-y divide-[#1b202c]">
-              {filteredUsers.map((u) => {
-                const isLocked = !!u.deleted_at;
-                const isSelf = u.id === currentUser.id;
+            {isLoadingUsers ? (
+              <div className="py-16 flex items-center justify-center gap-2 text-xs text-gray-400">
+                <Loader2 className="w-4 h-4 animate-spin text-[#2fd17b]" />
+                <span>Đang tải danh sách tài khoản...</span>
+              </div>
+            ) : adminUsers.length === 0 ? (
+              <div className="py-16 text-center text-gray-500 text-xs">
+                Không tìm thấy tài khoản nào phù hợp với điều kiện lọc hiện tại.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#1b202c]">
+                {adminUsers.map((u) => {
+                  const isLocked = Boolean(u.deletedAt);
+                  const isSelf = u.id === currentUser.id;
+                  const isTargetAdmin = u.role === 'admin';
+                  const isUserToggling = togglingUserId === u.id;
+                  const isAnyToggling = togglingUserId !== null;
 
-                return (
-                  <div key={u.id} className="grid grid-cols-12 items-center px-5 py-3.5 hover:bg-[#181c26] transition-colors">
-                    <div className="col-span-4 flex items-center gap-3 overflow-hidden">
-                      <img src={u.avatar_url} alt={u.username} className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
-                      <div className="overflow-hidden">
-                        <p className="text-xs font-bold text-white truncate">{u.username}</p>
-                        <p className="text-[11px] text-gray-400 truncate">{u.email}</p>
+                  return (
+                    <div key={u.id} className="grid grid-cols-12 items-center px-5 py-3.5 hover:bg-[#181c26] transition-colors gap-2">
+                      <div className="col-span-4 flex items-center gap-3 overflow-hidden">
+                        <UserAvatar src={u.avatarUrl} alt={u.username} className="w-8 h-8 rounded-full" />
+                        <div className="overflow-hidden">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-mono font-bold text-gray-300 bg-[#1f2433] border border-[#2c3347] px-1.5 py-0.5 rounded">
+                              #{u.id}
+                            </span>
+                            <p className="text-xs font-bold text-white truncate">{u.username}</p>
+                          </div>
+                          <p className="text-[11px] text-gray-400 truncate mt-0.5">{u.email}</p>
+                        </div>
+                      </div>
+
+                      <div className="col-span-3 space-y-1 overflow-hidden pr-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border
+                            ${u.role === 'admin' ? 'bg-amber-950/60 text-amber-300 border-amber-500/30' : ''}
+                            ${u.role === 'creator' ? 'bg-[#142e22] text-[#2fd17b] border-[#2fd17b]/30' : ''}
+                            ${u.role === 'listener' ? 'bg-[#1f2433] text-gray-300 border-gray-700' : ''}
+                          `}>
+                            {u.role}
+                          </span>
+                          {u.creatorStatus && u.creatorStatus !== 'none' && (
+                            <span className="text-[10px] text-gray-400 truncate">
+                              • Creator: {u.creatorStatus}
+                            </span>
+                          )}
+                        </div>
+                        {u.channelName && (
+                          <p className="text-[11px] text-[#2fd17b] truncate">
+                            Kênh: {u.channelName}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="col-span-3 text-xs space-y-1">
+                        <div>
+                          {isLocked ? (
+                            <span className="text-[10px] font-bold text-rose-400 bg-rose-950/60 border border-rose-500/30 px-2 py-0.5 rounded">
+                              Đã bị khóa
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded">
+                              Bình thường
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-gray-400">
+                          {isLocked
+                            ? `Khóa lúc: ${formatDateTime(u.deletedAt)}`
+                            : u.emailVerifiedAt
+                              ? `Tạo: ${formatDateTime(u.createdAt)}`
+                              : 'Chưa xác minh email'}
+                        </p>
+                      </div>
+
+                      <div className="col-span-2 flex items-center justify-end">
+                        {isSelf ? (
+                          <span className="text-[11px] text-gray-500 italic">Hiện tại</span>
+                        ) : isTargetAdmin ? (
+                          <span className="text-[11px] text-gray-500 italic">Quản trị viên</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openStatusModal(u, isLocked ? 'unban' : 'ban')}
+                            disabled={isAnyToggling}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed
+                              ${isLocked
+                                ? 'bg-emerald-950/60 text-emerald-400 hover:bg-emerald-900 border border-emerald-500/30'
+                                : 'bg-rose-950/60 text-rose-300 hover:bg-rose-900 border border-rose-500/30'}`}
+                          >
+                            {isUserToggling ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : isLocked ? (
+                              <Unlock className="w-3.5 h-3.5" />
+                            ) : (
+                              <Lock className="w-3.5 h-3.5" />
+                            )}
+                            <span>{isLocked ? 'Mở khóa' : 'Khóa'}</span>
+                          </button>
+                        )}
                       </div>
                     </div>
+                  );
+                })}
+              </div>
+            )}
 
-                    <div className="col-span-3">
-                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border
-                        ${u.role === 'admin' ? 'bg-amber-950/60 text-amber-300 border-amber-500/30' : ''}
-                        ${u.role === 'creator' ? 'bg-[#142e22] text-[#2fd17b] border-[#2fd17b]/30' : ''}
-                        ${u.role === 'listener' ? 'bg-[#1f2433] text-gray-300 border-gray-700' : ''}
-                      `}>
-                        {u.role}
-                      </span>
-                    </div>
+            {/* Pagination Footer */}
+            {!isLoadingUsers && totalUsers > 0 && (
+              <div className="flex items-center justify-between px-5 py-3 border-t border-[#1f2433] bg-[#12151d] text-xs text-gray-400">
+                <span>
+                  Trang <strong className="text-white">{usersPagination.page}</strong> / {totalUserPages} • Tổng {totalUsers} tài khoản
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setUsersPage((p) => Math.max(1, p - 1))}
+                    disabled={usersPage <= 1 || isRefreshingUsers || togglingUserId !== null}
+                    className="px-2.5 py-1 rounded-lg bg-[#181c26] hover:bg-[#222838] border border-[#2a3142] text-gray-200 flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Trước</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUsersPage((p) => Math.min(totalUserPages, p + 1))}
+                    disabled={usersPage >= totalUserPages || isRefreshingUsers || togglingUserId !== null}
+                    className="px-2.5 py-1 rounded-lg bg-[#181c26] hover:bg-[#222838] border border-[#2a3142] text-gray-200 flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span>Sau</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
-                    <div className="col-span-3 text-xs">
-                      {isLocked ? (
-                        <span className="text-[10px] font-bold text-rose-400 bg-rose-950/60 border border-rose-500/30 px-2 py-0.5 rounded">
-                          Đã bị khóa
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded">
-                          Bình thường
-                        </span>
-                      )}
-                    </div>
+      {/* Ban / Unban Confirmation Modal */}
+      {statusTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="user-status-modal-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-[#262c3b] bg-[#141720] p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h4 id="user-status-modal-title" className="text-base font-bold text-white">
+                  {statusTarget.action === 'ban'
+                    ? `Xác nhận khóa tài khoản #${statusTarget.user.id}`
+                    : `Xác nhận mở khóa tài khoản #${statusTarget.user.id}`}
+                </h4>
+                <p className="text-xs text-gray-400 mt-1">
+                  Tài khoản: <strong className="text-gray-200">{statusTarget.user.username}</strong> ({statusTarget.user.email})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeStatusModal}
+                disabled={togglingUserId !== null}
+                className="text-gray-400 hover:text-white disabled:opacity-50"
+                aria-label="Đóng hộp thoại xác nhận"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-                    <div className="col-span-2 flex items-center justify-end">
-                      {!isSelf ? (
-                        <button
-                          onClick={() => adminToggleUserStatus(u.id)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors
-                            ${isLocked 
-                              ? 'bg-emerald-950/60 text-emerald-400 hover:bg-emerald-900 border border-emerald-500/30' 
-                              : 'bg-rose-950/60 text-rose-300 hover:bg-rose-900 border border-rose-500/30'}`}
-                        >
-                          {isLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                          <span>{isLocked ? 'Mở khóa' : 'Khóa'}</span>
-                        </button>
-                      ) : (
-                        <span className="text-[11px] text-gray-500 italic">Hiện tại</span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="rounded-xl border border-[#242938] bg-[#0f1219] p-3.5 text-xs text-gray-300 space-y-1.5">
+              {statusTarget.action === 'ban' ? (
+                <>
+                  <p>
+                    Tài khoản sẽ bị đánh dấu khóa mềm và <strong className="text-rose-300">thu hồi toàn bộ phiên đăng nhập ngay lập tức</strong>.
+                  </p>
+                  {statusTarget.user.role === 'creator' && (
+                    <p className="text-amber-300/90">
+                      Với tài khoản Creator, các tác phẩm đang hiển thị sẽ tạm ẩn và thứ tự playlist liên quan sẽ được đồng bộ lại trong cùng giao dịch.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p>
+                    Tài khoản sẽ được mở khóa và người dùng <strong className="text-emerald-300">cần đăng nhập lại</strong> để tạo phiên mới.
+                  </p>
+                  {statusTarget.user.role === 'creator' && (
+                    <p className="text-gray-400">
+                      Với tài khoản Creator, hệ thống chỉ hiển thị lại các tác phẩm chưa bị gỡ riêng và cập nhật lại thứ tự playlist liên quan.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+
+            {statusModalError && (
+              <p className="text-xs text-rose-400 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>{statusModalError}</span>
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={closeStatusModal}
+                disabled={togglingUserId !== null}
+                className="px-4 py-2 rounded-xl border border-[#2a3142] bg-[#181c26] hover:bg-[#222838] text-xs font-semibold text-gray-300 disabled:opacity-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmStatusChange}
+                disabled={togglingUserId !== null}
+                className={`px-4 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed
+                  ${statusTarget.action === 'ban'
+                    ? 'border-rose-500/40 bg-rose-950/70 hover:bg-rose-900 text-rose-200'
+                    : 'border-emerald-500/40 bg-emerald-950/70 hover:bg-emerald-900 text-emerald-200'}`}
+              >
+                {togglingUserId === statusTarget.user.id ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Đang xử lý...</span>
+                  </>
+                ) : statusTarget.action === 'ban' ? (
+                  <>
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Xác nhận khóa</span>
+                  </>
+                ) : (
+                  <>
+                    <Unlock className="w-3.5 h-3.5" />
+                    <span>Xác nhận mở khóa</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
