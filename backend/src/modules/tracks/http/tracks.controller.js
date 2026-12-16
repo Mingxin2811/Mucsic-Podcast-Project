@@ -21,7 +21,11 @@ import {
 } from '../infrastructure/media-processor.js';
 import { evaluateAudioPreconditions, parseByteRange } from './range.js';
 import {
+  parseGenreDetailRequest,
   parseMyUploadsQuery,
+  parsePublicTracksQuery,
+  parseTrackIdOnlyRequest,
+  parseTrendingQuery,
   parseUpdateTrackMultipart,
   parseUploadMultipart,
   updateTrackJsonBody,
@@ -227,6 +231,73 @@ export function createTracksController({ service, storage, processor }) {
   }
 
   return {
+    async listGenres(request, response) {
+      if (rejectUnexpectedQuery(request, response)) return;
+      const data = await service.listGenres();
+      response.status(200).json({
+        success: true,
+        data,
+      });
+    },
+
+    async getGenreBySlug(request, response) {
+      const { value, fields } = parseGenreDetailRequest(request);
+      if (fields.length) {
+        writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
+        return;
+      }
+
+      const result = await service.getGenreBySlug(value);
+      response.status(200).json({
+        success: true,
+        data: result.data,
+        pagination: result.pagination,
+      });
+    },
+
+    async listTracks(request, response) {
+      const { value, fields } = parsePublicTracksQuery(request);
+      if (fields.length) {
+        writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
+        return;
+      }
+
+      const result = await service.listPublicTracks(value);
+      response.status(200).json({
+        success: true,
+        data: result.data,
+        pagination: result.pagination,
+      });
+    },
+
+    async getTrendingTracks(request, response) {
+      const { value, fields } = parseTrendingQuery(request);
+      if (fields.length) {
+        writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
+        return;
+      }
+
+      const data = await service.listTrendingTracks(value);
+      response.status(200).json({
+        success: true,
+        data,
+      });
+    },
+
+    async getTrackById(request, response) {
+      const { value, fields } = parseTrackIdOnlyRequest(request);
+      if (fields.length) {
+        writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
+        return;
+      }
+
+      const data = await service.getPublicTrackById(value.trackId);
+      response.status(200).json({
+        success: true,
+        data,
+      });
+    },
+
     async uploadTrack(request, response) {
       await runMultipartOperation(
         request,

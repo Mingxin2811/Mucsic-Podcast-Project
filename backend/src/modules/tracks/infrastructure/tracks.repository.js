@@ -1,4 +1,8 @@
-const TRACK_DETAIL_SELECT = {
+import { escapeLikePattern } from '../../../shared/search.js';
+
+const PG_LIKE_ESCAPE = '\\';
+
+const TRACK_SUMMARY_SELECT = {
   id: true,
   title: true,
   artistName: true,
@@ -10,8 +14,6 @@ const TRACK_DETAIL_SELECT = {
   playCount: true,
   createdAt: true,
   deletedAt: true,
-  lyrics: true,
-  description: true,
   genre: {
     select: {
       id: true,
@@ -27,6 +29,36 @@ const TRACK_DETAIL_SELECT = {
   },
 };
 
+const TRACK_DETAIL_SELECT = {
+  ...TRACK_SUMMARY_SELECT,
+  lyrics: true,
+  description: true,
+};
+
+function mapPublicTrackRow(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    artistName: row.artistName,
+    genreId: row.genreId,
+    creatorId: row.creatorId,
+    trackType: row.trackType,
+    duration: row.duration,
+    coverImagePath: row.coverImagePath,
+    playCount: row.playCount,
+    createdAt: row.createdAt,
+    genre: {
+      id: row.genreId,
+      name: row.genreName,
+      slug: row.genreSlug,
+    },
+    creator: {
+      id: row.creatorId,
+      username: row.creatorUsername,
+    },
+  };
+}
+
 export function createTracksRepository(prisma) {
   return {
     findGenreById(tx, genreId) {
@@ -34,6 +66,157 @@ export function createTracksRepository(prisma) {
         where: { id: genreId },
         select: { id: true, name: true, slug: true },
       });
+    },
+
+    listGenres() {
+      return prisma.genre.findMany({
+        orderBy: { id: 'asc' },
+        select: { id: true, name: true, slug: true, description: true },
+      });
+    },
+
+    findGenreBySlug(slug) {
+      return prisma.genre.findUnique({
+        where: { slug },
+        select: { id: true, name: true, slug: true, description: true },
+      });
+    },
+
+    findPublicById(trackId) {
+      return prisma.track.findFirst({
+        where: {
+          id: trackId,
+          deletedAt: null,
+          creator: { deletedAt: null },
+        },
+        select: TRACK_DETAIL_SELECT,
+      });
+    },
+
+    async listTrending({ type, limit }) {
+      const queryGroup = (trackType) => prisma.track.findMany({
+        where: {
+          deletedAt: null,
+          creator: { deletedAt: null },
+          trackType,
+        },
+        orderBy: [{ playCount: 'desc' }, { id: 'desc' }],
+        take: limit,
+        select: TRACK_SUMMARY_SELECT,
+      });
+
+      if (type === 'music') {
+        return { music: await queryGroup('music'), podcasts: [] };
+      }
+      if (type === 'podcast') {
+        return { music: [], podcasts: await queryGroup('podcast') };
+      }
+      const [music, podcasts] = await Promise.all([
+        queryGroup('music'),
+        queryGroup('podcast'),
+      ]);
+      return { music, podcasts };
+    },
+
+    async listPublic({ genreId, type, searchTerms = [], sort = 'newest', page, limit }) {
+      const genreIdFilter = genreId ?? null;
+      const typeFilter = type ?? null;
+      const patterns = searchTerms.map((term) => `%${escapeLikePattern(term)}%`);
+
+      const [{ total }] = await prisma.$queryRaw`
+        SELECT COUNT(*)::integer AS total
+        FROM public.tracks t
+        JOIN public.users u ON u.id = t.creator_id
+        WHERE t.deleted_at IS NULL
+          AND u.deleted_at IS NULL
+          AND (${genreIdFilter}::integer IS NULL OR t.genre_id = ${genreIdFilter}::integer)
+          AND (${typeFilter}::text IS NULL OR t.track_type = ${typeFilter}::text)
+          AND (
+            cardinality(${patterns}::text[]) = 0
+            OR NOT EXISTS (
+              SELECT 1
+              FROM unnest(${patterns}::text[]) AS p(pattern)
+              WHERE NOT (t.search_text LIKE p.pattern ESCAPE ${PG_LIKE_ESCAPE}::text)
+            )
+          )
+      `;
+
+      const offset = (page - 1) * limit;
+      if (total === 0 || offset >= total) {
+        return { items: [], total };
+      }
+
+      const rows = sort === 'trending'
+        ? await prisma.$queryRaw`
+            SELECT
+              t.id,
+              t.title,
+              t.artist_name AS "artistName",
+              t.genre_id AS "genreId",
+              t.creator_id AS "creatorId",
+              t.track_type AS "trackType",
+              t.duration,
+              t.cover_image_path AS "coverImagePath",
+              t.play_count AS "playCount",
+              t.created_at AS "createdAt",
+              g.name AS "genreName",
+              g.slug AS "genreSlug",
+              u.username AS "creatorUsername"
+            FROM public.tracks t
+            JOIN public.genres g ON g.id = t.genre_id
+            JOIN public.users u ON u.id = t.creator_id
+            WHERE t.deleted_at IS NULL
+              AND u.deleted_at IS NULL
+              AND (${genreIdFilter}::integer IS NULL OR t.genre_id = ${genreIdFilter}::integer)
+              AND (${typeFilter}::text IS NULL OR t.track_type = ${typeFilter}::text)
+              AND (
+                cardinality(${patterns}::text[]) = 0
+                OR NOT EXISTS (
+                  SELECT 1
+                  FROM unnest(${patterns}::text[]) AS p(pattern)
+                  WHERE NOT (t.search_text LIKE p.pattern ESCAPE ${PG_LIKE_ESCAPE}::text)
+                )
+              )
+            ORDER BY t.play_count DESC, t.id DESC
+            LIMIT ${limit}::integer
+            OFFSET ${offset}::integer
+          `
+        : await prisma.$queryRaw`
+            SELECT
+              t.id,
+              t.title,
+              t.artist_name AS "artistName",
+              t.genre_id AS "genreId",
+              t.creator_id AS "creatorId",
+              t.track_type AS "trackType",
+              t.duration,
+              t.cover_image_path AS "coverImagePath",
+              t.play_count AS "playCount",
+              t.created_at AS "createdAt",
+              g.name AS "genreName",
+              g.slug AS "genreSlug",
+              u.username AS "creatorUsername"
+            FROM public.tracks t
+            JOIN public.genres g ON g.id = t.genre_id
+            JOIN public.users u ON u.id = t.creator_id
+            WHERE t.deleted_at IS NULL
+              AND u.deleted_at IS NULL
+              AND (${genreIdFilter}::integer IS NULL OR t.genre_id = ${genreIdFilter}::integer)
+              AND (${typeFilter}::text IS NULL OR t.track_type = ${typeFilter}::text)
+              AND (
+                cardinality(${patterns}::text[]) = 0
+                OR NOT EXISTS (
+                  SELECT 1
+                  FROM unnest(${patterns}::text[]) AS p(pattern)
+                  WHERE NOT (t.search_text LIKE p.pattern ESCAPE ${PG_LIKE_ESCAPE}::text)
+                )
+              )
+            ORDER BY t.created_at DESC, t.id DESC
+            LIMIT ${limit}::integer
+            OFFSET ${offset}::integer
+          `;
+
+      return { items: rows.map(mapPublicTrackRow), total };
     },
 
     findOwnerSnapshotById(trackId) {

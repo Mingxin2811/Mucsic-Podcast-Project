@@ -35,6 +35,7 @@ export async function startServer(config, { createMailTransport } = {}) {
     guards: auth.guards,
     userAccess: auth.userAccess,
     getCreatorProfile: (userId) => creator.getProfileSummary(userId),
+    getCreatorProfiles: (userIds) => creator.getProfileSummaries(userIds),
     syncTrackVisibility: (tx, payload) => playlists.syncTrackVisibility(tx, payload),
   });
   app.use('/api/auth', auth.router);

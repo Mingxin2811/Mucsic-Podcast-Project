@@ -4,8 +4,12 @@ import {
   parsePaginationFields,
   parsePositiveInt,
 } from '../../../shared/http.js';
+import { parseSearchKeyword } from '../../../shared/search.js';
 
 const TRACK_TYPES = new Set(['music', 'podcast']);
+const SORT_VALUES = new Set(['newest', 'trending']);
+const GENRE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const GENRE_SLUG_MAX_LENGTH = 50;
 const UPLOAD_TEXT_FIELDS = new Set(['title', 'artistName', 'genreId', 'trackType', 'lyrics', 'description']);
 const UPDATE_MULTIPART_TEXT_FIELDS = new Set(['title', 'artistName', 'genreId', 'lyrics', 'description']);
 const HTML_TAG_PATTERN = /<!--[\s\S]*?-->|<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*)?\/?>/;
@@ -342,4 +346,148 @@ export function parseMyUploadsQuery(request) {
   }
 
   return { value: { type, page, limit }, fields };
+}
+
+export function parsePublicTracksQuery(request) {
+  const { page, limit, fields } = parsePaginationFields(
+    request,
+    ['keyword', 'genreId', 'type', 'sort', 'page', 'limit'],
+  );
+  let searchTerms = [];
+  let genreId;
+  let type;
+  let sort = 'newest';
+
+  if (Object.hasOwn(request.query, 'keyword')) {
+    const rawKeyword = request.query.keyword;
+    if (Array.isArray(rawKeyword)) {
+      fields.push({ field: 'query.keyword', reason: 'Tham số không được lặp lại.' });
+    } else {
+      const parsed = parseSearchKeyword(rawKeyword);
+      if (parsed.errorReason) {
+        fields.push({ field: 'query.keyword', reason: parsed.errorReason });
+      } else {
+        searchTerms = parsed.terms;
+      }
+    }
+  }
+
+  if (Object.hasOwn(request.query, 'genreId')) {
+    const rawGenreId = request.query.genreId;
+    if (Array.isArray(rawGenreId)) {
+      fields.push({ field: 'query.genreId', reason: 'Tham số không được lặp lại.' });
+    } else {
+      const parsed = parsePositiveInt(rawGenreId);
+      if (parsed === undefined) {
+        fields.push({ field: 'query.genreId', reason: 'ID thể loại phải là số nguyên dương hợp lệ.' });
+      } else {
+        genreId = parsed;
+      }
+    }
+  }
+
+  if (Object.hasOwn(request.query, 'type')) {
+    const rawType = request.query.type;
+    if (Array.isArray(rawType)) {
+      fields.push({ field: 'query.type', reason: 'Tham số không được lặp lại.' });
+    } else if (typeof rawType !== 'string' || !TRACK_TYPES.has(rawType)) {
+      fields.push({ field: 'query.type', reason: 'Loại tác phẩm phải là music hoặc podcast.' });
+    } else {
+      type = rawType;
+    }
+  }
+
+  if (Object.hasOwn(request.query, 'sort')) {
+    const rawSort = request.query.sort;
+    if (Array.isArray(rawSort)) {
+      fields.push({ field: 'query.sort', reason: 'Tham số không được lặp lại.' });
+    } else if (typeof rawSort !== 'string' || !SORT_VALUES.has(rawSort)) {
+      fields.push({ field: 'query.sort', reason: 'Thứ tự sắp xếp phải là newest hoặc trending.' });
+    } else {
+      sort = rawSort;
+    }
+  }
+
+  return { value: { searchTerms, genreId, type, sort, page, limit }, fields };
+}
+
+export function parseTrendingQuery(request) {
+  const fields = collectUnexpectedQueryFields(request, ['type', 'limit']);
+  let type;
+  let limit = 10;
+
+  if (Object.hasOwn(request.query, 'type')) {
+    const rawType = request.query.type;
+    if (Array.isArray(rawType)) {
+      fields.push({ field: 'query.type', reason: 'Tham số không được lặp lại.' });
+    } else if (typeof rawType !== 'string' || !TRACK_TYPES.has(rawType)) {
+      fields.push({ field: 'query.type', reason: 'Loại tác phẩm phải là music hoặc podcast.' });
+    } else {
+      type = rawType;
+    }
+  }
+
+  if (Object.hasOwn(request.query, 'limit')) {
+    const rawLimit = request.query.limit;
+    if (Array.isArray(rawLimit)) {
+      fields.push({ field: 'query.limit', reason: 'Tham số không được lặp lại.' });
+    } else {
+      const parsed = parsePositiveInt(rawLimit);
+      if (parsed === undefined || parsed > 100) {
+        fields.push({ field: 'query.limit', reason: 'Giới hạn phải là số nguyên từ 1 đến 100.' });
+      } else {
+        limit = parsed;
+      }
+    }
+  }
+
+  return { value: { type, limit }, fields };
+}
+
+export function parseGenreDetailRequest(request) {
+  const fields = [];
+  const rawSlug = request.params.slug;
+  let slug;
+  if (
+    typeof rawSlug !== 'string' ||
+    rawSlug.length === 0 ||
+    rawSlug.length > GENRE_SLUG_MAX_LENGTH ||
+    !GENRE_SLUG_PATTERN.test(rawSlug)
+  ) {
+    fields.push({
+      field: 'params.slug',
+      reason: 'Slug thể loại phải có từ 1 đến 50 ký tự chữ thường, số và dấu gạch ngang hợp lệ.',
+    });
+  } else {
+    slug = rawSlug;
+  }
+
+  const { page, limit, fields: paginationFields } = parsePaginationFields(
+    request,
+    ['page', 'limit', 'sort'],
+  );
+  fields.push(...paginationFields);
+
+  let sort = 'newest';
+  if (Object.hasOwn(request.query, 'sort')) {
+    const rawSort = request.query.sort;
+    if (Array.isArray(rawSort)) {
+      fields.push({ field: 'query.sort', reason: 'Tham số không được lặp lại.' });
+    } else if (typeof rawSort !== 'string' || !SORT_VALUES.has(rawSort)) {
+      fields.push({ field: 'query.sort', reason: 'Thứ tự sắp xếp phải là newest hoặc trending.' });
+    } else {
+      sort = rawSort;
+    }
+  }
+
+  return { value: { slug, sort, page, limit }, fields };
+}
+
+export function parseTrackIdOnlyRequest(request) {
+  const trackId = parsePositiveInt(request.params.id);
+  const fields = collectUnexpectedQueryFields(request);
+  if (trackId === undefined) {
+    fields.unshift({ field: 'params.id', reason: 'ID tác phẩm phải là số nguyên dương hợp lệ.' });
+  }
+  return { value: { trackId }, fields };
 }

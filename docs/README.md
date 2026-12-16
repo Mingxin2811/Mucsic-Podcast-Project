@@ -28,6 +28,10 @@ Ngày 15/12/2026 đã triển khai và kiểm thử 2 API quản trị tài kho�
 
 Cùng ngày 15/12/2026 đã triển khai và kiểm thử 6 API đợt 1 module Tracks (`API-09/10/11/12`, `API-28/29`, `UC08`/`UC09`/stream `UC05`) kèm `Multer` 2.5.0, `Sharp` 0.35.5, `FFmpeg`/`ffprobe` 9.1, phục vụ `/uploads/images/`, khóa advisory media và job dọn rác 30 phút/>24 giờ trên PostgreSQL 18 thử riêng (57/57 test `PASS`, ESLint `PASS`), nâng tổng số lên **23/39 API** đã triển khai; 16 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Bằng chứng upload và stream](project/status.md#tracks-upload-stream-2026-12-15).
 
+Ngày 16/12/2026 đã tích hợp và kiểm chứng trên trình duyệt các màn hình SPA cho hồ sơ/Creator Hub/đổi mật khẩu (`SCR12`, `API-04/34/35/36/37`), Admin Portal tab Phê duyệt Creator (`SCR10`, `API-24/25`) và tab Quản lý người dùng (`SCR10`, `API-22/23`); màn hình quên/đặt lại mật khẩu (`SCR11`, `API-32/33`) đã nối API (`PRESENT`) và giữ `NOT_RUN` ở kiểm chứng trình duyệt. [Hồ sơ và Creator Hub](project/status.md#frontend-profile-creator-2026-12-16), [Admin duyệt Creator](project/status.md#frontend-admin-creator-review-2026-12-16), [Admin quản lý người dùng](project/status.md#frontend-admin-users-2026-12-16), [kiểm kê SCR11](project/status.md#frontend-forgot-password-sync-2026-12-16).
+
+Cùng ngày 16/12/2026 đã triển khai và kiểm thử 5 API đợt 2A module Tracks (`API-05/06/07`, `API-13/14`: khám phá, tìm kiếm tiếng Việt `BR-009`, Trending, chi tiết tác phẩm và thể loại) trên PostgreSQL 18.4 thử riêng (`62/62` test `PASS`, ESLint `PASS`), nâng tổng số lên **28/39 API** đã triển khai và hoàn tất `TC-06`, `TC-08`, `TC-15` đầy đủ; 11 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Bằng chứng khám phá và thể loại](project/status.md#tracks-discovery-genres-2026-12-16).
+
 ## Bắt đầu đọc
 
 - Thành viên mới: [tổng quan](project/overview.md) → [hiện trạng](project/status.md) → [kiến trúc](architecture/overview.md) → [use case](requirements/use-cases.md).

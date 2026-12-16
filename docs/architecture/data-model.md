@@ -260,7 +260,7 @@ Khóa hàng chủ track rồi hàng track. Kiểm tra lại trạng thái của 
 
 ### Media và recovery state
 
-[Vòng đời file](security-and-media.md#file-lifecycle) sở hữu quy tắc khóa công bố/dọn, đối chiếu tham chiếu sau COMMIT chưa rõ, xử lý cover cũ và lịch quét. Các quy tắc dùng các tham chiếu hiện có trong schema. Triển khai và kiểm chứng còn chờ mốc upload.
+[Vòng đời file](security-and-media.md#file-lifecycle) sở hữu quy tắc khóa công bố/dọn, đối chiếu tham chiếu sau COMMIT chưa rõ, xử lý cover cũ và lịch quét. Các quy tắc dùng các tham chiếu hiện có trong schema và đã được triển khai, kiểm chứng cùng `API-09/10/11/28/29` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#tracks-upload-stream-2026-12-15)).
 
 ### Migration khởi tạo
 

@@ -1,6 +1,6 @@
 # Kịch bản nghiệm thu backend
 
-[TC-01](#tc-01), [TC-03](#tc-03), [TC-05](#tc-05), [TC-09](#tc-09), [TC-11](#tc-11), [TC-18](#tc-18), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), phần stream/Range/preconditions của [TC-08](#tc-08)/[TC-17](#tc-17), phần `API-22/23`/chặn audio/đồng bộ `playlist_tracks` của [TC-15](#tc-15), phần soft delete `API-11` của [TC-16](#tc-16), nhánh chuẩn hóa tìm kiếm `API-22` của [TC-07](#tc-07) và phần phục hồi/dọn rác media của [TC-21](#tc-21) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, phần ẩn track public (`API-05/07`) của TC-15 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng upload và stream](../project/status.md#tracks-upload-stream-2026-12-15), [bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
+[TC-01](#tc-01), [TC-03](#tc-03), [TC-05](#tc-05), [TC-06](#tc-06), [TC-08](#tc-08), [TC-09](#tc-09), [TC-11](#tc-11), [TC-15](#tc-15), [TC-18](#tc-18), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), phần tìm kiếm/thể loại (`API-05/13/14/22`) của [TC-07](#tc-07), phần soft delete `API-11` của [TC-16](#tc-16), phần stream/Range/preconditions `API-28/29` của [TC-17](#tc-17) và phần phục hồi/dọn rác media của [TC-21](#tc-21) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, nhánh kiểm duyệt `API-26` của TC-07 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng khám phá và thể loại](../project/status.md#tracks-discovery-genres-2026-12-16), [bằng chứng upload và stream](../project/status.md#tracks-upload-stream-2026-12-15), [bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
 
 Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực thi nhánh còn thiếu kết quả mong đợi, ghi `BLOCKED` theo DEC tương ứng. [Chiến lược kiểm thử](strategy.md).
 
@@ -124,7 +124,7 @@ Khi đổi khóa local, dừng backend, thu hồi phiên, thay khóa, khởi đ�
 
 ## TC-06 Trending và mới phát hành
 
-Trạng thái: `NOT_RUN`.
+Trạng thái: `PASS` trên PostgreSQL 18.4 thử riêng (`API-05` sort & `API-06` Trending). [Run TRACKS-DISCOVERY-20261216-01](../project/status.md#tracks-discovery-genres-2026-12-16).
 
 **Đầu vào và thao tác:** Music/podcast có play_count/created_at khác nhau và bằng nhau, track gỡ/chủ khóa, kho rỗng; API-05 sort và API-06. Thử không lọc type, lọc từng type, limit=1 và limit=101, kho rỗng và query type lặp. Đối chiếu đầy đủ TrackSummary trên API-05 và cả hai nhóm của API-06.
 
@@ -132,7 +132,7 @@ Trạng thái: `NOT_RUN`.
 
 **Kiểm tra theo DEC-017 đã xác nhận** — Trending luôn trả data có music và podcasts. Nhóm ngoài bộ lọc là []. Limit áp dụng riêng từng nhóm, mặc định 10 và tối đa 100. Query lặp hoặc limit ngoài miền trả 400. API-05 có pagination ngoài data. API-06 có hai mảng TrackSummary và limit theo nhóm.
 
-**Phụ thuộc** — API chờ triển khai.
+**Phụ thuộc** — `API-05` và `API-06` đã triển khai và kiểm chứng (`TRACKS-DISCOVERY-20261216-01`).
 
 **Bằng chứng cần có:** Fixture kiểm soát thứ tự/ẩn và danh sách thực trả, ranh giới trang; không chỉ kiểm độ dài.
 
@@ -140,7 +140,7 @@ Trạng thái: `NOT_RUN`.
 
 ## TC-07 Tìm kiếm và thể loại
 
-Phần chuẩn hóa tìm kiếm tiếng Việt (`BR-009`) trên `API-22` đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run ADMIN-USERS-20261215-01](../project/status.md#admin-users-2026-12-15)). Kịch bản `TC-07` đầy đủ giữ `NOT_RUN` do `API-05/13/14/26` chưa triển khai.
+Phần chuẩn hóa tìm kiếm tiếng Việt (`BR-009`) và thể loại trên `API-05/13/14/22` đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-DISCOVERY-20261216-01](../project/status.md#tracks-discovery-genres-2026-12-16), [Run ADMIN-USERS-20261215-01](../project/status.md#admin-users-2026-12-15)). Kịch bản `TC-07` đầy đủ giữ `NOT_RUN` cho nhánh kiểm duyệt `API-26`.
 
 **Đầu vào và thao tác:** API-05/13/14/22/26: Son Tung/Sơn Tùng/đ-Đ/Unicode tổ hợp-tách/khoảng trắng, từ đảo thứ tự, %, _ và backslash; keyword 100/101 ký tự và 10/11 từ; genre/type/sort/pagination. Thử keyword có ký tự Unicode ngoài BMP, query lặp, ID ngoài miền và URL có một dấu / cuối. Thử slug viết hoa, dấu gạch sai vị trí, slug hợp lệ vắng, bỏ sort và gửi keyword vào API-14.
 
@@ -156,7 +156,7 @@ Phần chuẩn hóa tìm kiếm tiếng Việt (`BR-009`) trên `API-22` đạt 
 
 ## TC-08 Chi tiết tác phẩm, metadata và media
 
-Phần upload CBR/VBR (`API-09`), kiểm tra HTML/text và phát audio `API-28/29` đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-08` đầy đủ giữ `NOT_RUN` cho nhánh đối chiếu `API-05/07`.
+Trạng thái: `PASS` trên PostgreSQL 18.4 thử riêng (`API-05/07/09` metadata/plain text/`TrackSummary`/`TrackDetail` và `API-28/29` audio stream/Range/HEAD). [Run TRACKS-DISCOVERY-20261216-01](../project/status.md#tracks-discovery-genres-2026-12-16), [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15).
 
 **Đầu vào và thao tác:** Music/podcast, duration CBR/VBR hợp lệ/lỗi; JSON API-05/07/09; GET API-28 full/single Range/multi-range; HEAD API-29 có/không Range; track gỡ/chủ khóa/file mất. Thử thẻ HTML, văn bản “2 < 3” và Unicode tại biên độ dài. So TrackSummary/TrackDetail trên các API metadata.
 
@@ -182,7 +182,7 @@ Kiểm phiên bản Multer 2.5.0, Sharp 0.35.5, FFmpeg/ffprobe 8.1.3 trên Windo
 
 **Kiểm tra theo DEC-017 đã xác nhận** — MIME/nội dung, metadata hoặc phần multipart sai trả 400 VALIDATION_ERROR. Quá dung lượng trả 413, loại body không hỗ trợ trả 415. Công cụ không khả dụng hoặc timeout trả 503. Sau kết quả upload không rõ, client kiểm my-uploads trước khi gửi lại. Upload thành công trả 201 với TrackDetail, playCount bằng 0 và đường dẫn cover mặc định nếu thiếu cover.
 
-**Chi tiết chưa chốt/phụ thuộc** — Các API và job dọn chờ triển khai.
+**Chi tiết chưa chốt/phụ thuộc** — `API-09`, đối chiếu COMMIT không rõ và job dọn rác media đã triển khai và kiểm chứng (`TRACKS-MEDIA-20261215-01`); bộ dữ liệu demo thuộc DEC-020.
 
 **Kiểm tra theo DEC-022 đã xác nhận** — Mô phỏng mất kết nối lúc COMMIT ở cả trường hợp DB đã commit và DB rollback. Giữ file cho tới khi lấy được cùng khóa media, sau đó đọc lại tham chiếu bằng câu truy vấn mới. Giữ file còn tham chiếu. File sót ở nhánh rollback qua quét theo ngưỡng tuổi nếu chưa dọn được ngay.
 
@@ -218,7 +218,7 @@ Trạng thái: `PASS` trên PostgreSQL 18.4 thử riêng (`API-10`, `API-11`, `A
 
 **Kiểm tra theo DEC-017 đã xác nhận** — JSON coverImage: null đặt lại ảnh mặc định. Multipart thay cover sau kiểm tra. Track thuộc Creator khác trả 404. Gỡ lặp đúng quyền trả 204. Multipart thiếu cover trả 400. JSON coverImage: null đặt lại mặc định. Trim lyrics/description và đổi chuỗi rỗng thành null. Podcast chấp nhận lyrics chuẩn hóa thành null. Creator khác chủ nhận 404 trước khi ghi file tạm.
 
-**Chi tiết chưa chốt/phụ thuộc** — API và job dọn chờ triển khai.
+**Chi tiết chưa chốt/phụ thuộc** — `API-10/11/12` và job dọn rác media đã triển khai và kiểm chứng (`TRACKS-MEDIA-20261215-01`).
 
 **Kiểm tra theo DEC-022 đã xác nhận** — Cho thay/đặt lại cover cạnh tranh với job quét. Job lấy cùng khóa media, kiểm lại tham chiếu và thao tác đang chạy ngay trước khi xóa. File của cover cuối cùng, ảnh mặc định và ảnh dùng chung vẫn còn.
 
@@ -252,7 +252,7 @@ Trạng thái: `NOT_RUN`.
 
 API-20 thêm mới trả `201`, thêm lại track đang hiển thị trả `200` với cùng dạng `data: {playlistId, trackId, sortOrder}` và thứ tự hiện tại, thêm track không khả dụng trả `404`. API-21 trả `204` kể cả khi liên kết đã vắng, sau khi kiểm tra playlist và quyền. API-38 thành công trả `200` và `{playlistId, trackIds}` đúng thứ tự đã lưu; ID trùng hoặc sai kiểu trả `400 VALIDATION_ERROR`; tập khác trả `409 CONFLICT`. Mảng rỗng thành công khi tập hiển thị rỗng.
 
-**Chi tiết chưa chốt/phụ thuộc** — Kiểm thử dùng `API-35/36/37/24/25` và `/api/auth/me`; phần upload sau duyệt thuộc `TC-09` khi triển khai module `Tracks`.
+**Chi tiết chưa chốt/phụ thuộc** — `API-17/20/21/38` chờ triển khai (khung đồng bộ nội bộ `syncCreatorTrackVisibility` và `syncTrackVisibility` đã kiểm chứng qua `API-23` và `API-11`).
 
 **Kiểm tra theo DEC-022 đã xác nhận** — Cho reorder lấy khóa chia sẻ trước hoặc khóa Creator lấy khóa độc quyền trước. Sau khi khóa Creator commit, payload cũ chứa track bị ẩn trả `409`. Mở khóa khi chưa có reorder trong lúc track bị ẩn. Track hiện lại đứng sau các track đang hiển thị, các liên kết vẫn ẩn nằm phía sau. Giữ thứ tự tương đối trong từng nhóm và kiểm UNIQUE tại commit.
 
@@ -278,7 +278,7 @@ Trạng thái: `NOT_RUN`.
 
 ## TC-15 Quản trị tài khoản
 
-Phần HTTP `API-22/23`, phân quyền Admin, cấm tự khóa/khóa Admin khác, thu hồi toàn bộ phiên, thao tác ban/unban lặp, đồng bộ thứ tự `playlist_tracks` và chặn/mở lại request audio mới qua `API-28/29` đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run ADMIN-USERS-20261215-01](../project/status.md#admin-users-2026-12-15), [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-15` đầy đủ giữ `NOT_RUN` cho nhánh ẩn track qua `API-05/07`.
+Trạng thái: `PASS` đầy đủ trên PostgreSQL 18.4 thử riêng (`API-22/23`, phân quyền Admin, cấm tự khóa/khóa Admin khác, thu hồi toàn bộ phiên, ban/unban lặp, đồng bộ thứ tự `playlist_tracks`, chặn/mở lại request audio mới qua `API-28/29` và ẩn/hiện track công khai qua `API-05/06/07/14`). [Run TRACKS-DISCOVERY-20261216-01](../project/status.md#tracks-discovery-genres-2026-12-16), [Run ADMIN-USERS-20261215-01](../project/status.md#admin-users-2026-12-15), [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15).
 
 **Đầu vào và thao tác:** Admin/Listener, user thường active/locked, chính Admin và Admin khác; API-22/23, login/protected/media trước/sau ban/unban. Thử Admin tự khóa, khóa Admin khác và người dùng thiếu quyền Admin gọi API-23. Chạy ban và unban hai lần trên cùng user và so mốc khóa, phiên, trạng thái hiển thị và thứ tự playlist.
 
@@ -294,7 +294,7 @@ Phần HTTP `API-22/23`, phân quyền Admin, cấm tự khóa/khóa Admin khác
 
 ## TC-16 Xóa mềm và truy vấn
 
-Phần xóa mềm `API-11` (giữ file/hàng/liên kết, gỡ lặp `204`, đồng bộ playlist và giữ truy cập `/uploads/images/`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-16` đầy đủ giữ `NOT_RUN` cho nhánh `API-05/07/17/19/26/27`.
+Phần xóa mềm `API-11` (giữ file/hàng/liên kết, gỡ lặp `204`, đồng bộ playlist, giữ truy cập `/uploads/images/` và ẩn khỏi `API-05/06/07/14`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-DISCOVERY-20261216-01](../project/status.md#tracks-discovery-genres-2026-12-16), [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-16` đầy đủ giữ `NOT_RUN` cho nhánh `API-17/19/26/27`.
 
 **Đầu vào và thao tác:** Track trong playlist, user có nội dung; API-11/27 gỡ, API-05/07/17/26 đọc; API-19 xóa playlist; khóa/mở khóa chủ. Sau khi gỡ, thử lại DELETE đúng quyền và URL cover public đã lưu. So các cặp track/chủ có hoặc không có deletedAt qua cả ba giá trị status của API-26.
 
@@ -318,7 +318,7 @@ Phần `API-28/29` (Range/If-Range/preconditions/`no-store`/HEAD không body, g�
 
 **Kiểm tra theo DEC-017 đã xác nhận** — Range sai cú pháp trả 400 VALIDATION_ERROR. Khoảng hợp lệ ngoài file trả 416 RANGE_NOT_SATISFIABLE. Bỏ qua đơn vị không hỗ trợ. If-Range không xác nhận được trả full 200 khi track và file khả dụng. Response audio không phát ETag hoặc Last-Modified. `If-Match: *` cho tiếp tục với file khả dụng, tag cụ thể không khớp trả 412. `If-None-Match: *` trả 304 không body khi điều kiện trước đã qua. Khi track bị gỡ, file mất hoặc DB lỗi, 404/503 được trả trước khi đánh giá điều kiện. GET 412 có JSON lỗi, HEAD không body ở mọi status và dùng no-store.
 
-**Phụ thuộc** — API chờ triển khai.
+**Phụ thuộc** — `API-28/29` đã triển khai và kiểm chứng với `API-11/23`; nhánh gỡ kiểm duyệt qua `API-27` chờ triển khai.
 
 **Bằng chứng cần có:** Status/header/byte và JSON lỗi, thời điểm request/commit; khẳng định HEAD không body trên từng lỗi và Range; kiểm tra URL public static không bypass và log không lộ path cho client.
 
@@ -336,7 +336,7 @@ API-35 nhận tên kênh và lĩnh vực 2–100 ký tự sau trim, `bio` tối 
 
 API-24 trả hồ sơ chờ cũ nhất trước theo `submittedAt` với `applicationId`. API-25 yêu cầu `rejectionReason` 1–500 ký tự sau trim khi từ chối và bỏ trường khi duyệt; trả `200` với hồ sơ đã cập nhật và role hiện tại, `404` khi thiếu hồ sơ và `409` khi hồ sơ đã được xử lý.
 
-**Chi tiết chưa chốt/phụ thuộc** — Kiểm thử dùng `API-35/36/37/24/25` và `/api/auth/me`; phần upload sau duyệt thuộc `TC-09` khi triển khai module `Tracks`.
+**Chi tiết chưa chốt/phụ thuộc** — Kiểm thử dùng `API-35/36/37/24/25` và `/api/auth/me`; phần upload sau duyệt đã kiểm chứng trong `TC-09`.
 
 **Kiểm tra theo DEC-022 đã xác nhận** — Cho hai request nộp và hai Admin review cùng dữ liệu theo từng ca riêng. Có một hồ sơ pending, chỉ một review thành công và lần review sau trả `409`. Review lấy khóa Admin và người nộp theo ID trước khóa hồ sơ. Khi approve, xác nhận hồ sơ và role cùng thay đổi hoặc cùng rollback.
 
@@ -386,6 +386,6 @@ Phần đối chiếu COMMIT không rõ và job dọn rác media quá 24 giờ t
 
 **Expected theo lựa chọn đã xác nhận** — Local tái hiện được, DB và media còn sau restart, audio phát từ file của máy chạy backend qua API, phiên DB chưa hết hạn còn dùng được. Khi upload/cover lỗi, đối chiếu trạng thái DB và file. Cleanup chạy lúc khởi động và mỗi 30 phút, chỉ xét file tạm hoặc không tham chiếu quá 24 giờ, bỏ thao tác active và giữ file còn tham chiếu kể cả soft delete hoặc ảnh dùng chung/mặc định. Nếu DB ngắt hoặc chưa xác minh được commit thì hoãn dọn. Chỉ xét cover cũ trong lượt quét sau commit. Job kiểm tuổi file, thao tác đang chạy và tham chiếu dưới cùng khóa media trước khi xóa. OTP demo đến email thật. Online và backup/restore thuộc hướng mở rộng.
 
-**Chi tiết chưa chốt/phụ thuộc** — Bộ demo và fixture thuộc DEC-020. Phục hồi, đối chiếu và job dọn đã chốt tại DEC-022, chờ triển khai. [Sổ quyết định](../decisions/open-decisions.md), [API-28/29](../api/tracks.md#api-28).
+**Chi tiết chưa chốt/phụ thuộc** — Bộ demo và fixture thuộc DEC-020. Đối chiếu COMMIT không rõ và job dọn rác media theo DEC-022 đã triển khai và kiểm chứng (`TRACKS-MEDIA-20261215-01`); diễn tập khởi động lại toàn hệ thống chờ thực hiện. [Sổ quyết định](../decisions/open-decisions.md), [API-28/29](../api/tracks.md#api-28).
 
 **Bằng chứng cần có** — Phiên bản và cấu hình đã che bí mật, trạng thái DB/file trước và sau restart/lỗi, kết quả phát audio và email thật, log cleanup và kết quả đối chiếu commit trên môi trường thử riêng.

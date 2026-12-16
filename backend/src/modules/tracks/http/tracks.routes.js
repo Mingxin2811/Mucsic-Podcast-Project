@@ -10,12 +10,17 @@ export function createTracksRouter({ service, storage, processor, guards }) {
   const router = express.Router();
   const controller = createTracksController({ service, storage, processor });
 
+  router.get('/genres', controller.listGenres);
+  router.get('/genres/:slug', controller.getGenreBySlug);
+  router.get('/tracks', controller.listTracks);
+  router.get('/tracks/trending', controller.getTrendingTracks);
   router.get(
     '/tracks/my-uploads',
     guards.requireAuth,
     guards.requireRole('creator', 'admin'),
     controller.listMyUploads,
   );
+  router.get('/tracks/:id', controller.getTrackById);
   router.post(
     '/tracks',
     guards.requireOrigin,

@@ -64,6 +64,15 @@ function validateTextByTrackType(trackType, { hasLyrics, lyrics, hasDescription,
   if (fields.length) throw validationError(fields);
 }
 
+function formatGenre(record) {
+  return {
+    id: record.id,
+    name: record.name,
+    slug: record.slug,
+    description: record.description ?? null,
+  };
+}
+
 function formatTrackSummary(record, channelName) {
   return {
     id: record.id,
@@ -102,10 +111,21 @@ export function createTracksService({
   processor,
   userAccess,
   getCreatorProfile,
+  getCreatorProfiles,
   syncTrackVisibility,
   withTransaction,
   databaseNow,
 }) {
+  async function attachCreatorChannels(records) {
+    if (records.length === 0) return [];
+    const creatorIds = records.map((record) => record.creatorId);
+    const profiles = getCreatorProfiles
+      ? await getCreatorProfiles(creatorIds)
+      : new Map();
+    return records.map((record) =>
+      formatTrackSummary(record, profiles.get(record.creatorId)?.channelName ?? null),
+    );
+  }
   async function reconcileUncertainPublish(publishedPaths) {
     if (!publishedPaths.length) return { checked: true, deleted: [] };
     const deleted = [];
@@ -339,6 +359,81 @@ export function createTracksService({
           await syncTrackVisibility(tx, { trackId: existing.id, becameVisible: false });
         }
       });
+    },
+
+    async listGenres() {
+      const genres = await tracks.listGenres();
+      return genres.map(formatGenre);
+    },
+
+    async getGenreBySlug({ slug, sort, page, limit }) {
+      const genre = await tracks.findGenreBySlug(slug);
+      if (!genre) {
+        throw notFound('Không tìm thấy thể loại yêu cầu.');
+      }
+      const pageResult = await tracks.listPublic({
+        genreId: genre.id,
+        sort,
+        page,
+        limit,
+      });
+      const items = await attachCreatorChannels(pageResult.items);
+      return {
+        data: {
+          genre: formatGenre(genre),
+          tracks: items,
+        },
+        pagination: {
+          page,
+          limit,
+          total: pageResult.total,
+        },
+      };
+    },
+
+    async listPublicTracks({ searchTerms, genreId, type, sort, page, limit }) {
+      const pageResult = await tracks.listPublic({
+        searchTerms,
+        genreId,
+        type,
+        sort,
+        page,
+        limit,
+      });
+      const items = await attachCreatorChannels(pageResult.items);
+      return {
+        data: items,
+        pagination: {
+          page,
+          limit,
+          total: pageResult.total,
+        },
+      };
+    },
+
+    async listTrendingTracks({ type, limit }) {
+      const { music, podcasts } = await tracks.listTrending({ type, limit });
+      const combined = [...music, ...podcasts];
+      const creatorIds = combined.map((record) => record.creatorId);
+      const profiles = creatorIds.length > 0 && getCreatorProfiles
+        ? await getCreatorProfiles(creatorIds)
+        : new Map();
+      const mapItems = (items) => items.map((record) =>
+        formatTrackSummary(record, profiles.get(record.creatorId)?.channelName ?? null),
+      );
+      return {
+        music: mapItems(music),
+        podcasts: mapItems(podcasts),
+      };
+    },
+
+    async getPublicTrackById(trackId) {
+      const record = await tracks.findPublicById(trackId);
+      if (!record) {
+        throw notFound();
+      }
+      const creatorProfile = getCreatorProfile ? await getCreatorProfile(record.creatorId) : null;
+      return formatTrackDetail(record, creatorProfile?.channelName ?? null);
     },
 
     async listMyUploads({ userId, type, page, limit }) {

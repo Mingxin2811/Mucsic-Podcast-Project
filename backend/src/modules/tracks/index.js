@@ -12,6 +12,7 @@ export function createTracksModule({
   guards,
   userAccess,
   getCreatorProfile,
+  getCreatorProfiles,
   syncTrackVisibility,
 }) {
   const tracks = createTracksRepository(prisma);
@@ -26,6 +27,7 @@ export function createTracksModule({
     processor,
     userAccess,
     getCreatorProfile,
+    getCreatorProfiles,
     syncTrackVisibility,
     withTransaction: (run) => withTransaction(prisma, run),
     databaseNow,
