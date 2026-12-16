@@ -119,7 +119,9 @@ export const SCR07_LoginModal = () => {
           <span>
             {modalPayload?.passwordReset
               ? 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.'
-              : 'Xác minh email thành công! Vui lòng nhập mật khẩu để đăng nhập.'}
+              : modalPayload?.passwordChanged
+                ? 'Đổi mật khẩu thành công! Vui lòng đăng nhập lại bằng mật khẩu mới.'
+                : 'Xác minh email thành công! Vui lòng nhập mật khẩu để đăng nhập.'}
           </span>
         </div>
       )}

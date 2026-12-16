@@ -19,6 +19,20 @@ export async function resendRegistrationOtp({ email, password }) {
   });
 }
 
+export async function requestPasswordReset({ email }) {
+  return requestJson('/api/auth/forgot-password', {
+    method: 'POST',
+    body: { email: email.trim().toLowerCase() },
+  });
+}
+
+export async function resetPasswordWithOtp({ email, otp, newPassword }) {
+  return requestJson('/api/auth/reset-password', {
+    method: 'POST',
+    body: { email: email.trim().toLowerCase(), otp, newPassword },
+  });
+}
+
 export async function loginAccount({ email, password }) {
   return requestJson('/api/auth/login', {
     method: 'POST',
@@ -37,6 +51,14 @@ export async function fetchCsrfToken() {
   return requestJson('/api/auth/csrf', {
     method: 'GET',
     cache: 'no-store',
+  });
+}
+
+export async function changePassword({ currentPassword, newPassword }, csrfToken) {
+  return requestJson('/api/auth/change-password', {
+    method: 'POST',
+    headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
+    body: { currentPassword, newPassword },
   });
 }
 
@@ -79,11 +101,12 @@ export async function requestJson(url, { method = 'GET', headers = {}, body, cac
       ok: response.ok,
       status: response.status,
       data: parsed?.data ?? null,
+      pagination: parsed?.pagination ?? null,
       error: parsed?.error ?? null,
       message: parsed?.message ?? null,
       retryAfter: response.headers.get('Retry-After'),
     };
   } catch {
-    return { ok: false, status: 0, data: null, error: { code: 'NETWORK_ERROR' }, message: null, retryAfter: null };
+    return { ok: false, status: 0, data: null, pagination: null, error: { code: 'NETWORK_ERROR' }, message: null, retryAfter: null };
   }
 }
