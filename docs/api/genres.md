@@ -8,7 +8,7 @@ Hợp đồng HTTP local xác nhận ngày 30/11/2026 theo [DEC-017](../decision
 
 `GET /api/genres`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#tracks-discovery-genres-2026-12-16)).
 - Mục tiêu và UC: [UC04](../requirements/use-cases.md#uc04).
 - Quyền đang được mô tả: `Public`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-009](../requirements/business-rules.md#br-009). Dữ liệu: [genres](../architecture/data-model.md#genres).
@@ -64,7 +64,7 @@ Kiểm thử dự kiến: [TC-07](../testing/acceptance.md#tc-07).
 
 `GET /api/genres/:slug`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#tracks-discovery-genres-2026-12-16)).
 - Mục tiêu và UC: [UC04](../requirements/use-cases.md#uc04).
 - Quyền đang được mô tả: `Public`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-009](../requirements/business-rules.md#br-009). Dữ liệu: [genres](../architecture/data-model.md#genres), [tracks](../architecture/data-model.md#tracks).

@@ -1,6 +1,6 @@
 # Hiện trạng và bằng chứng
 
-Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [tab Quản lý người dùng Admin (SCR10)](#frontend-admin-users-2026-12-16), [tab Phê duyệt Creator Admin (SCR10)](#frontend-admin-creator-review-2026-12-16), [tích hợp hồ sơ và Creator Hub (SCR12)](#frontend-profile-creator-2026-12-16), [upload, quản lý tác phẩm và stream audio](#tracks-upload-stream-2026-12-15), [quản trị tài khoản Admin](#admin-users-2026-12-15), [module Creator](#creator-module-2026-12-12), [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
+Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [khám phá, tìm kiếm và thể loại](#tracks-discovery-genres-2026-12-16), [kiểm kê quên/đặt lại mật khẩu (SCR11)](#frontend-forgot-password-sync-2026-12-16), [tab Quản lý người dùng Admin (SCR10)](#frontend-admin-users-2026-12-16), [tab Phê duyệt Creator Admin (SCR10)](#frontend-admin-creator-review-2026-12-16), [tích hợp hồ sơ và Creator Hub (SCR12)](#frontend-profile-creator-2026-12-16), [upload, quản lý tác phẩm và stream audio](#tracks-upload-stream-2026-12-15), [quản trị tài khoản Admin](#admin-users-2026-12-15), [module Creator](#creator-module-2026-12-12), [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
 
 ## Kiểm kê và kiểm tra lịch sử 11/11/2026
 
@@ -478,4 +478,30 @@ Run ID **FRONTEND-SCR10-USERS-20261216-01**, Asia/Saigon. Phạm vi: `frontend/`
 | Trình duyệt — Khóa/mở khóa, CSRF, thu hồi phiên & DB track/playlist (`API-23`) | `PASS` | Xác nhận khóa/mở khóa gửi `PATCH /api/admin/users/:id/status` kèm `X-CSRF-Token` (`200`); khóa Creator thu hồi phiên cũ (`401`) và chặn đăng nhập lại (`401`), giữ nguyên `tracks.deleted_at` và đồng bộ `playlist_tracks`; mở khóa giữ phiên cũ `401`, cho phép đăng nhập mới (`200`) và khôi phục vị trí hiển thị track chưa gỡ trong `playlist_tracks` (track đã xóa mềm giữ ở cuối). |
 
 Giới hạn: Tab 3 (Kiểm duyệt nội dung) trên `SCR10_AdminPortal.jsx` giữ nguyên hiện trạng ngoài phạm vi tác vụ.
+
+<a id="frontend-forgot-password-sync-2026-12-16"></a>
+
+## Kiểm kê tích hợp quên/đặt lại mật khẩu SPA (SCR11) ngày 16/12/2026
+
+Mốc kiểm kê: **16/12/2026**, Asia/Saigon, trên checkout `521ce8e` (kế thừa commit `1a9c83c`). Phạm vi là kiểm tra tĩnh mã nguồn hiện có; không chạy thêm test runtime hoặc kiểm thử trình duyệt mới.
+
+| Hạng mục | Triển khai | Kiểm chứng | Quan sát và giới hạn |
+| --- | --- | --- | --- |
+| Modal quên/đặt lại mật khẩu (`SCR11_ForgotPasswordModal.jsx`, `auth.js`) | `PRESENT` | `NOT_RUN` | [SCR11_ForgotPasswordModal.jsx](../../frontend/src/pages/SCR11_ForgotPasswordModal.jsx) đã nối `requestPasswordReset` (`API-32`) và `resetPasswordWithOtp` (`API-33`) từ [auth.js](../../frontend/src/api/services/auth.js), xử lý cooldown 60 giây, thông báo `202` chung, `204` xóa phiên và chuyển sang modal đăng nhập. Chưa có lần kiểm chứng trình duyệt hoặc kiểm chứng end-to-end với Gmail SMTP thật được ghi nhận. |
+
+<a id="tracks-discovery-genres-2026-12-16"></a>
+
+## Triển khai Khám phá, Tìm kiếm và Thể loại ngày 16/12/2026
+
+Run ID **TRACKS-DISCOVERY-20261216-01**, Asia/Saigon. Nền checkout `521ce8e` cùng working tree triển khai. Môi trường Windows/PowerShell, Node.js **24.14.1**, npm **11.11.0**, PostgreSQL **18.4**, Prisma **7.10.1** và FFmpeg/ffprobe **9.1** (`Gyan.FFmpeg`). Chạy cụm PostgreSQL 18.4 thử riêng biệt lập trên loopback cổng động `50118` với locale `C`, xác thực SCRAM, DB trống mới và thư mục `MEDIA_ROOT` tạm riêng. Cụm thử và thư mục media tạm đã dừng và được dọn sạch sau khi chạy. [Kế hoạch](../plans/2026-12-16-implement-tracks-discovery-genres.md), [suite discovery/genres](../../backend/test/tracks-discovery.test.js).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm.cmd run prisma:generate` và `npm.cmd test` | `PASS` | **62 qua, 0 lỗi** (5 test mới của `tracks-discovery.test.js` và toàn bộ 57 test hiện có, gồm `module-boundaries.test.js`). Sau dọn fixture, số hàng `pgmigrations/users/otp_challenges/auth_sessions/creator_applications/genres/tracks/playlists/playlist_tracks/listen_cooldowns` là `2/0/0/0/0/0/0/0/0/0`. |
+| `TC-06` (`API-05` sort & `API-06` Trending) | `PASS` | `API-06` luôn trả `{ music, podcasts }` không có `pagination`, xếp `play_count DESC, id DESC` (kể cả khi trùng `play_count`), `limit` áp riêng từng nhóm, lọc `type` trả nhóm còn lại `[]`, kho rỗng trả mảng rỗng, từ chối `limit=0/101`, `type` lặp và query `page` lạ. `API-05` hỗ trợ `sort=newest` (`created_at DESC, id DESC`) và `sort=trending` có phân trang ngoài `data`. |
+| Nhánh public `TC-07` (`API-05`, `API-13`, `API-14`) | `PASS` | `API-13` trả mảng `Genre` xếp `id ASC` không phân trang, từ chối mọi query lạ. `API-14` kiểm tra slug kebab-case 1–50 ký tự (`400`/`404`), chỉ nhận `page`/`limit`/`sort` (từ chối `keyword`/`type`), trả `{ genre, tracks }` + `pagination`. `API-05` kiểm chứng lọc `genreId`/`type`, tìm kiếm tiếng Việt `BR-009` (bỏ dấu, `đ`/`Đ` → `d`, NFC/NFD, đảo từ, khớp chéo `title`+`artistName`, escape literal `%`/`_`/`\`, biên 100/101 điểm mã ngoài BMP và 10/11 từ), cập nhật `search_text` qua `API-10` và trailing slash trực tiếp không redirect. |
+| `TC-08` & `TC-15` đầy đủ (`API-07` & hiển thị công khai) | `PASS` | `API-07` trả đủ 13 trường `TrackDetail` (`lyrics: null` trên podcast, ảnh bìa mặc định khi `NULL`, `creator.channelName` lấy từ hồ sơ `approved` mới nhất sau `API-37` hoặc `null` với Admin, không lộ `audioFilePath`). Soft delete qua `API-11` và khóa Creator qua `API-23` ẩn track khỏi `API-05/06/14` và trả `404 NOT_FOUND` trên `API-07`; mở khóa qua `API-23` chỉ hiện lại track chưa gỡ riêng. Mất kết nối PostgreSQL qua TCP proxy trả `503 SERVICE_UNAVAILABLE` trên cả 5 endpoint. |
+| `npm.cmd run lint` | `PASS` | ESLint thoát 0. |
+
+`API-05/06/07` và `API-13/14` là `PRESENT` (tổng **28/39 API** backend đã triển khai và kiểm chứng: 12 API Auth/Admin Users, 5 API Creator và 11 API Tracks/Genres/Audio; 11 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`). Hoàn tất `TC-06`, `TC-08` và `TC-15` đầy đủ; `TC-07` chỉ còn nhánh kiểm duyệt `API-26`. Tích hợp UI Frontend cho `SCR01`–`SCR04` giữ `NOT_RUN`. [Nghiệm thu](../testing/acceptance.md#tc-06).
 

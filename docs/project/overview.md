@@ -29,7 +29,7 @@ Ngoài MVP: thanh toán/Premium, AI speech-to-text, nghe offline, chia sẻ play
 
 ## Định hướng kiến trúc
 
-Đích là Node.js 24 LTS/Express 5, JavaScript ESM/npm, PostgreSQL 18 qua Prisma 7 trên pool `pg`, JWT cùng phiên PostgreSQL/cookie bảo vệ và filesystem máy chủ. Bootstrap HTTP, hai migration, trọn bộ 10 API Auth (`API-01/02/03/04/30/31/32/33/34/39`), 2 API quản trị tài khoản (`API-22/23`), 5 API Creator (`API-24/25/35/36/37`) và 6 API Upload/Quản lý/Stream Tracks (`API-09/10/11/12/28/29`) đã triển khai và kiểm chứng trên PostgreSQL 18 thử nghiệm. 16 API nghiệp vụ còn lại ở mức đặc tả. [Kiến trúc](../architecture/overview.md), [hiện trạng và bằng chứng](status.md#tracks-upload-stream-2026-12-15).
+Đích là Node.js 24 LTS/Express 5, JavaScript ESM/npm, PostgreSQL 18 qua Prisma 7 trên pool `pg`, JWT cùng phiên PostgreSQL/cookie bảo vệ và filesystem máy chủ. Bootstrap HTTP, hai migration, trọn bộ 10 API Auth (`API-01/02/03/04/30/31/32/33/34/39`), 2 API quản trị tài khoản (`API-22/23`), 5 API Creator (`API-24/25/35/36/37`) và 11 API module Tracks (`API-05/06/07/09/10/11/12/13/14/28/29`: khám phá/tìm kiếm/thể loại, upload/quản lý/stream audio) đã triển khai và kiểm chứng trên PostgreSQL 18 thử nghiệm (**28/39 API**). 11 API nghiệp vụ còn lại ở mức đặc tả. [Kiến trúc](../architecture/overview.md), [hiện trạng và bằng chứng](status.md#tracks-discovery-genres-2026-12-16).
 
 ## Thuật ngữ
 
@@ -46,4 +46,4 @@ Ngoài MVP: thanh toán/Premium, AI speech-to-text, nghe offline, chia sẻ play
 | ADR | Bản ghi quyết định kiến trúc và lý do |
 | Fixture | Dữ liệu thử có điều kiện đầu vào xác định, không mặc định là seed hiện có |
 
-Bổ sung [phương án đơn giản](../decisions/open-decisions.md#evidence-simple-2026-11-17): một backend/PostgreSQL, công cụ đã chọn tại [local setup](../development/local-setup.md); lượt nghe là tín hiệu client/cooldown trượt 30 phút, Guest chuyển user có thể thêm lượt; search_text chuẩn hóa; reorder ID hiển thị/ẩn cuối-hiện lại cuối. Các luồng lượt nghe, tìm kiếm và sắp xếp playlist còn ở mức đặc tả.
+Bổ sung [phương án đơn giản](../decisions/open-decisions.md#evidence-simple-2026-11-17): một backend/PostgreSQL, công cụ đã chọn tại [local setup](../development/local-setup.md); lượt nghe là tín hiệu client/cooldown trượt 30 phút, Guest chuyển user có thể thêm lượt; `search_text` chuẩn hóa (đã triển khai cho `API-05` và `API-22`); reorder ID hiển thị/ẩn cuối-hiện lại cuối. Các luồng ghi nhận lượt nghe (`API-08`), kiểm duyệt nội dung (`API-26/27`) và playlist (`API-15`–`21`, `API-38`) còn ở mức đặc tả.

@@ -50,3 +50,5 @@ Ngày 02/12/2026, [chuyển luồng gửi OTP đăng ký sang Gmail SMTP](2026-1
 Ngày 09/12/2026, [triển khai phiên đăng nhập và CSRF](2026-12-09-implement-auth-sessions.md) cho API-02/03/04/39 và kiểm chứng TC-03 cùng phần vòng đời phiên/token của TC-05.
 
 Ngày 11/12/2026, [triển khai khôi phục và đổi mật khẩu](2026-12-11-implement-password-reset-change.md) cho API-32/33/34 và kiểm chứng TC-04 cùng phần reset/đổi mật khẩu của TC-05 với SMTP giả lập.
+
+Ngày 16/12/2026, [triển khai khám phá, tìm kiếm và thể loại](2026-12-16-implement-tracks-discovery-genres.md) cho API-05/06/07 và API-13/14, hoàn tất TC-06, TC-08, TC-15 đầy đủ và nhánh public của TC-07.

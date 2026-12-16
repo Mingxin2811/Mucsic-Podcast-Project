@@ -1,6 +1,6 @@
 # Chiến lược kiểm thử backend và database
 
-Lựa chọn nghiệp vụ `CONFIRMED` theo [sổ DEC](../decisions/open-decisions.md). Hợp đồng HTTP local đã chốt. Protocol đo còn ở DEC-015. `npm test` dùng `node:test` để kiểm bootstrap HTTP, migration và các API OTP đăng ký. TC-01 và phần tích hợp của TC-02 đã `PASS` với SMTP giả lập. Phần DDL của TC-19 có bằng chứng riêng. [Nghiệm thu](acceptance.md), [bằng chứng chạy](../project/status.md#gmail-smtp-2026-12-02).
+Lựa chọn nghiệp vụ `CONFIRMED` theo [sổ DEC](../decisions/open-decisions.md). Hợp đồng HTTP local đã chốt. Protocol đo còn ở DEC-015. `npm test` dùng `node:test` để kiểm bootstrap HTTP, migration, ranh giới module và **28/39 API** đã triển khai (10 API Auth, 2 API Admin Users, 5 API Creator, 11 API Tracks/Genres/Audio; `62/62` test `PASS` với SMTP giả lập). Phần DDL của TC-19 có bằng chứng riêng. [Nghiệm thu](acceptance.md), [bằng chứng chạy](../project/status.md#tracks-discovery-genres-2026-12-16).
 
 ## Phạm vi
 
@@ -16,7 +16,7 @@ Kiểm thử tài khoản, API, phân quyền và sở hữu, lifecycle dữ li�
 | Database | FK, UNIQUE, CHECK, default, seed/sequence và rollback | Đúng engine/version, dữ liệu dùng riêng |
 | Media | File upload, thất bại từng phần, truy cập trực tiếp và Range | Nơi lưu, chính sách truy cập và file demo được xác nhận |
 | Nghiệm thu nghiệp vụ | Luồng Creator → tác phẩm → tìm kiếm → playlist → kiểm duyệt | Các hợp đồng liên quan ổn định và bằng chứng từng bước |
-| Hiệu năng/phục hồi file | Đạt ngưỡng local và giữ nhất quán DB/file khi lỗi | Protocol đo thuộc DEC-015. Phục hồi file đã chốt tại DEC-022 và chờ triển khai. |
+| Hiệu năng/phục hồi file | Đạt ngưỡng local và giữ nhất quán DB/file khi lỗi | Protocol đo thuộc DEC-015. Đối chiếu COMMIT không rõ và job dọn rác media theo DEC-022 đã triển khai và kiểm chứng (`TRACKS-MEDIA-20261215-01`). |
 
 ## Dữ liệu và môi trường
 
@@ -64,7 +64,7 @@ Kiểm tra link/anchor và mã UC/BR/NFR/API/TC/DEC/ADR; JSON parse được, en
 
 Khi API-28/29 đã triển khai, kiểm bằng HTTP; GET success là binary, HEAD không body cả lỗi và bỏ Range. Kiểm tra byte chính xác với fixture xác định kích thước, 200/206/400/416/404/503, no-store và audioUrl không lộ storage path. Thử cả đơn vị Range không hỗ trợ và If-Range không xác nhận được. Kiểm chứng seek bằng file audio thật.
 
-Các failpoint upload phải phân biệt rollback đã biết với COMMIT không rõ; chỉ fault injection trên môi trường dùng riêng. Job cleanup kiểm soát clock/trạng thái tham chiếu và không xóa file đang chạy; full decode/Sharp/ffprobe cần giới hạn tài nguyên đã được chốt tại DEC-014 trước thực thi. TC-08/09/11/17/21 được cập nhật, vẫn NOT_RUN. Theo DEC-022, điều khiển thời điểm giữ khóa media để thử job quét cạnh tranh với publish/thay cover. Ở hai nhánh COMMIT chưa rõ, xác minh job đọc tham chiếu bằng truy vấn mới sau khi lấy cùng khóa.
+Các failpoint upload phải phân biệt rollback đã biết với COMMIT không rõ; chỉ fault injection trên môi trường dùng riêng. Job cleanup kiểm soát clock/trạng thái tham chiếu và không xóa file đang chạy; full decode/Sharp/ffprobe cần giới hạn tài nguyên đã được chốt tại DEC-014 trước thực thi. Trạng thái thực thi hiện hành của TC-08/09/11/17/21 được quản lý tại [nghiệm thu](acceptance.md). Theo DEC-022, điều khiển thời điểm giữ khóa media để thử job quét cạnh tranh với publish/thay cover. Ở hai nhánh COMMIT chưa rõ, xác minh job đọc tham chiếu bằng truy vấn mới sau khi lấy cùng khóa.
 
 ## Kiểm chứng lựa chọn đơn giản đã chấp nhận
 
