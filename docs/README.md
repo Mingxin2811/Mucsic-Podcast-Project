@@ -26,6 +26,8 @@ Ngày 12/12/2026 đã triển khai và kiểm thử trọn bộ 5 API module Cre
 
 Ngày 15/12/2026 đã triển khai và kiểm thử 2 API quản trị tài khoản Admin (`API-22/23`, `UC10`) kèm chuẩn hóa tìm kiếm tiếng Việt `BR-009` và khung đồng bộ hiển thị `playlist_tracks` theo `DEC-022` trên PostgreSQL 18 thử riêng (52/52 test `PASS`, ESLint `PASS`), nâng tổng số lên **17/39 API** đã triển khai và hoàn tất `TC-05` đầy đủ; 22 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Bằng chứng quản trị tài khoản](project/status.md#admin-users-2026-12-15).
 
+Cùng ngày 15/12/2026 đã triển khai và kiểm thử 6 API đợt 1 module Tracks (`API-09/10/11/12`, `API-28/29`, `UC08`/`UC09`/stream `UC05`) kèm `Multer` 2.5.0, `Sharp` 0.35.5, `FFmpeg`/`ffprobe` 9.1, phục vụ `/uploads/images/`, khóa advisory media và job dọn rác 30 phút/>24 giờ trên PostgreSQL 18 thử riêng (57/57 test `PASS`, ESLint `PASS`), nâng tổng số lên **23/39 API** đã triển khai; 16 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Bằng chứng upload và stream](project/status.md#tracks-upload-stream-2026-12-15).
+
 ## Bắt đầu đọc
 
 - Thành viên mới: [tổng quan](project/overview.md) → [hiện trạng](project/status.md) → [kiến trúc](architecture/overview.md) → [use case](requirements/use-cases.md).

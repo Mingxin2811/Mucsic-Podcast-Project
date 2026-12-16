@@ -20,7 +20,7 @@ Get-Content -Encoding UTF8 database/seed_data.sql
 | DB và migration | Baseline PostgreSQL 18.7, Prisma 7.10.1 trên `pg.Pool`, `node-pg-migrate` | Một pool cho backend, tối đa 5 kết nối và 3 giây chờ kết nối. Auth dùng Prisma và SQL tham số hóa. [Schema chín bảng](../architecture/data-model.md#target-model), [DEC-024](../decisions/open-decisions.md#dec-024). |
 | Test và lint | `node:test`, HTTP `fetch`, DB thử riêng và ESLint | Test bootstrap dùng fixture rollback. Test Auth giả lập SMTP. |
 | Email | Gmail SMTP qua Nodemailer 10.6.2 cho OTP đăng ký | Demo cần tài khoản Gmail có Xác minh 2 bước và Mật khẩu ứng dụng. |
-| Media | Filesystem của máy chạy backend. Thêm Multer 2.5.0, ffprobe/FFmpeg 8.1.3 và Sharp 0.35.5 ở mốc upload. | Các công cụ và [giới hạn xử lý](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration) đã chọn ở mức đặc tả. |
+| Media | Filesystem của máy chạy backend. Đã cài Multer 2.5.0, Sharp 0.35.5 và kiểm chứng với FFmpeg/ffprobe 9.1 (`Gyan.FFmpeg`) trên Windows/PowerShell. | `MEDIA_ROOT`, `FFMPEG_PATH`, `FFPROBE_PATH` tùy chọn trong `.env`. [Giới hạn xử lý](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration). |
 
 ## Biến môi trường
 
@@ -37,6 +37,7 @@ Tạo `.env` từ [`.env.example`](../../backend/.env.example) trong `backend/` 
 | `JWT_ISSUER`, `JWT_AUDIENCE` | Giá trị đã chọn là `soundwave-api` và `soundwave-web`. |
 | `JWT_SECRET_BASE64URL`, `OTP_HMAC_SECRET_BASE64URL` | Mỗi biến mã hóa 32 byte ngẫu nhiên. Dùng khóa riêng theo mục đích và môi trường. |
 | `GMAIL_SMTP_USER`, `GMAIL_SMTP_APP_PASSWORD` | Địa chỉ Gmail gửi và Mật khẩu ứng dụng do Google cấp. Backend bỏ khoảng trắng trong Mật khẩu ứng dụng. |
+| `MEDIA_ROOT`, `FFMPEG_PATH`, `FFPROBE_PATH` | Tùy chọn. Đường dẫn thư mục lưu media (mặc định `backend/uploads`) và binary `ffmpeg`/`ffprobe` (mặc định đọc từ `PATH`). |
 
 ## Lệnh tại `backend/`
 
@@ -65,4 +66,4 @@ Audio và ảnh lưu trên filesystem của máy chạy backend, bền qua resta
 
 `node-pg-migrate` áp [migration khởi tạo chín bảng](../../backend/migrations/20261120000000000_create-initial-schema.js) rồi áp [migration OTP nullable](../../backend/migrations/20261130000000000_otp-request-ip-nullable.js). DB đã áp baseline chín bảng chỉ nhận migration mới. Nếu đã có DB dùng migration bootstrap ba bảng, giữ DB đó và trỏ `DATABASE_URL` hoặc `TEST_DATABASE_URL` sang một DB trống riêng cho baseline mới. Seed demo chạy riêng. SQL cũ có `DROP TABLE ... CASCADE` và `TRUNCATE ... RESTART IDENTITY CASCADE`. [ADR-0007](../decisions/adr-0007-single-initial-database-migration.md), [schema khởi tạo](../architecture/data-model.md#target-model).
 
-Migration để `otp_challenges.request_ip` nhận `NULL`, trọn bộ 10 API Auth (`API-01/02/03/04/30/31/32/33/34/39`), 2 API quản trị tài khoản (`API-22/23`) và 5 API Creator (`API-24/25/35/36/37`) đã triển khai và kiểm chứng trên PostgreSQL thử riêng. Thứ tự triển khai API tiếp theo theo kế hoạch là upload và nghe → tìm kiếm/thể loại/kiểm duyệt nội dung → playlist, kiểm thử từng luồng. Các giao dịch nghiệp vụ và phục hồi file còn lại đã chốt tại [DEC-022](../decisions/open-decisions.md#dec-022) và chờ triển khai. Quy trình đo local và bộ demo còn DEC-015/020. [Thay đổi schema](../architecture/data-model.md#reset-request-ip-storage), [hiện trạng](../project/status.md#admin-users-2026-12-15).
+Migration để `otp_challenges.request_ip` nhận `NULL`, trọn bộ 10 API Auth (`API-01/02/03/04/30/31/32/33/34/39`), 2 API quản trị tài khoản (`API-22/23`), 5 API Creator (`API-24/25/35/36/37`) và 6 API Upload/Quản lý/Stream Tracks (`API-09/10/11/12/28/29`) đã triển khai và kiểm chứng trên PostgreSQL thử riêng. Thứ tự triển khai API tiếp theo theo kế hoạch là tìm kiếm/thể loại/lượt nghe/kiểm duyệt nội dung (`API-05/06/07/08/13/14/26/27`) → playlist (`API-15`–`API-21`, `API-38`), kiểm thử từng luồng. Quy trình đo local và bộ demo còn DEC-015/020. [Thay đổi schema](../architecture/data-model.md#reset-request-ip-storage), [hiện trạng](../project/status.md#tracks-upload-stream-2026-12-15).

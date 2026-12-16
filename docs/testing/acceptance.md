@@ -1,6 +1,6 @@
 # Kịch bản nghiệm thu backend
 
-[TC-01](#tc-01), [TC-03](#tc-03), [TC-05](#tc-05), [TC-18](#tc-18), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), phần `API-22/23`/đồng bộ `playlist_tracks` của [TC-15](#tc-15) và nhánh chuẩn hóa tìm kiếm `API-22` của [TC-07](#tc-07) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, phần chặn audio (`API-28/29`) và ẩn track public (`API-05/07`) của TC-15 cùng các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
+[TC-01](#tc-01), [TC-03](#tc-03), [TC-05](#tc-05), [TC-09](#tc-09), [TC-11](#tc-11), [TC-18](#tc-18), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), phần stream/Range/preconditions của [TC-08](#tc-08)/[TC-17](#tc-17), phần `API-22/23`/chặn audio/đồng bộ `playlist_tracks` của [TC-15](#tc-15), phần soft delete `API-11` của [TC-16](#tc-16), nhánh chuẩn hóa tìm kiếm `API-22` của [TC-07](#tc-07) và phần phục hồi/dọn rác media của [TC-21](#tc-21) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, phần ẩn track public (`API-05/07`) của TC-15 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng upload và stream](../project/status.md#tracks-upload-stream-2026-12-15), [bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
 
 Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực thi nhánh còn thiếu kết quả mong đợi, ghi `BLOCKED` theo DEC tương ứng. [Chiến lược kiểm thử](strategy.md).
 
@@ -156,7 +156,7 @@ Phần chuẩn hóa tìm kiếm tiếng Việt (`BR-009`) trên `API-22` đạt 
 
 ## TC-08 Chi tiết tác phẩm, metadata và media
 
-Trạng thái: `NOT_RUN`.
+Phần upload CBR/VBR (`API-09`), kiểm tra HTML/text và phát audio `API-28/29` đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-08` đầy đủ giữ `NOT_RUN` cho nhánh đối chiếu `API-05/07`.
 
 **Đầu vào và thao tác:** Music/podcast, duration CBR/VBR hợp lệ/lỗi; JSON API-05/07/09; GET API-28 full/single Range/multi-range; HEAD API-29 có/không Range; track gỡ/chủ khóa/file mất. Thử thẻ HTML, văn bản “2 < 3” và Unicode tại biên độ dài. So TrackSummary/TrackDetail trên các API metadata.
 
@@ -172,7 +172,7 @@ Trạng thái: `NOT_RUN`.
 
 ## TC-09 Upload và nhất quán file với database
 
-Trạng thái: `NOT_RUN`.
+Trạng thái: `PASS` trên PostgreSQL 18.4 thử riêng với Multer 2.5.0, Sharp 0.35.5 và FFmpeg/ffprobe 9.1 (`API-09`, đối chiếu COMMIT không rõ và job dọn rác). [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15).
 
 **Đầu vào và thao tác:** Creator approved/pending/Listener/Admin; MP3 ≤30 MiB và vượt, giả đuôi/sai codec/giải mã lỗi; cover JPG/PNG hợp lệ/sai/vượt 5 MiB; duration client giả; lỗi file/DB tại từng bước, COMMIT chắc rollback/mất kết nối/response mất. Thử MIME cụ thể không khớp, phần multipart lạ/lặp, tiêu đề và tên nghệ sĩ sát giới hạn, thiếu binary hoặc timeout. Đối chiếu TrackDetail và ảnh mặc định sau upload không gửi cover.
 
@@ -210,7 +210,7 @@ Trạng thái: `NOT_RUN`.
 
 ## TC-11 Quyền quản lý tác phẩm
 
-Trạng thái: `NOT_RUN`.
+Trạng thái: `PASS` trên PostgreSQL 18.4 thử riêng (`API-10`, `API-11`, `API-12`, tiền kiểm sở hữu trước Multer và thay/đặt lại cover). [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15).
 
 **Đầu vào và thao tác:** Creator A/B/Admin, API-10 PATCH metadata/cover, API-11/12; omitted/null, đổi chủ/audio; cover mới sai/lưu lỗi/rollback/commit không rõ và hai cập nhật cover đồng thời. Thử PATCH JSON coverImage: null, multipart thay cover, Creator khác chủ và gỡ lại đúng quyền. Thử multipart có metadata hợp lệ nhưng thiếu cover, lyrics podcast rỗng và không rỗng, và theo dõi Multer khi Creator sửa track khác chủ.
 
@@ -278,7 +278,7 @@ Trạng thái: `NOT_RUN`.
 
 ## TC-15 Quản trị tài khoản
 
-Phần HTTP `API-22/23`, phân quyền Admin, cấm tự khóa/khóa Admin khác, thu hồi toàn bộ phiên, thao tác ban/unban lặp và đồng bộ thứ tự `playlist_tracks` (bằng fixture DB cho `genres`/`tracks`/`playlists`/`playlist_tracks`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run ADMIN-USERS-20261215-01](../project/status.md#admin-users-2026-12-15)). Kịch bản `TC-15` đầy đủ giữ `NOT_RUN` cho nhánh ẩn track qua `API-05/07` và chặn request audio mới qua `API-28/29` khi chưa triển khai module `Tracks`.
+Phần HTTP `API-22/23`, phân quyền Admin, cấm tự khóa/khóa Admin khác, thu hồi toàn bộ phiên, thao tác ban/unban lặp, đồng bộ thứ tự `playlist_tracks` và chặn/mở lại request audio mới qua `API-28/29` đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run ADMIN-USERS-20261215-01](../project/status.md#admin-users-2026-12-15), [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-15` đầy đủ giữ `NOT_RUN` cho nhánh ẩn track qua `API-05/07`.
 
 **Đầu vào và thao tác:** Admin/Listener, user thường active/locked, chính Admin và Admin khác; API-22/23, login/protected/media trước/sau ban/unban. Thử Admin tự khóa, khóa Admin khác và người dùng thiếu quyền Admin gọi API-23. Chạy ban và unban hai lần trên cùng user và so mốc khóa, phiên, trạng thái hiển thị và thứ tự playlist.
 
@@ -294,7 +294,7 @@ Phần HTTP `API-22/23`, phân quyền Admin, cấm tự khóa/khóa Admin khác
 
 ## TC-16 Xóa mềm và truy vấn
 
-Trạng thái: `NOT_RUN`.
+Phần xóa mềm `API-11` (giữ file/hàng/liên kết, gỡ lặp `204`, đồng bộ playlist và giữ truy cập `/uploads/images/`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-16` đầy đủ giữ `NOT_RUN` cho nhánh `API-05/07/17/19/26/27`.
 
 **Đầu vào và thao tác:** Track trong playlist, user có nội dung; API-11/27 gỡ, API-05/07/17/26 đọc; API-19 xóa playlist; khóa/mở khóa chủ. Sau khi gỡ, thử lại DELETE đúng quyền và URL cover public đã lưu. So các cặp track/chủ có hoặc không có deletedAt qua cả ba giá trị status của API-26.
 
@@ -310,7 +310,7 @@ Trạng thái: `NOT_RUN`.
 
 ## TC-17 URL của tác phẩm đã gỡ
 
-Trạng thái: `NOT_RUN`.
+Phần `API-28/29` (Range/If-Range/preconditions/`no-store`/HEAD không body, gỡ qua `API-11`, khóa/mở khóa qua `API-23`, mất file `503` và mất DB `503`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-17` đầy đủ giữ `NOT_RUN` cho nhánh gỡ kiểm duyệt qua `API-27`.
 
 **Đầu vào và thao tác:** URL audio cũ API-28 và HEAD API-29, full/single Range, request trước/sau commit gỡ/khóa/mở khóa; track không tồn tại, file mất/không đọc được, DB ngắt; lỗi giữa stream. Thử Range sai cú pháp, ngoài file, đơn vị không hỗ trợ và If-Range không xác nhận được, cả trên track hoạt động và track đã gỡ. Thử GET và HEAD với If-Match/If-None-Match, If-Range và Range trên track khả dụng, track đã gỡ, file mất và DB lỗi.
 
@@ -380,7 +380,7 @@ Trạng thái: `NOT_RUN`.
 
 ## TC-21 Tái hiện môi trường và phục hồi
 
-Trạng thái: `NOT_RUN`.
+Phần đối chiếu COMMIT không rõ và job dọn rác media quá 24 giờ trên `MEDIA_ROOT` đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-21` đầy đủ giữ `NOT_RUN` cho diễn tập khởi động lại toàn hệ thống.
 
 **Đầu vào và thao tác** — Windows/PowerShell, backend và PostgreSQL local, FFmpeg/ffprobe/Sharp, thư mục tạm/chính cùng filesystem. Khởi động lại backend, phát thử audio, mô phỏng lỗi upload/cover và kiểm DB/file. Chạy cleanup với file active, soft delete, ảnh dùng chung/mặc định hoặc DB ngắt. Kiểm gửi email thật khi demo.
 

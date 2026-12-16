@@ -5,6 +5,7 @@ import { createDatabasePool, createPrismaClient } from './config/database.js';
 import { createAuthModule } from './modules/auth/index.js';
 import { createCreatorModule } from './modules/creator/index.js';
 import { createPlaylistsModule } from './modules/playlists/index.js';
+import { createTracksModule } from './modules/tracks/index.js';
 
 export async function startServer(config, { createMailTransport } = {}) {
   const { databaseUrl, host, port } = config;
@@ -28,9 +29,19 @@ export async function startServer(config, { createMailTransport } = {}) {
     guards: auth.guards,
     userAccess: auth.userAccess,
   });
+  const tracks = createTracksModule({
+    prisma,
+    config,
+    guards: auth.guards,
+    userAccess: auth.userAccess,
+    getCreatorProfile: (userId) => creator.getProfileSummary(userId),
+    syncTrackVisibility: (tx, payload) => playlists.syncTrackVisibility(tx, payload),
+  });
   app.use('/api/auth', auth.router);
   app.use('/api', auth.adminRouter);
   app.use('/api', creator.router);
+  app.use('/api', tracks.router);
+  app.use('/uploads/images', tracks.publicImagesRouter);
 
   async function closeDatabase() {
     try {
@@ -51,14 +62,17 @@ export async function startServer(config, { createMailTransport } = {}) {
   }
 
   const stopOtpCleanup = auth.startOtpCleanup();
+  const stopMediaCleanup = tracks.startMediaCleanup();
   return {
     server,
     async close() {
       const cleanup = stopOtpCleanup();
+      const mediaCleanup = stopMediaCleanup();
       try {
         await promisify(server.close).call(server);
       } finally {
         await cleanup;
+        await mediaCleanup;
         await auth.drainDeliveries();
         await closeDatabase();
       }

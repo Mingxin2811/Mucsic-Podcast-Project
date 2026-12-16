@@ -1,6 +1,6 @@
 # Xác thực và vòng đời media
 
-Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Trọn bộ Auth (`API-01/02/03/04/30/31/32/33/34/39`), session/CSRF và job dọn lịch sử OTP đăng ký/reset đã triển khai, kiểm chứng trên PostgreSQL thử riêng với SMTP giả lập. Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md), kết quả ở [hiện trạng](../project/status.md#password-reset-change-2026-12-11).
+Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Trọn bộ Auth (`API-01/02/03/04/30/31/32/33/34/39`), quản trị tài khoản (`API-22/23`), upload/quản lý/stream audio (`API-09/10/11/12/28/29`), phục vụ `/uploads/images/`, session/CSRF và các job dọn OTP/media đã triển khai, kiểm chứng trên PostgreSQL thử riêng (SMTP giả lập). Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md), kết quả ở [hiện trạng](../project/status.md#tracks-upload-stream-2026-12-15).
 
 ## Email, đăng ký và mật khẩu
 
