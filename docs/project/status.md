@@ -1,6 +1,6 @@
 # Hiện trạng và bằng chứng
 
-Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [quản trị tài khoản Admin](#admin-users-2026-12-15), [module Creator](#creator-module-2026-12-12), [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
+Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [upload, quản lý tác phẩm và stream audio](#tracks-upload-stream-2026-12-15), [quản trị tài khoản Admin](#admin-users-2026-12-15), [module Creator](#creator-module-2026-12-12), [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
 
 ## Kiểm kê và kiểm tra lịch sử 11/11/2026
 
@@ -416,4 +416,21 @@ Run ID **ADMIN-USERS-20261215-01**, Asia/Saigon. Nền checkout `deb87dd` cùng 
 | `npm.cmd run lint` | `PASS` | ESLint thoát 0. |
 
 `API-22/23` là `PRESENT` (tổng **17/39 API** backend đã triển khai và kiểm chứng: 12 API trong module Auth gồm 10 API Auth + 2 API Admin Users, và 5 API Creator; 22 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`). Module `Playlists` có khung đồng bộ nội bộ `syncCreatorTrackVisibility` qua `backend/src/modules/playlists/index.js`; toàn bộ 8 API playlist giữ `NOT_IMPLEMENTED`. `TC-05` đầy đủ đạt `PASS`; phần chặn audio mới (`API-28/29`) và ẩn track trên `API-05/07` của `TC-15` chờ triển khai module `Tracks`, và tích hợp UI Frontend cho `API-22/23` giữ `NOT_RUN`. [Nghiệm thu](../testing/acceptance.md#tc-15).
+
+<a id="tracks-upload-stream-2026-12-15"></a>
+
+## Triển khai Upload, Quản lý tác phẩm và Stream Audio ngày 15/12/2026
+
+Run ID **TRACKS-MEDIA-20261215-01**, Asia/Saigon. Nền checkout `c875bdc` cùng working tree triển khai. Môi trường Windows/PowerShell, Node.js **24.14.1**, npm **11.11.0**, PostgreSQL **18.4**, Prisma **7.10.1**, Multer **2.5.0**, Sharp **0.35.5** và FFmpeg/ffprobe **9.1** (`Gyan.FFmpeg`). Chạy cụm PostgreSQL 18.4 thử riêng biệt lập trên loopback cổng `55436` với locale `C`, xác thực SCRAM và thư mục `MEDIA_ROOT` tạm riêng. Cụm thử và thư mục media tạm đã dừng và được dọn sạch sau khi chạy. [Kế hoạch](../plans/2026-12-15-implement-tracks-upload-stream.md), [suite tracks/media](../../backend/test/tracks-media.test.js).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm.cmd run prisma:generate` và `npm.cmd test` | `PASS` | 57 qua, 0 lỗi (5 test mới của `tracks-media.test.js` và toàn bộ 52 test hiện có, gồm `module-boundaries.test.js`). Sau dọn fixture, số hàng `pgmigrations/users/otp_challenges/auth_sessions/creator_applications/genres/tracks/playlists/playlist_tracks` là `2/0/0/0/0/0/0/0/0`. |
+| `TC-09` (`API-09` Upload, CBR/VBR, Sharp & concurrency) | `PASS` | Creator đã duyệt và Admin upload nhạc CBR (`1.4s → 2s`) và podcast VBR (`1.3s → 2s`), `playCount: 0`, `search_text` chuẩn hóa, `audioUrl` không lộ đường dẫn lưu nội bộ, ảnh 1600×800 mã hóa lại về 1024×512 và phục vụ qua `/uploads/images/`, `/uploads/audio/*` trả `404`. Từ chối `duration` client, thẻ HTML (chấp nhận `2 < 3`, `[05:20]`), `lyrics` trên podcast, MP3 giả/hỏng, MIME mâu thuẫn, ảnh >4.096 px (`400`), cover >5 MiB (`413`), sai Content-Type (`415`), thiếu binary `ffprobe` (`503`) và giới hạn 2 tác vụ đồng thời. |
+| `TC-11` & phần `TC-16` (`API-10`, `API-11`, `API-12`) | `PASS` | `API-12` chỉ trả bài chưa gỡ của chính người gọi (`created_at DESC, id DESC`, lọc `type`). `API-10` tiền kiểm sở hữu trước khi Multer ghi `.tmp` (Creator khác chủ nhận `404` với `.tmp` rỗng), hỗ trợ PATCH JSON (`coverImage: null` về ảnh mặc định) và multipart thay cover (thiếu cover trả `400`), Admin sửa mọi track không đổi chủ. `API-11` xóa mềm `204` giữ file/hàng/liên kết, đồng bộ chuyển liên kết sang nhóm ẩn trong playlist active (`DEC-022`), gỡ lặp trả `204`, cover công bố vẫn truy cập được. |
+| `TC-17` & phần stream `TC-08` (`API-28`, `API-29`) | `PASS` | `GET` full `200` khớp đúng byte, single Range đóng/mở/suffix `206`, multi-range/đơn vị lạ/`If-Range` trả full `200`, Range sai cú pháp `400`, ngoài file `416` kèm `Content-Range: bytes */size`; `If-Match`/`If-None-Match` (`412`/`304`); `HEAD` bỏ qua Range và không có body ở mọi status; `Cache-Control: no-store` và không `ETag`/`Last-Modified`; không tăng `play_count`; khóa chủ (`API-23`) hoặc gỡ track (`API-11`) trả `404 TRACK_NOT_AVAILABLE` trước điều kiện HTTP; mất file trả `503 MEDIA_UNAVAILABLE` không lộ path; mất DB qua TCP proxy trả `503 SERVICE_UNAVAILABLE`. |
+| Phục hồi COMMIT không rõ & job dọn 24 giờ (`TC-09`, phần `TC-21`) | `PASS` | Đối chiếu dưới khóa advisory media giữ file đã commit và xóa file của nhánh rollback; `runMediaCleanupOnce` xóa file tạm và file không tham chiếu quá 24 giờ, giữ nguyên file <24 giờ, thao tác đang chạy, audio track đã soft delete và `default-cover.png`. |
+| `npm.cmd run lint` | `PASS` | ESLint thoát 0. |
+
+`API-09/10/11/12` và `API-28/29` là `PRESENT` (tổng **23/39 API** backend đã triển khai và kiểm chứng: 12 API Auth/Admin Users, 5 API Creator và 6 API Tracks/Audio; 16 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`). Tích hợp UI Frontend cho upload/studio/player giữ `NOT_RUN`. Nhánh ẩn track trên `API-05/07` của `TC-15` và `API-27` của `TC-17` chờ đợt triển khai tiếp theo của module `Tracks`. [Nghiệm thu](../testing/acceptance.md#tc-09).
 

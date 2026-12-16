@@ -1,0 +1,43 @@
+import { databaseNow, withTransaction } from '../../shared/postgres.js';
+import { runMediaCleanupOnce, scheduleMediaCleanup } from './application/media-cleanup.js';
+import { createTracksService } from './application/tracks.service.js';
+import { createPublicImagesRouter, createTracksRouter } from './http/tracks.routes.js';
+import { createMediaProcessor } from './infrastructure/media-processor.js';
+import { createMediaStorage } from './infrastructure/media-storage.js';
+import { createTracksRepository } from './infrastructure/tracks.repository.js';
+
+export function createTracksModule({
+  prisma,
+  config,
+  guards,
+  userAccess,
+  getCreatorProfile,
+  syncTrackVisibility,
+}) {
+  const tracks = createTracksRepository(prisma);
+  const storage = createMediaStorage(config.mediaRoot);
+  const processor = createMediaProcessor({
+    ffmpegPath: config.ffmpegPath,
+    ffprobePath: config.ffprobePath,
+  });
+  const service = createTracksService({
+    tracks,
+    storage,
+    processor,
+    userAccess,
+    getCreatorProfile,
+    syncTrackVisibility,
+    withTransaction: (run) => withTransaction(prisma, run),
+    databaseNow,
+  });
+
+  return {
+    router: createTracksRouter({ service, storage, processor, guards }),
+    publicImagesRouter: createPublicImagesRouter({ service, storage, processor }),
+    startMediaCleanup() {
+      return scheduleMediaCleanup(() =>
+        runMediaCleanupOnce({ prisma, storage, tracksRepository: tracks }),
+      );
+    },
+  };
+}

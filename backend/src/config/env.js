@@ -1,5 +1,9 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
+const BACKEND_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const DEFAULT_MEDIA_ROOT = path.join(BACKEND_ROOT, 'uploads');
 const postgresUrl = z.url({ protocol: /^postgres(?:ql)?$/ });
 
 const serverEnvironment = z.object({
@@ -16,6 +20,9 @@ const serverEnvironment = z.object({
   OTP_HMAC_SECRET_BASE64URL: z.string().trim().optional(),
   GMAIL_SMTP_USER: z.string().trim().optional(),
   GMAIL_SMTP_APP_PASSWORD: z.string().optional(),
+  MEDIA_ROOT: z.string().trim().min(1).optional(),
+  FFMPEG_PATH: z.string().trim().min(1).optional(),
+  FFPROBE_PATH: z.string().trim().min(1).optional(),
 });
 
 function decodeSecret32(encoded) {
@@ -37,6 +44,9 @@ export function readServerConfig(env = process.env) {
     otpHmacSecret: decodeSecret32(config.OTP_HMAC_SECRET_BASE64URL),
     gmailSmtpUser: config.GMAIL_SMTP_USER,
     gmailSmtpAppPassword: config.GMAIL_SMTP_APP_PASSWORD?.replace(/\s/g, ''),
+    mediaRoot: config.MEDIA_ROOT ? path.resolve(config.MEDIA_ROOT) : DEFAULT_MEDIA_ROOT,
+    ffmpegPath: config.FFMPEG_PATH || 'ffmpeg',
+    ffprobePath: config.FFPROBE_PATH || 'ffprobe',
   };
 }
 

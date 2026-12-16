@@ -7,5 +7,8 @@ export function createPlaylistsModule() {
     syncCreatorTrackVisibility(tx, { creatorId, becameVisible }) {
       return visibility.syncCreatorTrackVisibility(tx, { creatorId, becameVisible });
     },
+    syncTrackVisibility(tx, { trackId, becameVisible }) {
+      return visibility.syncTrackVisibility(tx, { trackId, becameVisible });
+    },
   };
 }

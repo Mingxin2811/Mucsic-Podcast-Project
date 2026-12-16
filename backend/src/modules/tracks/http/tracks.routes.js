@@ -1,0 +1,59 @@
+import express from 'express';
+import {
+  createTracksController,
+  handleTracksError,
+  requireJsonOrMultipartContentType,
+  requireMultipartContentType,
+} from './tracks.controller.js';
+
+export function createTracksRouter({ service, storage, processor, guards }) {
+  const router = express.Router();
+  const controller = createTracksController({ service, storage, processor });
+
+  router.get(
+    '/tracks/my-uploads',
+    guards.requireAuth,
+    guards.requireRole('creator', 'admin'),
+    controller.listMyUploads,
+  );
+  router.post(
+    '/tracks',
+    guards.requireOrigin,
+    requireMultipartContentType,
+    guards.requireAuth,
+    guards.requireCsrf,
+    guards.requireRole('creator', 'admin'),
+    controller.uploadTrack,
+  );
+  router.patch(
+    '/tracks/:id',
+    guards.requireOrigin,
+    requireJsonOrMultipartContentType,
+    guards.requireAuth,
+    guards.requireCsrf,
+    guards.requireRole('creator', 'admin'),
+    controller.updateTrack,
+  );
+  router.delete(
+    '/tracks/:id',
+    guards.requireOrigin,
+    guards.requireAuth,
+    guards.requireCsrf,
+    guards.requireRole('creator', 'admin'),
+    controller.deleteTrack,
+  );
+  router.head('/tracks/:id/audio', controller.headAudio);
+  router.get('/tracks/:id/audio', controller.streamAudio);
+
+  router.use(handleTracksError);
+  return router;
+}
+
+export function createPublicImagesRouter({ service, storage, processor }) {
+  const router = express.Router();
+  const controller = createTracksController({ service, storage, processor });
+
+  router.head('/:filename', controller.servePublicImage);
+  router.get('/:filename', controller.servePublicImage);
+  return router;
+}

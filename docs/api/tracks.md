@@ -288,7 +288,7 @@ Kiểm thử dự kiến: [TC-10](../testing/acceptance.md#tc-10).
 
 `POST /api/tracks`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#tracks-upload-stream-2026-12-15)).
 - Mục tiêu và UC: [UC08](../requirements/use-cases.md#uc08).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("creator", "admin"), Upload(Multer)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-001](../requirements/business-rules.md#br-001), [BR-005](../requirements/business-rules.md#br-005), [BR-006](../requirements/business-rules.md#br-006). Dữ liệu: [tracks](../architecture/data-model.md#tracks), [genres](../architecture/data-model.md#genres), [users](../architecture/data-model.md#users).
@@ -362,7 +362,7 @@ Kiểm thử dự kiến: [TC-09](../testing/acceptance.md#tc-09).
 
 `PATCH /api/tracks/:id`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#tracks-upload-stream-2026-12-15)).
 - Mục tiêu và UC: [UC09](../requirements/use-cases.md#uc09).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("creator", "admin")`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-005](../requirements/business-rules.md#br-005), [BR-006](../requirements/business-rules.md#br-006), [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [tracks](../architecture/data-model.md#tracks), [genres](../architecture/data-model.md#genres).
@@ -441,7 +441,7 @@ Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11).
 
 `DELETE /api/tracks/:id`
 
-- Đặc tả: xóa mềm và gỡ lặp đúng quyền `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
+- Đặc tả: xóa mềm và gỡ lặp đúng quyền `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#tracks-upload-stream-2026-12-15)).
 - Mục tiêu và UC: [UC09](../requirements/use-cases.md#uc09).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("creator", "admin")`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [tracks](../architecture/data-model.md#tracks).
@@ -475,7 +475,7 @@ Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11), [TC-16](../te
 
 `GET /api/tracks/my-uploads`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#tracks-upload-stream-2026-12-15)).
 - Mục tiêu và UC: [UC09](../requirements/use-cases.md#uc09).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("creator", "admin")`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [tracks](../architecture/data-model.md#tracks).
@@ -548,7 +548,7 @@ Kiểm thử dự kiến: [TC-11](../testing/acceptance.md#tc-11).
 
 `GET /api/tracks/:id/audio`
 
-- Đặc tả: contract bên dưới `CONFIRMED` theo DEC-009 và DEC-017; triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`.
+- Đặc tả: contract bên dưới `CONFIRMED` theo DEC-009 và DEC-017; triển khai `PRESENT`, kiểm chứng `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#tracks-upload-stream-2026-12-15)).
 - UC05, [BR-004](../requirements/business-rules.md#br-004)/[BR-005](../requirements/business-rules.md#br-005), [NFR-004](../requirements/quality.md#nfr-004); dữ liệu tracks/users và file máy chủ.
 - Quyền: public kể cả Guest khi track chưa gỡ và chủ không khóa. Không dùng cookie hợp lệ để bỏ qua trạng thái public. Request mới kiểm tra DB trước khi mở file; storage path không nhận từ client hoặc trả ra metadata.
 - Quyết định: [DEC-009](../decisions/open-decisions.md#dec-009), [DEC-011](../decisions/open-decisions.md#dec-011), [DEC-017](../decisions/open-decisions.md#dec-017); [ADR-0004](../decisions/adr-0004-audio-contract-and-file-lifecycle.md).
@@ -607,7 +607,7 @@ Sau commit gỡ/khóa, từ chối request mới; request đã bắt đầu đư
 
 `HEAD /api/tracks/:id/audio`
 
-- Đặc tả: `CONFIRMED` trong phạm vi dưới đây; triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`.
+- Đặc tả: `CONFIRMED` trong phạm vi dưới đây; triển khai `PRESENT`, kiểm chứng `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#tracks-upload-stream-2026-12-15)).
 - UC05, [BR-004](../requirements/business-rules.md#br-004), [NFR-004](../requirements/quality.md#nfr-004); [DEC-009](../decisions/open-decisions.md#dec-009), [DEC-017](../decisions/open-decisions.md#dec-017).
 - Public theo cùng điều kiện track/chủ như API-28. Kiểm tra DB và khả năng mở file trước header; không tăng lượt nghe.
 

@@ -1,5 +1,7 @@
 const PLAYLIST_VISIBILITY_LOCK_CLASS_ID = 0x53575056;
 const PLAYLIST_VISIBILITY_LOCK_OBJECT_ID = 1;
+const MEDIA_LIFECYCLE_LOCK_CLASS_ID = 0x53574d44;
+const MEDIA_LIFECYCLE_LOCK_OBJECT_ID = 1;
 
 export function withTransaction(prisma, run) {
   return prisma.$transaction(run, { isolationLevel: 'ReadCommitted', maxWait: 3000, timeout: 5000 });
@@ -20,6 +22,25 @@ export function acquirePlaylistVisibilityLock(tx, mode = 'exclusive') {
       ${PLAYLIST_VISIBILITY_LOCK_OBJECT_ID}::integer
     )
   `;
+}
+
+export function acquireMediaLifecycleLock(tx) {
+  return tx.$executeRaw`
+    SELECT pg_advisory_xact_lock(
+      ${MEDIA_LIFECYCLE_LOCK_CLASS_ID}::integer,
+      ${MEDIA_LIFECYCLE_LOCK_OBJECT_ID}::integer
+    )
+  `;
+}
+
+export async function tryAcquireMediaLifecycleLock(tx) {
+  const [{ acquired }] = await tx.$queryRaw`
+    SELECT pg_try_advisory_xact_lock(
+      ${MEDIA_LIFECYCLE_LOCK_CLASS_ID}::integer,
+      ${MEDIA_LIFECYCLE_LOCK_OBJECT_ID}::integer
+    ) AS acquired
+  `;
+  return Boolean(acquired);
 }
 
 export async function databaseNow(tx) {

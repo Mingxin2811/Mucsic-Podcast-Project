@@ -2,7 +2,7 @@
 
 Các kết quả được xác nhận theo [sổ quyết định](../decisions/open-decisions.md). Phần ghi `CONFIRMED` là lựa chọn nghiệp vụ. Validation và hợp đồng HTTP local theo [DEC-017](../decisions/open-decisions.md#dec-017).
 
-Trọn bộ 10 API của BR-003 (đăng ký/xác minh/gửi lại OTP qua `API-01/30/31`, đăng nhập/đăng xuất/`/me`/`/csrf` qua `API-02/03/04/39` và khôi phục/đổi mật khẩu qua `API-32/33/34`), 2 API quản trị tài khoản của BR-001/BR-003/BR-004 (`API-22/23`, gồm chuẩn hóa tìm kiếm `BR-009` và đồng bộ hiển thị `playlist_tracks`) và trọn bộ 5 API vòng đời Creator của BR-002 (`API-24/25/35/36/37`) đã triển khai và kiểm chứng trên PostgreSQL thử riêng (các API OTP dùng SMTP giả lập). [Hiện trạng và bằng chứng](../project/status.md#admin-users-2026-12-15).
+Trọn bộ 10 API của BR-003 (`API-01/02/03/04/30/31/32/33/34/39`), 2 API quản trị tài khoản (`API-22/23`, gồm chuẩn hóa tìm kiếm `BR-009` và đồng bộ hiển thị `playlist_tracks`), trọn bộ 5 API vòng đời Creator của BR-002 (`API-24/25/35/36/37`) và 6 API upload/quản lý/stream của BR-004/BR-005/BR-006/BR-007 (`API-09/10/11/12/28/29`) đã triển khai và kiểm chứng trên PostgreSQL thử riêng (các API OTP dùng SMTP giả lập). [Hiện trạng và bằng chứng](../project/status.md#tracks-upload-stream-2026-12-15).
 
 <a id="br-001"></a>
 
