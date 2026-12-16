@@ -31,9 +31,6 @@ export const AuthProvider = ({ children }) => {
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
 
-  // Simulated OTP Console Store (used only by unimplemented forgot-password mock)
-  const [lastConsoleOtp, setLastConsoleOtp] = useState(null);
-
   // CSRF token kept strictly in memory (never persisted to localStorage)
   const csrfTokenRef = useRef(null);
 
@@ -257,76 +254,10 @@ export const AuthProvider = ({ children }) => {
 
   const register = registerListener;
 
-  // Generate 6-digit OTP and simulate printing to server console (for unimplemented forgot-password mock)
-  const generateConsoleOtp = (email, action = 'Xác thực') => {
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const logMessage = `[AUTH OTP CONSOLE] ${action} - Email: ${email} -> OTP: ${otp}`;
-    console.log(`%c${logMessage}`, 'color: #2fd17b; font-weight: bold; background: #111; padding: 4px;');
-    setLastConsoleOtp({ email, otp, action, time: new Date().toLocaleTimeString() });
-    return otp;
-  };
-
-  const resetPassword = (email) => {
-    const userIndex = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
-    if (userIndex === -1) {
-      showToast('Không tìm thấy tài khoản với email này', 'error');
-      return false;
-    }
-    showToast('Mật khẩu đã được cập nhật thành công! Vui lòng đăng nhập lại.', 'success');
-    return true;
-  };
-
-  const applyCreator = ({ channel_name, bio }) => {
-    if (!currentUser) return;
-    const updated = {
-      ...currentUser,
-      creatorStatus: 'pending',
-      creator_status: 'pending',
-      channelName: channel_name,
-      channel_name,
-      bio,
-    };
-    setCurrentUser(updated);
-    setUsers(prev => prev.map(u => u.id === currentUser.id ? updated : u));
-    showToast('Hồ sơ đăng ký Creator đã được gửi và đang chờ Admin duyệt!', 'success');
-  };
-
-  const adminReviewCreator = (userId, decision) => {
-    setUsers(prev => prev.map(u => {
-      if (u.id === userId) {
-        return {
-          ...u,
-          role: decision === 'approved' ? 'creator' : 'listener',
-          creator_status: decision === 'approved' ? 'approved' : 'rejected',
-        };
-      }
-      return u;
-    }));
-
-    if (currentUser?.id === userId) {
-      setCurrentUser(prev => ({
-        ...prev,
-        role: decision === 'approved' ? 'creator' : 'listener',
-        creatorStatus: decision === 'approved' ? 'approved' : 'rejected',
-        creator_status: decision === 'approved' ? 'approved' : 'rejected',
-      }));
-    }
-    showToast(`Đã ${decision === 'approved' ? 'phê duyệt' : 'từ chối'} yêu cầu Creator`, 'info');
-  };
-
-  const adminToggleUserStatus = (userId) => {
-    setUsers(prev => prev.map(u => {
-      if (u.id === userId) {
-        const isLocked = !!u.deleted_at;
-        return {
-          ...u,
-          deleted_at: isLocked ? null : new Date().toISOString(),
-        };
-      }
-      return u;
-    }));
-    showToast('Đã cập nhật trạng thái tài khoản thành công', 'info');
-  };
+  const clearAuthSession = useCallback(() => {
+    csrfTokenRef.current = null;
+    setCurrentUser(null);
+  }, []);
 
   return (
     <AuthContext.Provider
@@ -338,19 +269,14 @@ export const AuthProvider = ({ children }) => {
         activeModal,
         modalPayload,
         toast,
-        lastConsoleOtp,
         login,
         logout,
         register,
+        clearAuthSession,
         ensureCsrfToken,
         authorizedFetch,
         refreshCurrentUser,
         handleUnauthorized,
-        resetPassword,
-        applyCreator,
-        adminReviewCreator,
-        adminToggleUserStatus,
-        generateConsoleOtp,
         openModal,
         closeModal,
         showToast,
