@@ -8,7 +8,7 @@ Hợp đồng HTTP local xác nhận ngày 30/11/2026 theo [DEC-017](../decision
 
 `GET /api/playlists`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL 18.4 thử riêng ([PLAYLISTS-CRUD-20261217-01](../project/status.md#playlists-crud-2026-12-17)).
 - Mục tiêu và UC: [UC07](../requirements/use-cases.md#uc07).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [playlists](../architecture/data-model.md#playlists), [playlist_tracks](../architecture/data-model.md#playlist-tracks).
@@ -60,7 +60,7 @@ Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../te
 
 `POST /api/playlists`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL 18.4 thử riêng ([PLAYLISTS-CRUD-20261217-01](../project/status.md#playlists-crud-2026-12-17)).
 - Mục tiêu và UC: [UC07](../requirements/use-cases.md#uc07).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [playlists](../architecture/data-model.md#playlists).
@@ -114,7 +114,7 @@ Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12).
 
 `GET /api/playlists/:id`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL 18.4 thử riêng ([PLAYLISTS-CRUD-20261217-01](../project/status.md#playlists-crud-2026-12-17)).
 - Mục tiêu và UC: [UC07](../requirements/use-cases.md#uc07).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-007](../requirements/business-rules.md#br-007), [BR-008](../requirements/business-rules.md#br-008). Dữ liệu: [playlists](../architecture/data-model.md#playlists), [playlist_tracks](../architecture/data-model.md#playlist-tracks), [tracks](../architecture/data-model.md#tracks).
@@ -190,7 +190,7 @@ Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../te
 
 `PATCH /api/playlists/:id`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL 18.4 thử riêng ([PLAYLISTS-CRUD-20261217-01](../project/status.md#playlists-crud-2026-12-17)).
 - Mục tiêu và UC: [UC07](../requirements/use-cases.md#uc07).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [playlists](../architecture/data-model.md#playlists).
@@ -246,7 +246,7 @@ Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../te
 
 `DELETE /api/playlists/:id`
 
-- Đặc tả: xóa mềm và gỡ lặp đúng chủ `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
+- Đặc tả: xóa mềm và gỡ lặp đúng chủ `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL 18.4 thử riêng ([PLAYLISTS-CRUD-20261217-01](../project/status.md#playlists-crud-2026-12-17)).
 - Mục tiêu và UC: [UC07](../requirements/use-cases.md#uc07).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB)`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-004](../requirements/business-rules.md#br-004), [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [playlists](../architecture/data-model.md#playlists).

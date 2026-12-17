@@ -1,6 +1,6 @@
 # Kịch bản nghiệm thu backend
 
-[TC-01](#tc-01), [TC-03](#tc-03), [TC-05](#tc-05), [TC-06](#tc-06), [TC-07](#tc-07), [TC-08](#tc-08), [TC-09](#tc-09), [TC-10](#tc-10), [TC-11](#tc-11), [TC-15](#tc-15), [TC-17](#tc-17), [TC-18](#tc-18), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), phần soft delete và kiểm duyệt (`API-11/26/27`) của [TC-16](#tc-16) và phần phục hồi/dọn rác media của [TC-21](#tc-21) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, nhánh playlist (`API-17/19`) của TC-16 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng lượt nghe và kiểm duyệt](../project/status.md#tracks-play-moderation-2026-12-16), [bằng chứng khám phá và thể loại](../project/status.md#tracks-discovery-genres-2026-12-16), [bằng chứng upload và stream](../project/status.md#tracks-upload-stream-2026-12-15), [bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
+[TC-01](#tc-01), [TC-03](#tc-03), [TC-05](#tc-05), [TC-06](#tc-06), [TC-07](#tc-07), [TC-08](#tc-08), [TC-09](#tc-09), [TC-10](#tc-10), [TC-11](#tc-11), [TC-12](#tc-12), [TC-15](#tc-15), [TC-16](#tc-16), [TC-17](#tc-17), [TC-18](#tc-18), nhánh CRUD (`API-15`–`19`) của [TC-14](#tc-14), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04) và phần phục hồi/dọn rác media của [TC-21](#tc-21) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, nhánh thành viên/sắp thứ tự (`API-20/21/38`) của TC-14 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng vòng đời Playlist](../project/status.md#playlists-crud-2026-12-17), [bằng chứng lượt nghe và kiểm duyệt](../project/status.md#tracks-play-moderation-2026-12-16), [bằng chứng khám phá và thể loại](../project/status.md#tracks-discovery-genres-2026-12-16), [bằng chứng upload và stream](../project/status.md#tracks-upload-stream-2026-12-15), [bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
 
 Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực thi nhánh còn thiếu kết quả mong đợi, ghi `BLOCKED` theo DEC tương ứng. [Chiến lược kiểm thử](strategy.md).
 
@@ -228,7 +228,7 @@ Trạng thái: `PASS` trên PostgreSQL 18.4 thử riêng (`API-10`, `API-11`, `A
 
 ## TC-12 Vòng đời playlist
 
-Trạng thái: `NOT_RUN`.
+Trạng thái: `PASS` đầy đủ trên PostgreSQL 18.4 thử riêng (`API-15`–`API-19`, biên Unicode 1/100 và 5.000 điểm mã, mô tả rỗng/`null`, sắp xếp `created_at DESC, id DESC`, gỡ lặp `204`, giữ hàng/liên kết DB và lọc track ẩn/gỡ). [Run PLAYLISTS-CRUD-20261217-01](../project/status.md#playlists-crud-2026-12-17).
 
 **Đầu vào và thao tác:** User/playlist hoạt động, tên hợp lệ/sai, PATCH omitted/null, xóa mềm và thao tác sau xóa; API-15–API-19. Thử title/mô tả ở hai phía độ dài tối đa, mô tả chỉ có khoảng trắng/null và xóa playlist lần hai. So PlaylistSummary/PlaylistDetail, thứ tự khi created_at trùng và playlist không có track hiển thị.
 
@@ -236,7 +236,7 @@ Trạng thái: `NOT_RUN`.
 
 **Kiểm tra theo DEC-017 đã xác nhận** — Tên playlist tối đa 100 và mô tả tối đa 5.000 ký tự sau trim. Mô tả rỗng/null lưu null. Xóa lặp đúng chủ trả 204. API-15 trả PlaylistSummary[] theo created_at DESC, id DESC, không phân trang. API-16 có trackCount bằng 0. API-17 trả PlaylistDetail và tracks rỗng nếu không có nội dung hiển thị. API-18 trả PlaylistSummary với các trường nullable hiện diện.
 
-**Phụ thuộc** — API chờ triển khai.
+**Phụ thuộc** — `API-15`–`API-19` đã triển khai và kiểm chứng (`PLAYLISTS-CRUD-20261217-01`).
 
 **Bằng chứng cần có:** Luồng tạo/đọc/PATCH/xóa và hàng DB, xác nhận track/liên kết giữ nguyên khi soft delete.
 
@@ -252,7 +252,7 @@ Trạng thái: `NOT_RUN`.
 
 API-20 thêm mới trả `201`, thêm lại track đang hiển thị trả `200` với cùng dạng `data: {playlistId, trackId, sortOrder}` và thứ tự hiện tại, thêm track không khả dụng trả `404`. API-21 trả `204` kể cả khi liên kết đã vắng, sau khi kiểm tra playlist và quyền. API-38 thành công trả `200` và `{playlistId, trackIds}` đúng thứ tự đã lưu; ID trùng hoặc sai kiểu trả `400 VALIDATION_ERROR`; tập khác trả `409 CONFLICT`. Mảng rỗng thành công khi tập hiển thị rỗng.
 
-**Chi tiết chưa chốt/phụ thuộc** — `API-17/20/21/38` chờ triển khai (khung đồng bộ nội bộ `syncCreatorTrackVisibility` và `syncTrackVisibility` đã kiểm chứng qua `API-23` và `API-11`).
+**Chi tiết chưa chốt/phụ thuộc** — `API-17` và khung đồng bộ nội bộ `syncCreatorTrackVisibility`/`syncTrackVisibility` đã kiểm chứng; `API-20/21/38` chờ triển khai đợt 2 (`PB28`).
 
 **Kiểm tra theo DEC-022 đã xác nhận** — Cho reorder lấy khóa chia sẻ trước hoặc khóa Creator lấy khóa độc quyền trước. Sau khi khóa Creator commit, payload cũ chứa track bị ẩn trả `409`. Mở khóa khi chưa có reorder trong lúc track bị ẩn. Track hiện lại đứng sau các track đang hiển thị, các liên kết vẫn ẩn nằm phía sau. Giữ thứ tự tương đối trong từng nhóm và kiểm UNIQUE tại commit.
 
@@ -262,7 +262,7 @@ API-20 thêm mới trả `201`, thêm lại track đang hiển thị trả `200`
 
 ## TC-14 Quyền sở hữu playlist
 
-Trạng thái: `NOT_RUN`.
+Nhánh CRUD (`API-15`–`API-19`: Listener khác chủ và Admin gọi trên playlist của A nhận `404 NOT_FOUND`, dữ liệu giữ nguyên; Admin chỉ quản lý playlist của mình; thứ tự `Origin → Content-Type → Auth → CSRF`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run PLAYLISTS-CRUD-20261217-01](../project/status.md#playlists-crud-2026-12-17)). Kịch bản `TC-14` đầy đủ giữ `NOT_RUN` cho nhánh thành viên/sắp thứ tự (`API-20/21/38`).
 
 **Đầu vào và thao tác:** Listener A/B và Admin; playlist A, cookie B/Admin; đọc/PATCH/xóa/thêm/gỡ/reorder. Gửi request ghi có phiên hợp lệ nhưng CSRF thiếu hoặc sai.
 
@@ -294,7 +294,7 @@ Trạng thái: `PASS` đầy đủ trên PostgreSQL 18.4 thử riêng (`API-22/2
 
 ## TC-16 Xóa mềm và truy vấn
 
-Phần xóa mềm và kiểm duyệt `API-11/26/27` (giữ file/hàng/liên kết, gỡ lặp `204`, lọc độc lập `status`/`creator.deletedAt`, đồng bộ playlist, giữ truy cập `/uploads/images/` và ẩn khỏi `API-05/06/07/08/14`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-PLAY-MOD-20261216-01](../project/status.md#tracks-play-moderation-2026-12-16), [Run TRACKS-DISCOVERY-20261216-01](../project/status.md#tracks-discovery-genres-2026-12-16), [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-16` đầy đủ giữ `NOT_RUN` cho nhánh playlist `API-17/19`.
+Trạng thái: `PASS` đầy đủ trên PostgreSQL 18.4 thử riêng (gồm xóa mềm/kiểm duyệt `API-11/26/27`, đồng bộ hiển thị qua `API-23` và nhánh đọc/xóa mềm playlist `API-15/17/18/19` giữ hàng/liên kết/file và lọc track ẩn/gỡ). [Run PLAYLISTS-CRUD-20261217-01](../project/status.md#playlists-crud-2026-12-17), [Run TRACKS-PLAY-MOD-20261216-01](../project/status.md#tracks-play-moderation-2026-12-16), [Run TRACKS-DISCOVERY-20261216-01](../project/status.md#tracks-discovery-genres-2026-12-16), [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15).
 
 **Đầu vào và thao tác:** Track trong playlist, user có nội dung; API-11/27 gỡ, API-05/07/17/26 đọc; API-19 xóa playlist; khóa/mở khóa chủ. Sau khi gỡ, thử lại DELETE đúng quyền và URL cover public đã lưu. So các cặp track/chủ có hoặc không có deletedAt qua cả ba giá trị status của API-26.
 
@@ -302,7 +302,7 @@ Phần xóa mềm và kiểm duyệt `API-11/26/27` (giữ file/hàng/liên kế
 
 **Kiểm tra theo DEC-017 đã xác nhận** — Gỡ lặp đúng quyền trả 204. URL cover mặc định hoặc cover đã công bố có thể còn trả ảnh sau khi gỡ track. API-26 lọc status theo tracks.deleted_at và trả creator.deletedAt riêng. Track chưa gỡ của chủ bị khóa vẫn thuộc active trong kho kiểm duyệt.
 
-**Phụ thuộc** — API chờ triển khai.
+**Phụ thuộc** — Đã triển khai và kiểm chứng đầy đủ (`PLAYLISTS-CRUD-20261217-01`, `TRACKS-PLAY-MOD-20261216-01`).
 
 **Bằng chứng cần có:** Truy vấn/hàng/FK và file trước sau; không suy ra soft delete cascade.
 
