@@ -1,26 +1,75 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, Plus, Edit3, Trash2, Play, 
-  BarChart3, Music2, Mic, AlertTriangle, X, Check, Eye 
+  BarChart3, Music2, Mic, AlertTriangle, X, Check, Eye, Loader2, RefreshCw 
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useMusic } from '../contexts/MusicContext';
 import { useAudioPlayer } from '../contexts/AudioPlayerContext';
 import { ROUTES } from '../router/routes';
+import { fetchGenres, fetchMyUploads, normalizeApiTrack } from '../api/services/tracks';
 
 export const SCR09_CreatorStudio = () => {
   const navigate = useNavigate();
-  const { currentUser, showToast } = useAuth();
-  const { tracks, genres, creatorDeleteTrack, creatorUpdateTrack } = useMusic();
-  const { playTrack, formatTime } = useAudioPlayer();
+  const location = useLocation();
+  const { currentUser, authorizedFetch, showToast } = useAuth();
+  const { genres: mockGenres, creatorDeleteTrack, creatorUpdateTrack } = useMusic();
+  const { playTrack } = useAudioPlayer();
 
+  const [myTracks, setMyTracks] = useState(() => {
+    const uploaded = location.state?.uploadedTrack;
+    return uploaded ? [normalizeApiTrack(uploaded)] : [];
+  });
+  const [genres, setGenres] = useState(mockGenres);
+  const [isLoadingTracks, setIsLoadingTracks] = useState(true);
+  const [tracksError, setTracksError] = useState('');
   const [filterStatus, setFilterStatus] = useState('all'); // 'all' | 'active' | 'deleted'
   const [editingTrack, setEditingTrack] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
 
+  const isAuthorizedCreator =
+    Boolean(currentUser) && (currentUser.role === 'creator' || currentUser.role === 'admin');
+
+  const loadStudioData = useCallback(async () => {
+    if (!isAuthorizedCreator) return;
+    setIsLoadingTracks(true);
+    setTracksError('');
+
+    const [uploadsRes, genresRes] = await Promise.all([
+      fetchMyUploads(authorizedFetch, { page: 1, limit: 50 }),
+      fetchGenres(),
+    ]);
+
+    if (genresRes.ok && Array.isArray(genresRes.data)) {
+      setGenres(genresRes.data);
+    }
+
+    if (uploadsRes.ok && Array.isArray(uploadsRes.data)) {
+      const normalized = uploadsRes.data.map(normalizeApiTrack);
+      const uploaded = location.state?.uploadedTrack
+        ? normalizeApiTrack(location.state.uploadedTrack)
+        : null;
+      if (uploaded && !normalized.some((t) => t.id === uploaded.id)) {
+        setMyTracks([uploaded, ...normalized]);
+      } else {
+        setMyTracks(normalized);
+      }
+    } else if (uploadsRes.status !== 401) {
+      setTracksError(
+        uploadsRes.error?.message || 'Không thể tải danh sách tác phẩm từ máy chủ.',
+      );
+    }
+
+    setIsLoadingTracks(false);
+  }, [authorizedFetch, isAuthorizedCreator, location.state]);
+
+  useEffect(() => {
+    loadStudioData();
+  }, [loadStudioData]);
+
   // Guard: Only approved creator or admin
-  if (!currentUser || (currentUser.role !== 'creator' && currentUser.role !== 'admin')) {
+  if (!isAuthorizedCreator) {
     return (
       <div className="py-20 text-center space-y-4 max-w-md mx-auto">
         <LayoutDashboard className="w-16 h-16 text-gray-600 mx-auto" />
@@ -37,12 +86,6 @@ export const SCR09_CreatorStudio = () => {
       </div>
     );
   }
-
-  // Get tracks uploaded by current creator (or all if admin)
-  const myTracks = tracks.filter(t => {
-    if (currentUser.role === 'admin') return true;
-    return t.creator_id === currentUser.id;
-  });
 
   const filteredTracks = myTracks.filter(t => {
     if (filterStatus === 'active') return !t.deleted_at;
@@ -160,7 +203,26 @@ export const SCR09_CreatorStudio = () => {
           <span className="col-span-4 sm:col-span-2 text-right">Thao tác</span>
         </div>
 
-        {filteredTracks.length === 0 ? (
+        {tracksError && (
+          <div className="px-5 py-3 bg-rose-950/50 border-b border-rose-500/30 flex items-center justify-between text-xs text-rose-200">
+            <span>{tracksError}</span>
+            <button
+              type="button"
+              onClick={loadStudioData}
+              className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold flex items-center gap-1"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>Thử lại</span>
+            </button>
+          </div>
+        )}
+
+        {isLoadingTracks && myTracks.length === 0 ? (
+          <div className="py-16 flex items-center justify-center gap-2 text-xs text-gray-400">
+            <Loader2 className="w-4 h-4 animate-spin text-[#2fd17b]" />
+            <span>Đang tải danh sách tác phẩm của bạn...</span>
+          </div>
+        ) : filteredTracks.length === 0 ? (
           <div className="py-16 text-center text-gray-500 text-xs space-y-2">
             <p>Không có tác phẩm nào theo bộ lọc này.</p>
           </div>

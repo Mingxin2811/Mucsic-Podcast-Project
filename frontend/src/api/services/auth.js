@@ -74,10 +74,15 @@ export async function requestJson(url, { method = 'GET', headers = {}, body, cac
     const requestHeaders = { ...headers };
     let serializedBody;
     if (body !== undefined) {
-      if (!requestHeaders['Content-Type']) {
-        requestHeaders['Content-Type'] = 'application/json';
+      if (typeof FormData !== 'undefined' && body instanceof FormData) {
+        delete requestHeaders['Content-Type'];
+        serializedBody = body;
+      } else {
+        if (!requestHeaders['Content-Type']) {
+          requestHeaders['Content-Type'] = 'application/json';
+        }
+        serializedBody = typeof body === 'string' ? body : JSON.stringify(body);
       }
-      serializedBody = typeof body === 'string' ? body : JSON.stringify(body);
     }
 
     const response = await fetch(url, {

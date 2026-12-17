@@ -505,3 +505,16 @@ Run ID **TRACKS-DISCOVERY-20261216-01**, Asia/Saigon. Nền checkout `521ce8e` c
 
 `API-05/06/07` và `API-13/14` là `PRESENT` (tổng **28/39 API** backend đã triển khai và kiểm chứng: 12 API Auth/Admin Users, 5 API Creator và 11 API Tracks/Genres/Audio; 11 API nghiệp vụ còn lại giữ `NOT_IMPLEMENTED`). Hoàn tất `TC-06`, `TC-08` và `TC-15` đầy đủ; `TC-07` chỉ còn nhánh kiểm duyệt `API-26`. Tích hợp UI Frontend cho `SCR01`–`SCR04` giữ `NOT_RUN`. [Nghiệm thu](../testing/acceptance.md#tc-06).
 
+<a id="frontend-creator-upload-2026-12-17"></a>
+
+## Tích hợp Creator Upload (SCR08) và đồng bộ Creator Studio (SCR09) ngày 17/12/2026
+
+Run ID **FRONTEND-SCR08-UPLOAD-20261217-01**, Asia/Saigon. Phạm vi: `frontend/` (`src/api/services/auth.js`, `src/api/services/tracks.js`, `src/pages/SCR08_CreatorUpload.jsx`, `src/pages/SCR09_CreatorStudio.jsx`, `vite.config.js`) chạy trên `http://localhost:5173` proxy `/api` và `/uploads` tới backend `127.0.0.1:3000` và PostgreSQL local. Dữ liệu thử và file fixture tạm đã được dọn sạch sau khi chạy. [Kế hoạch PI12](../plans/2026-12-17-frontend-creator-upload-pi12.md).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm.cmd run build` (`frontend/`) | `PASS` | Vite 6.4.6 build production thành công trong 3.63s (`1634 modules`). |
+| Trình duyệt — Phân quyền Guest & Listener | `PASS` | Guest vào `/creator/upload` bị chuyển hướng về `/` và mở modal đăng nhập (`GET /api/auth/me` `401`); Listener bị chuyển hướng về `/` và không mở được form upload. |
+| Trình duyệt — Chọn file thật, genres & validate form (`SCR08`) | `PASS` | Tải `GET /api/genres`; hiển thị ảnh bìa mặc định `/uploads/images/default-cover.png`; chặn `invalid-audio.txt`, `oversized-audio.mp3` (> 30 MiB), `oversized-cover.png` (> 5 MiB); nhận `valid-audio.mp3` và `valid-cover.png` kèm preview và nút đặt lại ảnh mặc định; chặn tiêu đề rỗng và thẻ HTML trong `lyrics`; chuyển đổi `Music` ↔ `Podcast` hiển thị đúng trường `lyrics` / `description`. |
+| Trình duyệt — `POST /api/tracks` & `SCR09` (`PB30`) | `PASS` (kèm giới hạn `ffmpeg`) | Gửi `POST /api/tracks` bằng `FormData` + CSRF nhận `503 SERVICE_UNAVAILABLE` do host chưa cài `ffmpeg`/`ffprobe`, hiển thị banner lỗi và mở khóa nút gửi; `SCR09_CreatorStudio` tải `GET /api/tracks/my-uploads` (`200`) và hiển thị `Seeded Studio Track`. Nhánh `201 Created` chờ kiểm chứng lại trên môi trường có `ffmpeg`/`ffprobe`. |
+
