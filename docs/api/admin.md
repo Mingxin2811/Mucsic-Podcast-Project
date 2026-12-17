@@ -176,7 +176,7 @@ Chỉ review hồ sơ `pending`. Duyệt cấp quyền Creator, từ chối gi�
 
 `GET /api/admin/tracks`
 
-- Đặc tả: `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN` tại mốc kiểm kê.
+- Đặc tả: `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#tracks-play-moderation-2026-12-16)).
 - Mục tiêu và UC: [UC11](../requirements/use-cases.md#uc11).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("admin")`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-001](../requirements/business-rules.md#br-001), [BR-004](../requirements/business-rules.md#br-004). Dữ liệu: [tracks](../architecture/data-model.md#tracks), [users](../architecture/data-model.md#users).
@@ -251,7 +251,7 @@ Kiểm thử dự kiến: [TC-16](../testing/acceptance.md#tc-16).
 
 `DELETE /api/admin/tracks/:id`
 
-- Đặc tả: xóa mềm và gỡ lặp đúng quyền `CONFIRMED`; triển khai: `NOT_IMPLEMENTED`; kiểm chứng: `NOT_RUN`.
+- Đặc tả: xóa mềm và gỡ lặp đúng quyền `CONFIRMED`; triển khai: `PRESENT`; kiểm chứng: `PASS` trên PostgreSQL thử riêng ([bằng chứng](../project/status.md#tracks-play-moderation-2026-12-16)).
 - Mục tiêu và UC: [UC11](../requirements/use-cases.md#uc11).
 - Quyền đang được mô tả: `Auth(cookie JWT + phiên DB), RequireRole("admin")`. Quy tắc sở hữu/ngoại lệ vẫn phải áp dụng.
 - Quy tắc: [BR-001](../requirements/business-rules.md#br-001), [BR-004](../requirements/business-rules.md#br-004). Dữ liệu: [tracks](../architecture/data-model.md#tracks).

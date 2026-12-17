@@ -32,6 +32,8 @@ Ngày 16/12/2026 đã tích hợp và kiểm chứng trên trình duyệt các m
 
 Cùng ngày 16/12/2026 đã triển khai và kiểm thử 5 API đợt 2A module Tracks (`API-05/06/07`, `API-13/14`: khám phá, tìm kiếm tiếng Việt `BR-009`, Trending, chi tiết tác phẩm và thể loại) trên PostgreSQL 18.4 thử riêng (`62/62` test `PASS`, ESLint `PASS`), nâng tổng số lên **28/39 API** đã triển khai và hoàn tất `TC-06`, `TC-08`, `TC-15` đầy đủ; 11 API nghiệp vụ còn lại vẫn `NOT_IMPLEMENTED`. [Bằng chứng khám phá và thể loại](project/status.md#tracks-discovery-genres-2026-12-16).
 
+Tiếp nối trong ngày 16/12/2026 đã triển khai và kiểm thử 3 API đợt 2B module Tracks (`API-08` ghi nhận lượt nghe + cookie Guest `soundwave_guest` ký HMAC-SHA256 + cửa sổ trượt 30 phút + job dọn 7 ngày; `API-26/27` kiểm duyệt kho nội dung và gỡ mềm Admin) trên PostgreSQL 18.4 thử riêng (`67/67` test `PASS`, ESLint `PASS`), hoàn tất trọn bộ **14/14 API** module Tracks, nâng tổng số lên **31/39 API** đã triển khai và hoàn tất `TC-07`, `TC-10`, `TC-17` đầy đủ; 8 API nghiệp vụ còn lại thuộc module Playlists vẫn `NOT_IMPLEMENTED`. [Bằng chứng lượt nghe và kiểm duyệt](project/status.md#tracks-play-moderation-2026-12-16).
+
 ## Bắt đầu đọc
 
 - Thành viên mới: [tổng quan](project/overview.md) → [hiện trạng](project/status.md) → [kiến trúc](architecture/overview.md) → [use case](requirements/use-cases.md).

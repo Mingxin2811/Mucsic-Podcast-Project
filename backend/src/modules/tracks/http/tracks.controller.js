@@ -15,12 +15,18 @@ import {
 import { isDatabaseUnavailable } from '../../../shared/postgres.js';
 import { TrackError } from '../application/tracks.service.js';
 import {
+  GUEST_COOKIE_NAME,
+  guestCookieOptions,
+  resolveGuestIdentity,
+} from '../infrastructure/guest-cookie.js';
+import {
   AUDIO_MAX_BYTES,
   COVER_MAX_BYTES,
   MediaProcessingError,
 } from '../infrastructure/media-processor.js';
 import { evaluateAudioPreconditions, parseByteRange } from './range.js';
 import {
+  parseAdminTracksQuery,
   parseGenreDetailRequest,
   parseMyUploadsQuery,
   parsePublicTracksQuery,
@@ -28,6 +34,7 @@ import {
   parseTrendingQuery,
   parseUpdateTrackMultipart,
   parseUploadMultipart,
+  playTrackBody,
   updateTrackJsonBody,
 } from './tracks.dto.js';
 
@@ -131,7 +138,13 @@ function writeAudioError(response, isHead, status, code, message, details) {
   return writeError(response, status, code, message, details);
 }
 
-export function createTracksController({ service, storage, processor }) {
+export function createTracksController({
+  service,
+  storage,
+  processor,
+  guestCookieSecret,
+  secureCookie = false,
+}) {
   async function handleAudioRequest(request, response, isHead) {
     response.set('Cache-Control', 'no-store');
 
@@ -296,6 +309,79 @@ export function createTracksController({ service, storage, processor }) {
         success: true,
         data,
       });
+    },
+
+    async recordPlay(request, response) {
+      const trackId = parsePositiveInt(request.params.id);
+      const extraFields = trackId === undefined
+        ? [{ field: 'params.id', reason: 'ID tác phẩm phải là số nguyên dương hợp lệ.' }]
+        : [];
+      const data = parseJsonRequest(playTrackBody, request, response, extraFields);
+      if (!data) return;
+
+      let result;
+      let issuedGuestCookie = null;
+      if (request.auth) {
+        result = await service.recordPlay({
+          trackId,
+          userId: request.auth.user.id,
+          guestId: null,
+        });
+      } else {
+        if (!guestCookieSecret) {
+          writeError(response, 503, 'SERVICE_UNAVAILABLE', 'Dịch vụ tạm thời không khả dụng.');
+          return;
+        }
+        const guest = resolveGuestIdentity(request, guestCookieSecret);
+        issuedGuestCookie = guest.issuedCookieValue;
+        result = await service.recordPlay({
+          trackId,
+          userId: null,
+          guestId: guest.guestId,
+        });
+      }
+
+      if (issuedGuestCookie) {
+        response.cookie(GUEST_COOKIE_NAME, issuedGuestCookie, guestCookieOptions(secureCookie));
+      }
+      response.set('Cache-Control', 'no-store');
+      response.status(200).json({
+        success: true,
+        message: result.counted
+          ? 'Ghi nhận lượt nghe thành công.'
+          : 'Lượt nghe đã được ghi nhận trong cửa sổ 30 phút.',
+        data: result,
+      });
+    },
+
+    async listAdminTracks(request, response) {
+      const { value, fields } = parseAdminTracksQuery(request);
+      if (fields.length) {
+        writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
+        return;
+      }
+
+      const result = await service.listAdminTracks(value);
+      response.set('Cache-Control', 'no-store');
+      response.status(200).json({
+        success: true,
+        data: result.data,
+        pagination: result.pagination,
+      });
+    },
+
+    async deleteAdminTrack(request, response) {
+      const { value, fields } = parseTrackIdOnlyRequest(request);
+      if (fields.length) {
+        writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
+        return;
+      }
+
+      await service.deleteAdminTrack({
+        adminUserId: request.auth.user.id,
+        trackId: value.trackId,
+      });
+      response.status(204).end();
     },
 
     async uploadTrack(request, response) {

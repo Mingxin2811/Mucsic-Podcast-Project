@@ -1,6 +1,6 @@
 # Xác thực và vòng đời media
 
-Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Trọn bộ Auth (`API-01/02/03/04/30/31/32/33/34/39`), quản trị tài khoản (`API-22/23`), upload/quản lý/stream audio (`API-09/10/11/12/28/29`), phục vụ `/uploads/images/`, session/CSRF và các job dọn OTP/media đã triển khai, kiểm chứng trên PostgreSQL thử riêng (SMTP giả lập). Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md), kết quả ở [hiện trạng](../project/status.md#tracks-upload-stream-2026-12-15).
+Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Trọn bộ Auth (`API-01/02/03/04/30/31/32/33/34/39`), quản trị tài khoản (`API-22/23`), trọn bộ module Tracks gồm upload/quản lý/kiểm duyệt/đếm lượt nghe/stream audio (`API-05`–`API-14`, `API-26`–`API-29`), phục vụ `/uploads/images/`, session/CSRF/Guest cookie và các job dọn OTP/media/cooldown đã triển khai, kiểm chứng trên PostgreSQL thử riêng (SMTP giả lập). Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md), kết quả ở [hiện trạng](../project/status.md#tracks-play-moderation-2026-12-16).
 
 ## Email, đăng ký và mật khẩu
 
@@ -62,7 +62,7 @@ Cookie **soundwave_session** dùng HttpOnly/SameSite=Lax/path=/ và tắt Secure
 
 Protected request ghi gửi **X-CSRF-Token** lấy qua [API-39 GET /api/auth/csrf](../api/auth.md#api-39). Token ổn định trong phiên, trả dạng base64url với `Cache-Control: no-store`. Phiên thiếu, hết hạn hoặc đã thu hồi trả `401`. Mọi request ghi, gồm auth public và lượt nghe, yêu cầu Origin khớp `APP_ORIGIN`. Origin thiếu, sai hoặc null trả `403 FORBIDDEN`. Request ghi dùng phiên hợp lệ cũng trả `403` khi CSRF thiếu hoặc sai. Mọi `401` dùng challenge riêng của Soundwave và `Cache-Control: no-store`. [Thứ tự kiểm tra](../api/README.md#write-request-order), [mã lỗi và header](../api/README.md#common-errors). Guest vẫn truy cập audio public theo trạng thái track.
 
-Guest đếm lượt dùng UUID trong cookie ký HMAC-SHA256 bằng khóa riêng với JWT và OTP. Cookie `soundwave_guest` dùng HttpOnly, SameSite=Lax, Path=/api, hạn 7 ngày và tắt Secure trên HTTP local. Bỏ Domain. [Quy ước API](../api/README.md).
+Guest đếm lượt dùng UUID trong cookie ký HMAC-SHA256 bằng khóa riêng với JWT và OTP (`GUEST_COOKIE_SECRET_BASE64URL`, 32 byte `base64url`). Cookie `soundwave_guest` dùng HttpOnly, SameSite=Lax, Path=/api, hạn 7 ngày và tắt Secure trên HTTP local. Bỏ Domain. [Quy ước API](../api/README.md).
 
 <a id="upload-kiem-tra-file-va-duration"></a>
 

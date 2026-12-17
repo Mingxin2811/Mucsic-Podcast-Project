@@ -59,6 +59,18 @@ function mapPublicTrackRow(row) {
   };
 }
 
+function mapAdminTrackRow(row) {
+  return {
+    ...mapPublicTrackRow(row),
+    deletedAt: row.deletedAt,
+    creator: {
+      id: row.creatorId,
+      username: row.creatorUsername,
+      deletedAt: row.creatorDeletedAt,
+    },
+  };
+}
+
 export function createTracksRepository(prisma) {
   return {
     findGenreById(tx, genreId) {
@@ -219,6 +231,84 @@ export function createTracksRepository(prisma) {
       return { items: rows.map(mapPublicTrackRow), total };
     },
 
+    async listAdmin({ status = 'all', type, searchTerms = [], page, limit }) {
+      const statusFilter = status ?? 'all';
+      const typeFilter = type ?? null;
+      const patterns = searchTerms.map((term) => `%${escapeLikePattern(term)}%`);
+
+      const [{ total }] = await prisma.$queryRaw`
+        SELECT COUNT(*)::integer AS total
+        FROM public.tracks t
+        WHERE (
+          ${statusFilter}::text = 'all'
+          OR (${statusFilter}::text = 'active' AND t.deleted_at IS NULL)
+          OR (${statusFilter}::text = 'deleted' AND t.deleted_at IS NOT NULL)
+        )
+          AND (${typeFilter}::text IS NULL OR t.track_type = ${typeFilter}::text)
+          AND (
+            cardinality(${patterns}::text[]) = 0
+            OR NOT EXISTS (
+              SELECT 1
+              FROM unnest(${patterns}::text[]) AS p(pattern)
+              WHERE NOT (t.search_text LIKE p.pattern ESCAPE ${PG_LIKE_ESCAPE}::text)
+            )
+          )
+      `;
+
+      const offset = (page - 1) * limit;
+      if (total === 0 || offset >= total) {
+        return { items: [], total };
+      }
+
+      const rows = await prisma.$queryRaw`
+        SELECT
+          t.id,
+          t.title,
+          t.artist_name AS "artistName",
+          t.genre_id AS "genreId",
+          t.creator_id AS "creatorId",
+          t.track_type AS "trackType",
+          t.duration,
+          t.cover_image_path AS "coverImagePath",
+          t.play_count AS "playCount",
+          t.created_at AS "createdAt",
+          t.deleted_at AS "deletedAt",
+          g.name AS "genreName",
+          g.slug AS "genreSlug",
+          u.username AS "creatorUsername",
+          u.deleted_at AS "creatorDeletedAt"
+        FROM public.tracks t
+        JOIN public.genres g ON g.id = t.genre_id
+        JOIN public.users u ON u.id = t.creator_id
+        WHERE (
+          ${statusFilter}::text = 'all'
+          OR (${statusFilter}::text = 'active' AND t.deleted_at IS NULL)
+          OR (${statusFilter}::text = 'deleted' AND t.deleted_at IS NOT NULL)
+        )
+          AND (${typeFilter}::text IS NULL OR t.track_type = ${typeFilter}::text)
+          AND (
+            cardinality(${patterns}::text[]) = 0
+            OR NOT EXISTS (
+              SELECT 1
+              FROM unnest(${patterns}::text[]) AS p(pattern)
+              WHERE NOT (t.search_text LIKE p.pattern ESCAPE ${PG_LIKE_ESCAPE}::text)
+            )
+          )
+        ORDER BY t.created_at DESC, t.id DESC
+        LIMIT ${limit}::integer
+        OFFSET ${offset}::integer
+      `;
+
+      return { items: rows.map(mapAdminTrackRow), total };
+    },
+
+    findCreatorIdById(tx, trackId) {
+      return tx.track.findUnique({
+        where: { id: trackId },
+        select: { id: true, creatorId: true },
+      });
+    },
+
     findOwnerSnapshotById(trackId) {
       return prisma.track.findUnique({
         where: { id: trackId },
@@ -272,6 +362,40 @@ export function createTracksRepository(prisma) {
         data: { deletedAt },
         select: { id: true, deletedAt: true },
       });
+    },
+
+    async upsertListenCooldown(tx, { trackId, userId, guestId, now }) {
+      const rows = await tx.$queryRaw`
+        INSERT INTO public.listen_cooldowns (track_id, user_id, guest_id, last_counted_at)
+        VALUES (
+          ${trackId}::integer,
+          ${userId ?? null}::integer,
+          ${guestId ?? null}::uuid,
+          ${now}::timestamptz
+        )
+        ON CONFLICT ON CONSTRAINT listen_cooldowns_track_listener_key
+        DO UPDATE SET last_counted_at = EXCLUDED.last_counted_at
+        WHERE public.listen_cooldowns.last_counted_at <= EXCLUDED.last_counted_at - INTERVAL '30 minutes'
+        RETURNING last_counted_at AS "lastCountedAt"
+      `;
+      return rows.length === 1;
+    },
+
+    async incrementPlayCount(tx, trackId) {
+      const [row] = await tx.$queryRaw`
+        UPDATE public.tracks
+        SET play_count = play_count + 1
+        WHERE id = ${trackId}::integer
+        RETURNING play_count AS "playCount"
+      `;
+      return row.playCount;
+    },
+
+    deleteOldListenCooldowns() {
+      return prisma.$executeRaw`
+        DELETE FROM public.listen_cooldowns
+        WHERE last_counted_at < statement_timestamp() - INTERVAL '7 days'
+      `;
     },
 
     async listByCreator({ creatorId, type, page, limit }) {
