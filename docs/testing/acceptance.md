@@ -1,6 +1,6 @@
 # Kịch bản nghiệm thu backend
 
-[TC-01](#tc-01), [TC-03](#tc-03), [TC-05](#tc-05), [TC-06](#tc-06), [TC-08](#tc-08), [TC-09](#tc-09), [TC-11](#tc-11), [TC-15](#tc-15), [TC-18](#tc-18), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), phần tìm kiếm/thể loại (`API-05/13/14/22`) của [TC-07](#tc-07), phần soft delete `API-11` của [TC-16](#tc-16), phần stream/Range/preconditions `API-28/29` của [TC-17](#tc-17) và phần phục hồi/dọn rác media của [TC-21](#tc-21) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, nhánh kiểm duyệt `API-26` của TC-07 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng khám phá và thể loại](../project/status.md#tracks-discovery-genres-2026-12-16), [bằng chứng upload và stream](../project/status.md#tracks-upload-stream-2026-12-15), [bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
+[TC-01](#tc-01), [TC-03](#tc-03), [TC-05](#tc-05), [TC-06](#tc-06), [TC-07](#tc-07), [TC-08](#tc-08), [TC-09](#tc-09), [TC-10](#tc-10), [TC-11](#tc-11), [TC-15](#tc-15), [TC-17](#tc-17), [TC-18](#tc-18), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04), phần soft delete và kiểm duyệt (`API-11/26/27`) của [TC-16](#tc-16) và phần phục hồi/dọn rác media của [TC-21](#tc-21) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, nhánh playlist (`API-17/19`) của TC-16 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng lượt nghe và kiểm duyệt](../project/status.md#tracks-play-moderation-2026-12-16), [bằng chứng khám phá và thể loại](../project/status.md#tracks-discovery-genres-2026-12-16), [bằng chứng upload và stream](../project/status.md#tracks-upload-stream-2026-12-15), [bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
 
 Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực thi nhánh còn thiếu kết quả mong đợi, ghi `BLOCKED` theo DEC tương ứng. [Chiến lược kiểm thử](strategy.md).
 
@@ -140,7 +140,7 @@ Trạng thái: `PASS` trên PostgreSQL 18.4 thử riêng (`API-05` sort & `API-0
 
 ## TC-07 Tìm kiếm và thể loại
 
-Phần chuẩn hóa tìm kiếm tiếng Việt (`BR-009`) và thể loại trên `API-05/13/14/22` đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-DISCOVERY-20261216-01](../project/status.md#tracks-discovery-genres-2026-12-16), [Run ADMIN-USERS-20261215-01](../project/status.md#admin-users-2026-12-15)). Kịch bản `TC-07` đầy đủ giữ `NOT_RUN` cho nhánh kiểm duyệt `API-26`.
+Trạng thái: `PASS` đầy đủ trên PostgreSQL 18.4 thử riêng (`API-05/13/14/22/26`, chuẩn hóa tìm kiếm tiếng Việt `BR-009` trên cả public và kho quản trị/kiểm duyệt). [Run TRACKS-PLAY-MOD-20261216-01](../project/status.md#tracks-play-moderation-2026-12-16), [Run TRACKS-DISCOVERY-20261216-01](../project/status.md#tracks-discovery-genres-2026-12-16), [Run ADMIN-USERS-20261215-01](../project/status.md#admin-users-2026-12-15).
 
 **Đầu vào và thao tác:** API-05/13/14/22/26: Son Tung/Sơn Tùng/đ-Đ/Unicode tổ hợp-tách/khoảng trắng, từ đảo thứ tự, %, _ và backslash; keyword 100/101 ký tự và 10/11 từ; genre/type/sort/pagination. Thử keyword có ký tự Unicode ngoài BMP, query lặp, ID ngoài miền và URL có một dấu / cuối. Thử slug viết hoa, dấu gạch sai vị trí, slug hợp lệ vắng, bỏ sort và gửi keyword vào API-14.
 
@@ -192,7 +192,7 @@ Kiểm phiên bản Multer 2.5.0, Sharp 0.35.5, FFmpeg/ffprobe 8.1.3 trên Windo
 
 ## TC-10 Ghi nhận lượt nghe
 
-Trạng thái: `NOT_RUN`.
+Trạng thái: `PASS` trên PostgreSQL 18.4 thử riêng (`API-08`, cookie Guest ký HMAC-SHA256 riêng, cửa sổ trượt 30 phút, tranh chấp đồng thời, rollback nguyên tử và job dọn 7 ngày). [Run TRACKS-PLAY-MOD-20261216-01](../project/status.md#tracks-play-moderation-2026-12-16).
 
 **Đầu vào và thao tác:** API-08 listenedSeconds dưới/đủ 10/giả, trượt trước-đúng-sau 30 phút, lặp/đồng thời; user/Guest cookie ký/Guest→login, track gỡ/chủ khóa và dọn cooldown bảy ngày. Thử listenedSeconds dạng số đúng biên, số thập phân, chuỗi, số dưới 10, phiên hợp lệ/thu hồi, lỗi DB khi kiểm phiên và cookie Guest. Gửi cookie Guest sai cấu trúc hoặc chữ ký, kết hợp phiên hợp lệ, phiên hết hạn/thu hồi và sự cố DB khi kiểm phiên.
 
@@ -200,7 +200,7 @@ Trạng thái: `NOT_RUN`.
 
 **Kiểm tra theo DEC-017 đã xác nhận** — Chỉ nhận số JSON hữu hạn từ 10 trở lên. Trả {counted, playCount} cả khi lặp. Phiên hợp lệ dùng user ID và cần CSRF. Phiên thiếu/không hợp lệ dùng Guest nếu Origin hợp lệ. Lỗi DB kiểm phiên trả 503. Cookie soundwave_guest không có Domain, dùng HttpOnly, SameSite=Lax, Path=/api, hạn 7 ngày và tắt Secure trên HTTP local. Sau validation, cookie Guest thiếu hoặc hỏng được cấp UUID mới có chữ ký. Phiên hợp lệ ưu tiên user ID và cần CSRF. Phiên hết hạn hoặc thu hồi dùng Guest và giữ cookie phiên. Lỗi DB kiểm phiên trả 503.
 
-**Chi tiết chưa chốt/phụ thuộc** — Chữ ký cookie Guest theo DEC-014. API và job dọn chờ triển khai.
+**Chi tiết chưa chốt/phụ thuộc** — Chữ ký cookie Guest theo DEC-014 (`GUEST_COOKIE_SECRET_BASE64URL`); `API-08` và job dọn 7 ngày đã triển khai và kiểm chứng (`TRACKS-PLAY-MOD-20261216-01`).
 
 **Kiểm tra theo DEC-022 đã xác nhận** — Cho hai request cùng định danh chạy đồng thời tại biên 30 phút. Chỉ một upsert ghi và chỉ tăng `play_count` một lần. Mô phỏng rollback cả cooldown và bộ đếm. Dọn hàng quá 7 ngày lúc khởi động và mỗi giờ.
 
@@ -294,7 +294,7 @@ Trạng thái: `PASS` đầy đủ trên PostgreSQL 18.4 thử riêng (`API-22/2
 
 ## TC-16 Xóa mềm và truy vấn
 
-Phần xóa mềm `API-11` (giữ file/hàng/liên kết, gỡ lặp `204`, đồng bộ playlist, giữ truy cập `/uploads/images/` và ẩn khỏi `API-05/06/07/14`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-DISCOVERY-20261216-01](../project/status.md#tracks-discovery-genres-2026-12-16), [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-16` đầy đủ giữ `NOT_RUN` cho nhánh `API-17/19/26/27`.
+Phần xóa mềm và kiểm duyệt `API-11/26/27` (giữ file/hàng/liên kết, gỡ lặp `204`, lọc độc lập `status`/`creator.deletedAt`, đồng bộ playlist, giữ truy cập `/uploads/images/` và ẩn khỏi `API-05/06/07/08/14`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-PLAY-MOD-20261216-01](../project/status.md#tracks-play-moderation-2026-12-16), [Run TRACKS-DISCOVERY-20261216-01](../project/status.md#tracks-discovery-genres-2026-12-16), [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-16` đầy đủ giữ `NOT_RUN` cho nhánh playlist `API-17/19`.
 
 **Đầu vào và thao tác:** Track trong playlist, user có nội dung; API-11/27 gỡ, API-05/07/17/26 đọc; API-19 xóa playlist; khóa/mở khóa chủ. Sau khi gỡ, thử lại DELETE đúng quyền và URL cover public đã lưu. So các cặp track/chủ có hoặc không có deletedAt qua cả ba giá trị status của API-26.
 
@@ -310,7 +310,7 @@ Phần xóa mềm `API-11` (giữ file/hàng/liên kết, gỡ lặp `204`, đ�
 
 ## TC-17 URL của tác phẩm đã gỡ
 
-Phần `API-28/29` (Range/If-Range/preconditions/`no-store`/HEAD không body, gỡ qua `API-11`, khóa/mở khóa qua `API-23`, mất file `503` và mất DB `503`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15)). Kịch bản `TC-17` đầy đủ giữ `NOT_RUN` cho nhánh gỡ kiểm duyệt qua `API-27`.
+Trạng thái: `PASS` đầy đủ trên PostgreSQL 18.4 thử riêng (`API-28/29` Range/If-Range/preconditions/`no-store`/HEAD không body, gỡ bởi Creator `API-11`, gỡ kiểm duyệt Admin `API-27`, khóa/mở khóa qua `API-23`, mất file `503` và mất DB `503`). [Run TRACKS-PLAY-MOD-20261216-01](../project/status.md#tracks-play-moderation-2026-12-16), [Run TRACKS-MEDIA-20261215-01](../project/status.md#tracks-upload-stream-2026-12-15).
 
 **Đầu vào và thao tác:** URL audio cũ API-28 và HEAD API-29, full/single Range, request trước/sau commit gỡ/khóa/mở khóa; track không tồn tại, file mất/không đọc được, DB ngắt; lỗi giữa stream. Thử Range sai cú pháp, ngoài file, đơn vị không hỗ trợ và If-Range không xác nhận được, cả trên track hoạt động và track đã gỡ. Thử GET và HEAD với If-Match/If-None-Match, If-Range và Range trên track khả dụng, track đã gỡ, file mất và DB lỗi.
 
@@ -318,7 +318,7 @@ Phần `API-28/29` (Range/If-Range/preconditions/`no-store`/HEAD không body, g�
 
 **Kiểm tra theo DEC-017 đã xác nhận** — Range sai cú pháp trả 400 VALIDATION_ERROR. Khoảng hợp lệ ngoài file trả 416 RANGE_NOT_SATISFIABLE. Bỏ qua đơn vị không hỗ trợ. If-Range không xác nhận được trả full 200 khi track và file khả dụng. Response audio không phát ETag hoặc Last-Modified. `If-Match: *` cho tiếp tục với file khả dụng, tag cụ thể không khớp trả 412. `If-None-Match: *` trả 304 không body khi điều kiện trước đã qua. Khi track bị gỡ, file mất hoặc DB lỗi, 404/503 được trả trước khi đánh giá điều kiện. GET 412 có JSON lỗi, HEAD không body ở mọi status và dùng no-store.
 
-**Phụ thuộc** — `API-28/29` đã triển khai và kiểm chứng với `API-11/23`; nhánh gỡ kiểm duyệt qua `API-27` chờ triển khai.
+**Phụ thuộc** — `API-28/29` đã kiểm chứng đầy đủ cùng `API-11`, `API-23` và `API-27` (`TRACKS-MEDIA-20261215-01`, `TRACKS-PLAY-MOD-20261216-01`).
 
 **Bằng chứng cần có:** Status/header/byte và JSON lỗi, thời điểm request/commit; khẳng định HEAD không body trên từng lỗi và Range; kiểm tra URL public static không bypass và log không lộ path cho client.
 

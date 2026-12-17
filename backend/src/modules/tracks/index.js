@@ -1,4 +1,8 @@
 import { databaseNow, withTransaction } from '../../shared/postgres.js';
+import {
+  runListenCooldownCleanupOnce,
+  scheduleListenCooldownCleanup,
+} from './application/listen-cooldown-cleanup.js';
 import { runMediaCleanupOnce, scheduleMediaCleanup } from './application/media-cleanup.js';
 import { createTracksService } from './application/tracks.service.js';
 import { createPublicImagesRouter, createTracksRouter } from './http/tracks.routes.js';
@@ -34,11 +38,23 @@ export function createTracksModule({
   });
 
   return {
-    router: createTracksRouter({ service, storage, processor, guards }),
+    router: createTracksRouter({
+      service,
+      storage,
+      processor,
+      guards,
+      guestCookieSecret: config.guestCookieSecret,
+      secureCookie: Boolean(config.appOrigin?.startsWith('https://')),
+    }),
     publicImagesRouter: createPublicImagesRouter({ service, storage, processor }),
     startMediaCleanup() {
       return scheduleMediaCleanup(() =>
         runMediaCleanupOnce({ prisma, storage, tracksRepository: tracks }),
+      );
+    },
+    startListenCooldownCleanup() {
+      return scheduleListenCooldownCleanup(() =>
+        runListenCooldownCleanupOnce({ tracksRepository: tracks }),
       );
     },
   };

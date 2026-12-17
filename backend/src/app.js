@@ -64,16 +64,19 @@ export async function startServer(config, { createMailTransport } = {}) {
 
   const stopOtpCleanup = auth.startOtpCleanup();
   const stopMediaCleanup = tracks.startMediaCleanup();
+  const stopListenCooldownCleanup = tracks.startListenCooldownCleanup();
   return {
     server,
     async close() {
       const cleanup = stopOtpCleanup();
       const mediaCleanup = stopMediaCleanup();
+      const listenCooldownCleanup = stopListenCooldownCleanup();
       try {
         await promisify(server.close).call(server);
       } finally {
         await cleanup;
         await mediaCleanup;
+        await listenCooldownCleanup;
         await auth.drainDeliveries();
         await closeDatabase();
       }

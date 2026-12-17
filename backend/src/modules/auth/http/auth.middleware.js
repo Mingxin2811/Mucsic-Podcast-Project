@@ -58,6 +58,21 @@ export function readSessionCookie(request) {
 }
 
 export function createSessionGuards(sessionService) {
+  function verifyCsrf(request, response, next) {
+    const expected = request.auth?.session?.csrfToken;
+    const provided = request.get('X-CSRF-Token');
+    if (!expected || !provided) {
+      return writeError(response, 403, 'FORBIDDEN', 'CSRF token không hợp lệ.');
+    }
+    const decoded = Buffer.from(provided, 'base64url');
+    if (decoded.length !== expected.length ||
+        decoded.toString('base64url') !== provided ||
+        !timingSafeEqual(decoded, expected)) {
+      return writeError(response, 403, 'FORBIDDEN', 'CSRF token không hợp lệ.');
+    }
+    next();
+  }
+
   return {
     async requireAuth(request, response, next) {
       const token = readSessionCookie(request);
@@ -73,19 +88,37 @@ export function createSessionGuards(sessionService) {
       }
     },
 
-    requireCsrf(request, response, next) {
-      const expected = request.auth?.session?.csrfToken;
-      const provided = request.get('X-CSRF-Token');
-      if (!expected || !provided) {
-        return writeError(response, 403, 'FORBIDDEN', 'CSRF token không hợp lệ.');
+    async optionalAuth(request, response, next) {
+      const token = readSessionCookie(request);
+      if (!token) {
+        request.auth = null;
+        next();
+        return;
       }
-      const decoded = Buffer.from(provided, 'base64url');
-      if (decoded.length !== expected.length ||
-          decoded.toString('base64url') !== provided ||
-          !timingSafeEqual(decoded, expected)) {
-        return writeError(response, 403, 'FORBIDDEN', 'CSRF token không hợp lệ.');
+      try {
+        request.auth = await sessionService.authenticate(token);
+        next();
+      } catch (error) {
+        if (error instanceof SessionError) {
+          if (error.code === 'UNAUTHENTICATED') {
+            request.auth = null;
+            next();
+            return;
+          }
+          return writeError(response, 503, 'SERVICE_UNAVAILABLE', error.message);
+        }
+        next(error);
       }
-      next();
+    },
+
+    requireCsrf: verifyCsrf,
+
+    requireCsrfIfAuthenticated(request, response, next) {
+      if (!request.auth) {
+        next();
+        return;
+      }
+      return verifyCsrf(request, response, next);
     },
   };
 }

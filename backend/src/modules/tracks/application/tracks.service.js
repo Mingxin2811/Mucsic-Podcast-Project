@@ -105,6 +105,31 @@ function formatTrackDetail(record, channelName) {
   };
 }
 
+function formatAdminTrack(record, channelName) {
+  return {
+    id: record.id,
+    title: record.title,
+    artistName: record.artistName,
+    trackType: record.trackType,
+    duration: record.duration,
+    playCount: record.playCount,
+    coverImagePath: record.coverImagePath ?? DEFAULT_COVER_URL,
+    createdAt: record.createdAt.toISOString(),
+    deletedAt: record.deletedAt ? record.deletedAt.toISOString() : null,
+    genre: {
+      id: record.genre.id,
+      name: record.genre.name,
+      slug: record.genre.slug,
+    },
+    creator: {
+      id: record.creator.id,
+      username: record.creator.username,
+      channelName: channelName ?? null,
+      deletedAt: record.creator.deletedAt ? record.creator.deletedAt.toISOString() : null,
+    },
+  };
+}
+
 export function createTracksService({
   tracks,
   storage,
@@ -434,6 +459,86 @@ export function createTracksService({
       }
       const creatorProfile = getCreatorProfile ? await getCreatorProfile(record.creatorId) : null;
       return formatTrackDetail(record, creatorProfile?.channelName ?? null);
+    },
+
+    async recordPlay({ trackId, userId = null, guestId = null }) {
+      return withTransaction(async (tx) => {
+        const snapshot = await tracks.findCreatorIdById(tx, trackId);
+        if (!snapshot) throw notFound();
+
+        const owner = await userAccess.lockAccountById(tx, snapshot.creatorId);
+        if (!owner || owner.deletedAt !== null) throw notFound();
+
+        const track = await tracks.lockById(tx, trackId);
+        if (!track || track.deletedAt !== null) throw notFound();
+
+        const now = await databaseNow(tx);
+        const counted = await tracks.upsertListenCooldown(tx, {
+          trackId: track.id,
+          userId,
+          guestId,
+          now,
+        });
+        if (!counted) {
+          return { counted: false, playCount: track.playCount };
+        }
+
+        const playCount = await tracks.incrementPlayCount(tx, track.id);
+        return { counted: true, playCount };
+      });
+    },
+
+    async listAdminTracks({ status, type, searchTerms, page, limit }) {
+      const pageResult = await tracks.listAdmin({
+        status,
+        type,
+        searchTerms,
+        page,
+        limit,
+      });
+      const creatorIds = pageResult.items.map((record) => record.creatorId);
+      const profiles = creatorIds.length > 0 && getCreatorProfiles
+        ? await getCreatorProfiles(creatorIds)
+        : new Map();
+      return {
+        data: pageResult.items.map((record) =>
+          formatAdminTrack(record, profiles.get(record.creatorId)?.channelName ?? null),
+        ),
+        pagination: {
+          page,
+          limit,
+          total: pageResult.total,
+        },
+      };
+    },
+
+    async deleteAdminTrack({ adminUserId, trackId }) {
+      await withTransaction(async (tx) => {
+        await acquirePlaylistVisibilityLock(tx, 'exclusive');
+
+        const snapshot = await tracks.findCreatorIdById(tx, trackId);
+        const lockIds = snapshot ? [adminUserId, snapshot.creatorId] : [adminUserId];
+        const lockedUsers = await userAccess.lockAccountsByIds(tx, lockIds);
+
+        const admin = lockedUsers.get(adminUserId);
+        if (!isActiveVerified(admin)) throw unauthenticated();
+        if (admin.role !== 'admin') {
+          throw forbidden('Bạn không có quyền gỡ tác phẩm.');
+        }
+
+        if (!snapshot) throw notFound();
+
+        const existing = await tracks.lockById(tx, trackId);
+        if (!existing) throw notFound();
+        if (existing.deletedAt !== null) return;
+
+        const owner = lockedUsers.get(existing.creatorId);
+        const now = await databaseNow(tx);
+        await tracks.markDeleted(tx, existing.id, now);
+        if (owner && owner.deletedAt === null && syncTrackVisibility) {
+          await syncTrackVisibility(tx, { trackId: existing.id, becameVisible: false });
+        }
+      });
     },
 
     async listMyUploads({ userId, type, page, limit }) {

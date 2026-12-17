@@ -7,6 +7,7 @@ import {
 import { parseSearchKeyword } from '../../../shared/search.js';
 
 const TRACK_TYPES = new Set(['music', 'podcast']);
+const ADMIN_TRACK_STATUSES = new Set(['all', 'active', 'deleted']);
 const SORT_VALUES = new Set(['newest', 'trending']);
 const GENRE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const GENRE_SLUG_MAX_LENGTH = 50;
@@ -490,4 +491,58 @@ export function parseTrackIdOnlyRequest(request) {
     fields.unshift({ field: 'params.id', reason: 'ID tác phẩm phải là số nguyên dương hợp lệ.' });
   }
   return { value: { trackId }, fields };
+}
+
+export const playTrackBody = z.strictObject({
+  listenedSeconds: z.number({ error: 'Thời gian nghe phải là số hợp lệ.' })
+    .refine((value) => Number.isFinite(value), 'Thời gian nghe phải là số hữu hạn.')
+    .min(10, 'Thời gian nghe tối thiểu là 10 giây.'),
+});
+
+export function parseAdminTracksQuery(request) {
+  const { page, limit, fields } = parsePaginationFields(
+    request,
+    ['status', 'type', 'keyword', 'page', 'limit'],
+  );
+  let status = 'all';
+  let type;
+  let searchTerms = [];
+
+  if (Object.hasOwn(request.query, 'status')) {
+    const rawStatus = request.query.status;
+    if (Array.isArray(rawStatus)) {
+      fields.push({ field: 'query.status', reason: 'Tham số không được lặp lại.' });
+    } else if (typeof rawStatus !== 'string' || !ADMIN_TRACK_STATUSES.has(rawStatus)) {
+      fields.push({ field: 'query.status', reason: 'Trạng thái phải là all, active hoặc deleted.' });
+    } else {
+      status = rawStatus;
+    }
+  }
+
+  if (Object.hasOwn(request.query, 'type')) {
+    const rawType = request.query.type;
+    if (Array.isArray(rawType)) {
+      fields.push({ field: 'query.type', reason: 'Tham số không được lặp lại.' });
+    } else if (typeof rawType !== 'string' || !TRACK_TYPES.has(rawType)) {
+      fields.push({ field: 'query.type', reason: 'Loại tác phẩm phải là music hoặc podcast.' });
+    } else {
+      type = rawType;
+    }
+  }
+
+  if (Object.hasOwn(request.query, 'keyword')) {
+    const rawKeyword = request.query.keyword;
+    if (Array.isArray(rawKeyword)) {
+      fields.push({ field: 'query.keyword', reason: 'Tham số không được lặp lại.' });
+    } else {
+      const parsed = parseSearchKeyword(rawKeyword);
+      if (parsed.errorReason) {
+        fields.push({ field: 'query.keyword', reason: parsed.errorReason });
+      } else {
+        searchTerms = parsed.terms;
+      }
+    }
+  }
+
+  return { value: { status, type, searchTerms, page, limit }, fields };
 }
