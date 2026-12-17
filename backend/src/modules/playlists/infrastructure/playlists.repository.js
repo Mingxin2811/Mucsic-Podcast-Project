@@ -122,5 +122,60 @@ export function createPlaylistsRepository(prisma) {
         select: { id: true, deletedAt: true },
       });
     },
+
+    async findVisibleTrackById(tx, trackId) {
+      const [row] = await tx.$queryRaw`
+        SELECT t.id
+        FROM public.tracks t
+        JOIN public.users u ON u.id = t.creator_id
+        WHERE t.id = ${trackId}::integer
+          AND t.deleted_at IS NULL
+          AND u.deleted_at IS NULL
+      `;
+      return row;
+    },
+
+    listLinksWithVisibility(tx, playlistId) {
+      return tx.$queryRaw`
+        SELECT
+          pt.track_id AS "trackId",
+          pt.sort_order AS "sortOrder",
+          (t.deleted_at IS NULL AND u.deleted_at IS NULL) AS "isVisible"
+        FROM public.playlist_tracks pt
+        JOIN public.tracks t ON t.id = pt.track_id
+        JOIN public.users u ON u.id = t.creator_id
+        WHERE pt.playlist_id = ${playlistId}::integer
+        ORDER BY pt.sort_order ASC
+      `;
+    },
+
+    insertPlaylistTrack(tx, { playlistId, trackId, sortOrder, addedAt }) {
+      return tx.$executeRaw`
+        INSERT INTO public.playlist_tracks (playlist_id, track_id, sort_order, added_at)
+        VALUES (${playlistId}::integer, ${trackId}::integer, ${sortOrder}::integer, ${addedAt}::timestamptz)
+      `;
+    },
+
+    async deletePlaylistTrack(tx, { playlistId, trackId }) {
+      const rows = await tx.$queryRaw`
+        DELETE FROM public.playlist_tracks
+        WHERE playlist_id = ${playlistId}::integer
+          AND track_id = ${trackId}::integer
+        RETURNING track_id AS "trackId"
+      `;
+      return rows.length > 0;
+    },
+
+    async applySortOrders(tx, playlistId, orderedTrackIds) {
+      if (orderedTrackIds.length === 0) return;
+      const sortOrders = orderedTrackIds.map((_, index) => index + 1);
+      await tx.$executeRaw`
+        UPDATE public.playlist_tracks AS pt
+        SET sort_order = v.sort_order
+        FROM unnest(${orderedTrackIds}::integer[], ${sortOrders}::integer[]) AS v(track_id, sort_order)
+        WHERE pt.playlist_id = ${playlistId}::integer
+          AND pt.track_id = v.track_id
+      `;
+    },
   };
 }

@@ -36,6 +36,8 @@ Tiếp nối trong ngày 16/12/2026 đã triển khai và kiểm thử 3 API đ�
 
 Ngày 17/12/2026 đã triển khai và kiểm thử 5 API đợt 1 module Playlists (`API-15`–`API-19`: danh sách, tạo, chi tiết lọc track ẩn/gỡ với `sortOrder` liên tục, cập nhật metadata, xóa mềm idempotent kèm khóa advisory chia sẻ `DEC-022` và quyền sở hữu chặt kể cả Admin) trên PostgreSQL 18.4 thử riêng (`72/72` test `PASS`, ESLint `PASS`), nâng tổng số lên **36/39 API** đã triển khai, hoàn tất `TC-12` và `TC-16` đầy đủ cùng nhánh CRUD của `TC-14`; 3 API nghiệp vụ còn lại (`API-20/21/38` — thành viên và sắp xếp thứ tự playlist) vẫn `NOT_IMPLEMENTED`. [Bằng chứng vòng đời Playlist](project/status.md#playlists-crud-2026-12-17).
 
+Tiếp nối trong ngày 17/12/2026 đã triển khai và kiểm thử 3 API đợt 2 module Playlists (`API-20` thêm track/lặp `201`/`200`, `API-21` gỡ track/đánh lại thứ tự `204`, `API-38` sắp thứ tự tập hiển thị `200`/`409` kèm đường dẫn lỗi `body.trackIds[index]`, khóa advisory chia sẻ `DEC-022` và `UNIQUE DEFERRABLE`) trên PostgreSQL 18.4 thử riêng (`77/77` test `PASS`, ESLint `PASS`), hoàn tất trọn bộ **8/8 API** module Playlists và đạt **39/39 API** backend MVP, hoàn tất `TC-13` và `TC-14` đầy đủ. [Bằng chứng thành viên và sắp xếp Playlist](project/status.md#playlists-order-2026-12-17).
+
 ## Bắt đầu đọc
 
 - Thành viên mới: [tổng quan](project/overview.md) → [hiện trạng](project/status.md) → [kiến trúc](architecture/overview.md) → [use case](requirements/use-cases.md).

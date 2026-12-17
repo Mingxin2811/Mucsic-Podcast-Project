@@ -84,6 +84,15 @@ export function parsePaginationQuery(request, response) {
   return { page, limit };
 }
 
+function formatBodyFieldPath(path) {
+  if (!path.length) return 'body';
+  let result = 'body';
+  for (const segment of path) {
+    result += typeof segment === 'number' ? `[${segment}]` : `.${segment}`;
+  }
+  return result;
+}
+
 export function parseJsonRequest(schema, request, response, extraFields = []) {
   const fields = [...extraFields, ...collectUnexpectedQueryFields(request)];
   const result = schema.safeParse(request.body);
@@ -92,8 +101,7 @@ export function parseJsonRequest(schema, request, response, extraFields = []) {
       if (issue.code === 'unrecognized_keys') {
         fields.push(...issue.keys.map((key) => ({ field: `body.${key}`, reason: 'Trường không được hỗ trợ.' })));
       } else {
-        const path = issue.path.join('.');
-        fields.push({ field: path ? `body.${path}` : 'body', reason: issue.message });
+        fields.push({ field: formatBodyFieldPath(issue.path), reason: issue.message });
       }
     }
   }
