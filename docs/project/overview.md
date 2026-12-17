@@ -29,7 +29,7 @@ Ngoài MVP: thanh toán/Premium, AI speech-to-text, nghe offline, chia sẻ play
 
 ## Định hướng kiến trúc
 
-Đích là Node.js 24 LTS/Express 5, JavaScript ESM/npm, PostgreSQL 18 qua Prisma 7 trên pool `pg`, JWT cùng phiên PostgreSQL/cookie bảo vệ và filesystem máy chủ. Bootstrap HTTP, hai migration, trọn bộ 10 API Auth (`API-01/02/03/04/30/31/32/33/34/39`), 2 API quản trị tài khoản (`API-22/23`), 5 API Creator (`API-24/25/35/36/37`) và trọn bộ 14 API module Tracks (`API-05/06/07/08/09/10/11/12/13/14/26/27/28/29`: khám phá/tìm kiếm/thể loại, lượt nghe/cooldown 30 phút, upload/quản lý/kiểm duyệt/stream audio) đã triển khai và kiểm chứng trên PostgreSQL 18 thử nghiệm (**31/39 API**). 8 API nghiệp vụ còn lại (module Playlists) ở mức đặc tả. [Kiến trúc](../architecture/overview.md), [hiện trạng và bằng chứng](status.md#tracks-play-moderation-2026-12-16).
+Đích là Node.js 24 LTS/Express 5, JavaScript ESM/npm, PostgreSQL 18 qua Prisma 7 trên pool `pg`, JWT cùng phiên PostgreSQL/cookie bảo vệ và filesystem máy chủ. Bootstrap HTTP, hai migration, trọn bộ 10 API Auth (`API-01/02/03/04/30/31/32/33/34/39`), 2 API quản trị tài khoản (`API-22/23`), 5 API Creator (`API-24/25/35/36/37`), trọn bộ 14 API module Tracks (`API-05/06/07/08/09/10/11/12/13/14/26/27/28/29`: khám phá/tìm kiếm/thể loại, lượt nghe/cooldown 30 phút, upload/quản lý/kiểm duyệt/stream audio) và 5 API vòng đời module Playlists (`API-15/16/17/18/19`) đã triển khai và kiểm chứng trên PostgreSQL 18 thử nghiệm (**36/39 API**). 3 API nghiệp vụ còn lại (`API-20/21/38` của module Playlists đợt 2) ở mức đặc tả. [Kiến trúc](../architecture/overview.md), [hiện trạng và bằng chứng](status.md#playlists-crud-2026-12-17).
 
 ## Thuật ngữ
 
@@ -46,4 +46,4 @@ Ngoài MVP: thanh toán/Premium, AI speech-to-text, nghe offline, chia sẻ play
 | ADR | Bản ghi quyết định kiến trúc và lý do |
 | Fixture | Dữ liệu thử có điều kiện đầu vào xác định, không mặc định là seed hiện có |
 
-Bổ sung [phương án đơn giản](../decisions/open-decisions.md#evidence-simple-2026-11-17): một backend/PostgreSQL, công cụ đã chọn tại [local setup](../development/local-setup.md); lượt nghe là tín hiệu client/cooldown trượt 30 phút, Guest chuyển user có thể thêm lượt (đã triển khai `API-08` cùng job dọn 7 ngày); `search_text` chuẩn hóa (đã triển khai cho `API-05`, `API-22` và `API-26`); reorder ID hiển thị/ẩn cuối-hiện lại cuối. 8 API module Playlists (`API-15`–`21`, `API-38`) còn ở mức đặc tả.
+Bổ sung [phương án đơn giản](../decisions/open-decisions.md#evidence-simple-2026-11-17): một backend/PostgreSQL, công cụ đã chọn tại [local setup](../development/local-setup.md); lượt nghe là tín hiệu client/cooldown trượt 30 phút, Guest chuyển user có thể thêm lượt (đã triển khai `API-08` cùng job dọn 7 ngày); `search_text` chuẩn hóa (đã triển khai cho `API-05`, `API-22` và `API-26`); vòng đời playlist cá nhân đã triển khai (`API-15`–`19`), còn 3 API thành viên và sắp thứ tự (`API-20/21/38`) ở mức đặc tả.

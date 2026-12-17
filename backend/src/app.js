@@ -14,7 +14,7 @@ export async function startServer(config, { createMailTransport } = {}) {
 
   const pool = createDatabasePool(databaseUrl);
   const prisma = createPrismaClient(pool);
-  const playlists = createPlaylistsModule();
+  let playlists;
   let creator;
   const auth = createAuthModule({
     prisma,
@@ -25,6 +25,11 @@ export async function startServer(config, { createMailTransport } = {}) {
     syncPlaylistVisibilityForCreator: (tx, payload) => playlists.syncCreatorTrackVisibility(tx, payload),
   });
   creator = createCreatorModule({
+    prisma,
+    guards: auth.guards,
+    userAccess: auth.userAccess,
+  });
+  playlists = createPlaylistsModule({
     prisma,
     guards: auth.guards,
     userAccess: auth.userAccess,
@@ -41,6 +46,7 @@ export async function startServer(config, { createMailTransport } = {}) {
   app.use('/api/auth', auth.router);
   app.use('/api', auth.adminRouter);
   app.use('/api', creator.router);
+  app.use('/api', playlists.router);
   app.use('/api', tracks.router);
   app.use('/uploads/images', tracks.publicImagesRouter);
 
