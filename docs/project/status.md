@@ -1,6 +1,6 @@
 # Hiện trạng và bằng chứng
 
-Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [lượt nghe và kiểm duyệt nội dung Admin](#tracks-play-moderation-2026-12-16), [khám phá, tìm kiếm và thể loại](#tracks-discovery-genres-2026-12-16), [kiểm kê quên/đặt lại mật khẩu (SCR11)](#frontend-forgot-password-sync-2026-12-16), [tab Quản lý người dùng Admin (SCR10)](#frontend-admin-users-2026-12-16), [tab Phê duyệt Creator Admin (SCR10)](#frontend-admin-creator-review-2026-12-16), [tích hợp hồ sơ và Creator Hub (SCR12)](#frontend-profile-creator-2026-12-16), [upload, quản lý tác phẩm và stream audio](#tracks-upload-stream-2026-12-15), [quản trị tài khoản Admin](#admin-users-2026-12-15), [module Creator](#creator-module-2026-12-12), [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
+Các kết quả lịch sử áp dụng cho revision và ngày ghi nhận. Xem [tích hợp Creator Upload (SCR08/SCR09)](#frontend-creator-upload-2026-12-17), [lượt nghe và kiểm duyệt nội dung Admin](#tracks-play-moderation-2026-12-16), [khám phá, tìm kiếm và thể loại](#tracks-discovery-genres-2026-12-16), [kiểm kê quên/đặt lại mật khẩu (SCR11)](#frontend-forgot-password-sync-2026-12-16), [tab Quản lý người dùng Admin (SCR10)](#frontend-admin-users-2026-12-16), [tab Phê duyệt Creator Admin (SCR10)](#frontend-admin-creator-review-2026-12-16), [tích hợp hồ sơ và Creator Hub (SCR12)](#frontend-profile-creator-2026-12-16), [upload, quản lý tác phẩm và stream audio](#tracks-upload-stream-2026-12-15), [quản trị tài khoản Admin](#admin-users-2026-12-15), [module Creator](#creator-module-2026-12-12), [khôi phục và đổi mật khẩu](#password-reset-change-2026-12-11), [tích hợp đăng nhập SPA](#frontend-auth-sessions-2026-12-11), [phiên đăng nhập và CSRF](#auth-sessions-2026-12-09), [Gmail SMTP](#gmail-smtp-2026-12-02), [lần chuyển repository Auth sang Prisma](#prisma-auth-2026-12-01), [Modular Monolith](#modular-monolith-auth-2026-12-01), [migration chín bảng đã chạy](#single-database-migration-2026-11-20) và [phạm vi local hiện hành](#local-runtime-decisions-2026-11-22).
 
 ## Kiểm kê và kiểm tra lịch sử 11/11/2026
 
@@ -520,4 +520,17 @@ Run ID **TRACKS-PLAY-MOD-20261216-01**, Asia/Saigon. Nền checkout `c6f331b` c�
 | `npm.cmd run lint` | `PASS` | ESLint thoát `0`. |
 
 `API-08`, `API-26` và `API-27` là `PRESENT` (tổng **31/39 API** backend đã triển khai và kiểm chứng: 12 API Auth/Admin Users, 5 API Creator và trọn bộ 14/14 API Tracks/Genres/Audio/Moderation; 8 API nghiệp vụ còn lại thuộc module `Playlists` giữ `NOT_IMPLEMENTED`). Hoàn tất `TC-07`, `TC-10` và `TC-17` đầy đủ; `TC-16` còn nhánh playlist `API-17/19`. Tích hợp UI Frontend cho Player đếm lượt nghe và Tab 3 Kiểm duyệt nội dung Admin (`SCR10`) giữ `NOT_RUN`. [Nghiệm thu](../testing/acceptance.md#tc-10).
+
+<a id="frontend-creator-upload-2026-12-17"></a>
+
+## Tích hợp Creator Upload (SCR08) và đồng bộ Creator Studio (SCR09) ngày 17/12/2026
+
+Run ID **FRONTEND-SCR08-UPLOAD-20261217-01**, Asia/Saigon. Phạm vi: `frontend/` (`src/api/services/auth.js`, `src/api/services/tracks.js`, `src/pages/SCR08_CreatorUpload.jsx`, `src/pages/SCR09_CreatorStudio.jsx`, `vite.config.js`) chạy trên `http://localhost:5173` proxy `/api` và `/uploads` tới backend `127.0.0.1:3000` và PostgreSQL local. Dữ liệu thử và file fixture tạm đã được dọn sạch sau khi chạy. [Kế hoạch PI12](../plans/2026-12-17-frontend-creator-upload-pi12.md).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `npm.cmd run build` (`frontend/`) | `PASS` | Vite 6.4.6 build production thành công trong 3.63s (`1634 modules`). |
+| Trình duyệt — Phân quyền Guest & Listener | `PASS` | Guest vào `/creator/upload` bị chuyển hướng về `/` và mở modal đăng nhập (`GET /api/auth/me` `401`); Listener bị chuyển hướng về `/` và không mở được form upload. |
+| Trình duyệt — Chọn file thật, genres & validate form (`SCR08`) | `PASS` | Tải `GET /api/genres`; hiển thị ảnh bìa mặc định `/uploads/images/default-cover.png`; chặn `invalid-audio.txt`, `oversized-audio.mp3` (> 30 MiB), `oversized-cover.png` (> 5 MiB); nhận `valid-audio.mp3` và `valid-cover.png` kèm preview và nút đặt lại ảnh mặc định; chặn tiêu đề rỗng và thẻ HTML trong `lyrics`; chuyển đổi `Music` ↔ `Podcast` hiển thị đúng trường `lyrics` / `description`. |
+| Trình duyệt — `POST /api/tracks` & `SCR09` (`PB30`) | `PASS` (kèm giới hạn `ffmpeg`) | Gửi `POST /api/tracks` bằng `FormData` + CSRF nhận `503 SERVICE_UNAVAILABLE` do host chưa cài `ffmpeg`/`ffprobe`, hiển thị banner lỗi và mở khóa nút gửi; `SCR09_CreatorStudio` tải `GET /api/tracks/my-uploads` (`200`) và hiển thị `Seeded Studio Track`. Nhánh `201 Created` chờ kiểm chứng lại trên môi trường có `ffmpeg`/`ffprobe`. |
 
