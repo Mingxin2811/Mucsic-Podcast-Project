@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const PG_INT_MAX = 2147483647;
+
 function codePointLength(value) {
   return Array.from(value).length;
 }
@@ -46,3 +48,29 @@ export const updatePlaylistBody = z.strictObject({
   hasDescription: data.description !== undefined,
   description: data.description,
 }));
+
+const positivePgInt = z.number({ error: 'ID tác phẩm phải là số nguyên dương hợp lệ.' })
+  .int('ID tác phẩm phải là số nguyên dương hợp lệ.')
+  .min(1, 'ID tác phẩm phải là số nguyên dương hợp lệ.')
+  .max(PG_INT_MAX, 'ID tác phẩm phải là số nguyên dương hợp lệ.');
+
+export const addPlaylistTrackBody = z.strictObject({
+  trackId: positivePgInt,
+});
+
+export const reorderPlaylistTracksBody = z.strictObject({
+  trackIds: z.array(positivePgInt, { error: 'Danh sách trackIds phải là mảng số nguyên dương.' }),
+}).superRefine((data, ctx) => {
+  const seen = new Set();
+  for (const [index, trackId] of data.trackIds.entries()) {
+    if (seen.has(trackId)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['trackIds', index],
+        message: 'Danh sách trackIds không được chứa ID trùng lặp.',
+      });
+    } else {
+      seen.add(trackId);
+    }
+  }
+});

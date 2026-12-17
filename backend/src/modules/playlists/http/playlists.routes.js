@@ -41,6 +41,31 @@ export function createPlaylistsRouter({ playlistsService, guards }) {
     guards.requireCsrf,
     controller.deletePlaylist,
   );
+  router.post(
+    '/playlists/:id/tracks',
+    guards.requireOrigin,
+    guards.requireJsonContentType,
+    guards.requireAuth,
+    guards.requireCsrf,
+    parseJson,
+    controller.addTrackToPlaylist,
+  );
+  router.delete(
+    '/playlists/:id/tracks/:trackId',
+    guards.requireOrigin,
+    guards.requireAuth,
+    guards.requireCsrf,
+    controller.removeTrackFromPlaylist,
+  );
+  router.patch(
+    '/playlists/:id/order',
+    guards.requireOrigin,
+    guards.requireJsonContentType,
+    guards.requireAuth,
+    guards.requireCsrf,
+    parseJson,
+    controller.reorderPlaylistTracks,
+  );
 
   router.use(handlePlaylistError);
   return router;

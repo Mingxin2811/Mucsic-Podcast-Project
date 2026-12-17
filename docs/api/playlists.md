@@ -280,7 +280,7 @@ Kiểm thử dự kiến: [TC-12](../testing/acceptance.md#tc-12), [TC-14](../te
 
 `POST /api/playlists/:id/tracks`
 
-Đặc tả `CONFIRMED` trong phạm vi ghi dưới. Triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`. Chỉ chủ playlist chưa xóa, kể cả Admin chỉ sửa playlist của mình. Cookie, CSRF và Origin theo [quy ước API](README.md).
+Đặc tả `CONFIRMED` trong phạm vi ghi dưới. Triển khai `PRESENT`, kiểm chứng `PASS` trên PostgreSQL 18.4 thử riêng ([PLAYLISTS-ORDER-20261217-01](../project/status.md#playlists-order-2026-12-17)). Chỉ chủ playlist chưa xóa, kể cả Admin chỉ sửa playlist của mình. Cookie, CSRF và Origin theo [quy ước API](README.md).
 
 Path `:id` là ID playlist. Body nhận `{trackId}` với `trackId` là số nguyên bắt buộc. Thêm lần đầu trả `201` và đưa track vào cuối danh sách. Thêm lại track đang hiển thị trả `200` với vị trí hiện tại và giữ nguyên liên kết. Cả hai trả `data: {playlistId, trackId, sortOrder}`. Track không khả dụng, gồm track bị ẩn hoặc đã gỡ, trả `404 NOT_FOUND`.
 
@@ -292,7 +292,7 @@ Thao tác giữ khóa chia sẻ cho trạng thái hiển thị rồi khóa playl
 
 `DELETE /api/playlists/:id/tracks/:trackId`
 
-Đặc tả `CONFIRMED` trong phạm vi ghi dưới. Triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`. Chỉ chủ playlist chưa xóa, kể cả Admin chỉ sửa playlist của mình. Cookie, CSRF và Origin theo [quy ước API](README.md).
+Đặc tả `CONFIRMED` trong phạm vi ghi dưới. Triển khai `PRESENT`, kiểm chứng `PASS` trên PostgreSQL 18.4 thử riêng ([PLAYLISTS-ORDER-20261217-01](../project/status.md#playlists-order-2026-12-17)). Chỉ chủ playlist chưa xóa, kể cả Admin chỉ sửa playlist của mình. Cookie, CSRF và Origin theo [quy ước API](README.md).
 
 Path `:id` và `:trackId` lần lượt là ID playlist và ID track. Sau khi kiểm tra playlist tồn tại, chưa xóa và thuộc người gọi, trả `204` không body khi gỡ thành công hoặc khi liên kết đã vắng. Khi liên kết tồn tại, xóa liên kết và đánh lại thứ tự trong transaction khóa playlist. Track được giữ lại trong kho.
 
@@ -304,7 +304,7 @@ Quyền sở hữu và lỗi tài nguyên theo [quy ước API](README.md), th�
 
 `PATCH /api/playlists/:id/order`
 
-Đặc tả `CONFIRMED` theo [DEC-019](../decisions/open-decisions.md#dec-019) và [DEC-005](../decisions/open-decisions.md#dec-005). Triển khai `NOT_IMPLEMENTED`, kiểm chứng `NOT_RUN`. Chỉ chủ playlist chưa xóa, kể cả Admin chỉ sửa playlist của mình. Cookie, CSRF và Origin theo [quy ước API](README.md).
+Đặc tả `CONFIRMED` theo [DEC-019](../decisions/open-decisions.md#dec-019) và [DEC-005](../decisions/open-decisions.md#dec-005). Triển khai `PRESENT`, kiểm chứng `PASS` trên PostgreSQL 18.4 thử riêng ([PLAYLISTS-ORDER-20261217-01](../project/status.md#playlists-order-2026-12-17)). Chỉ chủ playlist chưa xóa, kể cả Admin chỉ sửa playlist của mình. Cookie, CSRF và Origin theo [quy ước API](README.md).
 
 Body nhận `{trackIds}`, là mảng số nguyên dương không trùng, chứa toàn bộ ID đang hiển thị. Mảng sai kiểu, phần tử sai kiểu hoặc trùng ID trả `400 VALIDATION_ERROR`. Backend khóa playlist và so tập ID với tập đang hiển thị. Tập khác trả `409 CONFLICT` để client tải lại. Mảng rỗng thành công khi playlist không có track hiển thị.
 

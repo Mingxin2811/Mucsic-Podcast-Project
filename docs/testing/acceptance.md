@@ -1,6 +1,6 @@
 # Kịch bản nghiệm thu backend
 
-[TC-01](#tc-01), [TC-03](#tc-03), [TC-05](#tc-05), [TC-06](#tc-06), [TC-07](#tc-07), [TC-08](#tc-08), [TC-09](#tc-09), [TC-10](#tc-10), [TC-11](#tc-11), [TC-12](#tc-12), [TC-15](#tc-15), [TC-16](#tc-16), [TC-17](#tc-17), [TC-18](#tc-18), nhánh CRUD (`API-15`–`19`) của [TC-14](#tc-14), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04) và phần phục hồi/dọn rác media của [TC-21](#tc-21) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, nhánh thành viên/sắp thứ tự (`API-20/21/38`) của TC-14 và các kịch bản đầy đủ còn lại giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng vòng đời Playlist](../project/status.md#playlists-crud-2026-12-17), [bằng chứng lượt nghe và kiểm duyệt](../project/status.md#tracks-play-moderation-2026-12-16), [bằng chứng khám phá và thể loại](../project/status.md#tracks-discovery-genres-2026-12-16), [bằng chứng upload và stream](../project/status.md#tracks-upload-stream-2026-12-15), [bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
+[TC-01](#tc-01), [TC-03](#tc-03), [TC-05](#tc-05), [TC-06](#tc-06), [TC-07](#tc-07), [TC-08](#tc-08), [TC-09](#tc-09), [TC-10](#tc-10), [TC-11](#tc-11), [TC-12](#tc-12), [TC-13](#tc-13), [TC-14](#tc-14), [TC-15](#tc-15), [TC-16](#tc-16), [TC-17](#tc-17), [TC-18](#tc-18), phần tích hợp giả lập của [TC-02](#tc-02) và [TC-04](#tc-04) và phần phục hồi/dọn rác media của [TC-21](#tc-21) đã qua trên PostgreSQL thử riêng. TC-02 đã có bằng chứng gửi và nhận thư thử qua Gmail thật. Luồng API gửi/nhận OTP thật qua Gmail của TC-02/TC-04, seed demo (`TC-19`/`DEC-020`), đo hiệu năng (`TC-20`/`DEC-015`) và diễn tập khởi động lại (`TC-21`) giữ `NOT_RUN`. [TC-19](#tc-19) có bằng chứng `PASS` riêng cho phần DDL. [Thiết lập test](../development/local-setup.md), [bằng chứng thành viên và sắp xếp Playlist](../project/status.md#playlists-order-2026-12-17), [bằng chứng vòng đời Playlist](../project/status.md#playlists-crud-2026-12-17), [bằng chứng lượt nghe và kiểm duyệt](../project/status.md#tracks-play-moderation-2026-12-16), [bằng chứng khám phá và thể loại](../project/status.md#tracks-discovery-genres-2026-12-16), [bằng chứng upload và stream](../project/status.md#tracks-upload-stream-2026-12-15), [bằng chứng quản trị tài khoản](../project/status.md#admin-users-2026-12-15), [bằng chứng module Creator](../project/status.md#creator-module-2026-12-12), [bằng chứng khôi phục/đổi mật khẩu](../project/status.md#password-reset-change-2026-12-11), [bằng chứng phiên](../project/status.md#auth-sessions-2026-12-09), [kết quả gửi thật](../project/status.md#gmail-smtp-live-2026-12-02).
 
 Kết quả mong đợi dựa trên hợp đồng đã xác nhận. Khi thực thi nhánh còn thiếu kết quả mong đợi, ghi `BLOCKED` theo DEC tương ứng. [Chiến lược kiểm thử](strategy.md).
 
@@ -244,7 +244,7 @@ Trạng thái: `PASS` đầy đủ trên PostgreSQL 18.4 thử riêng (`API-15`�
 
 ## TC-13 Thành viên và thứ tự playlist
 
-Trạng thái: `NOT_RUN`.
+Trạng thái: `PASS` đầy đủ trên PostgreSQL 18.4 thử riêng (`API-17`, `API-20`, `API-21`, `API-38`, thêm lặp `200`, gỡ lặp `204`, reorder mảng rỗng `[]`, `400` với đường dẫn `body.trackIds[index]`, `409 CONFLICT`, hai reorder đồng thời tuần tự, interleaving khóa chia sẻ vs độc quyền `DEC-022` và unban hiện lại ở cuối nhóm hiển thị không cần reorder). [Run PLAYLISTS-ORDER-20261217-01](../project/status.md#playlists-order-2026-12-17).
 
 **Đầu vào và thao tác** — API-17/20/21/38, playlist có track hiển thị và ẩn. Thử thêm mới/thêm lặp/thêm track ẩn, gỡ hai lần, reorder với ID trùng hoặc sai kiểu, tập khác, mảng rỗng và hai lượt reorder hợp lệ. Thử tập thay đổi trước kiểm tra, unhide và ràng buộc lúc commit.
 
@@ -252,7 +252,7 @@ Trạng thái: `NOT_RUN`.
 
 API-20 thêm mới trả `201`, thêm lại track đang hiển thị trả `200` với cùng dạng `data: {playlistId, trackId, sortOrder}` và thứ tự hiện tại, thêm track không khả dụng trả `404`. API-21 trả `204` kể cả khi liên kết đã vắng, sau khi kiểm tra playlist và quyền. API-38 thành công trả `200` và `{playlistId, trackIds}` đúng thứ tự đã lưu; ID trùng hoặc sai kiểu trả `400 VALIDATION_ERROR`; tập khác trả `409 CONFLICT`. Mảng rỗng thành công khi tập hiển thị rỗng.
 
-**Chi tiết chưa chốt/phụ thuộc** — `API-17` và khung đồng bộ nội bộ `syncCreatorTrackVisibility`/`syncTrackVisibility` đã kiểm chứng; `API-20/21/38` chờ triển khai đợt 2 (`PB28`).
+**Chi tiết chưa chốt/phụ thuộc** — `API-17/20/21/38` và khung đồng bộ nội bộ `syncCreatorTrackVisibility`/`syncTrackVisibility` đã triển khai và kiểm chứng đầy đủ (`PLAYLISTS-ORDER-20261217-01`).
 
 **Kiểm tra theo DEC-022 đã xác nhận** — Cho reorder lấy khóa chia sẻ trước hoặc khóa Creator lấy khóa độc quyền trước. Sau khi khóa Creator commit, payload cũ chứa track bị ẩn trả `409`. Mở khóa khi chưa có reorder trong lúc track bị ẩn. Track hiện lại đứng sau các track đang hiển thị, các liên kết vẫn ẩn nằm phía sau. Giữ thứ tự tương đối trong từng nhóm và kiểm UNIQUE tại commit.
 
@@ -262,7 +262,7 @@ API-20 thêm mới trả `201`, thêm lại track đang hiển thị trả `200`
 
 ## TC-14 Quyền sở hữu playlist
 
-Nhánh CRUD (`API-15`–`API-19`: Listener khác chủ và Admin gọi trên playlist của A nhận `404 NOT_FOUND`, dữ liệu giữ nguyên; Admin chỉ quản lý playlist của mình; thứ tự `Origin → Content-Type → Auth → CSRF`) đạt `PASS` trên PostgreSQL 18.4 thử riêng ([Run PLAYLISTS-CRUD-20261217-01](../project/status.md#playlists-crud-2026-12-17)). Kịch bản `TC-14` đầy đủ giữ `NOT_RUN` cho nhánh thành viên/sắp thứ tự (`API-20/21/38`).
+Trạng thái: `PASS` đầy đủ trên PostgreSQL 18.4 thử riêng (`API-15`–`API-21`, `API-38`: Listener khác chủ và Admin gọi trên playlist của A nhận `404 NOT_FOUND`, dữ liệu và liên kết giữ nguyên; Admin chỉ quản lý playlist của mình; thứ tự `Origin → Content-Type → Auth → CSRF`). [Run PLAYLISTS-ORDER-20261217-01](../project/status.md#playlists-order-2026-12-17), [Run PLAYLISTS-CRUD-20261217-01](../project/status.md#playlists-crud-2026-12-17).
 
 **Đầu vào và thao tác:** Listener A/B và Admin; playlist A, cookie B/Admin; đọc/PATCH/xóa/thêm/gỡ/reorder. Gửi request ghi có phiên hợp lệ nhưng CSRF thiếu hoặc sai.
 
