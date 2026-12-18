@@ -1,0 +1,7 @@
+# Keep local demo media files out of Git; distribute seed_media/audio/ separately to teammates.
+audio/
+covers/
+*.mp3
+*.jpg
+*.jpeg
+*.png
