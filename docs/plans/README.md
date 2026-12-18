@@ -58,3 +58,5 @@ Cùng ngày 16/12/2026, [triển khai lượt nghe và kiểm duyệt nội dung
 Ngày 17/12/2026, [triển khai vòng đời Playlist cá nhân đợt 1](2026-12-17-implement-playlists-crud.md) cho API-15–API-19 (`PB27`), nâng tổng số lên 36/39 API backend và hoàn tất TC-12, TC-16 đầy đủ cùng nhánh CRUD của TC-14.
 
 Cùng ngày 17/12/2026, [triển khai thành viên và sắp xếp Playlist đợt 2](2026-12-17-implement-playlists-tracks-order.md) cho API-20, API-21 và API-38 (`PB28`), hoàn tất trọn bộ module Playlists và **39/39 API** backend MVP cùng các kịch bản TC-13, TC-14 đầy đủ.
+
+Ngày 18/12/2026, [tích hợp dữ liệu thật Frontend, upload và hiển thị lyrics](2026-12-18-frontend-api-upload-lyrics.md) cho các trang chính, sửa ánh xạ lỗi upload SCR08 và tải TrackDetail cho modal lời bài hát.

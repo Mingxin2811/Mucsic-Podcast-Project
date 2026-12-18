@@ -419,10 +419,8 @@ export const SCR08_CreatorUpload = () => {
       }
 
       if (result.status === 400) {
-        const mapped = mapServerFieldErrors(result.error?.fields);
-        if (Object.keys(mapped).length > 0) {
-          setFieldErrors(mapped);
-        }
+        const mapped = mapServerFieldErrors(result.error?.details?.fields);
+        setFieldErrors(mapped);
         setSubmitError(result.error?.message || 'Dữ liệu hoặc file tải lên không hợp lệ.');
         return;
       }

@@ -222,7 +222,7 @@ export const SCR09_CreatorStudio = () => {
         <div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
             <LayoutDashboard className="w-6 h-6 text-[#2fd17b]" />
-            <span>Quản Lý Tác Phẩm Của Tôi (SCR09 - Creator Studio)</span>
+            <span>Quản Lý Tác Phẩm Của Tôi</span>
           </h1>
           <p className="text-xs text-gray-400 mt-0.5">
             Kênh: <strong className="text-white">{currentUser.channelName || currentUser.channel_name || currentUser.username}</strong> • Thống kê và chỉnh sửa kho nội dung
@@ -234,7 +234,7 @@ export const SCR09_CreatorStudio = () => {
           className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs shadow-brand-glow transition-all self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>+ Tải Lên Tác Phẩm Mới</span>
+          <span>Tải Lên Tác Phẩm Mới</span>
         </button>
       </div>
 
@@ -523,7 +523,7 @@ export const SCR09_CreatorStudio = () => {
             </div>
             <h3 className="text-base font-bold text-white">Xác nhận gỡ tác phẩm?</h3>
             <p className="text-xs text-gray-400">
-              Tác phẩm sẽ được xóa mềm (soft delete) và ẩn khỏi trang khám phá. Bản ghi vẫn được lưu trữ theo quy định hệ thống.
+              Tác phẩm sẽ được xóa mềm và ẩn khỏi trang khám phá. Bản ghi vẫn được lưu trữ theo quy định hệ thống.
             </p>
             {deleteError && (
               <p className="text-xs text-rose-400 flex items-center justify-center gap-1.5">

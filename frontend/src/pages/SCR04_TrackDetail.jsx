@@ -10,6 +10,10 @@ import { useAuth } from '../contexts/AuthContext';
 import { fetchTrackDetail, fetchTracks, normalizeApiTrack } from '../api/services/tracks';
 import { ROUTES, buildPath } from '../router/routes';
 
+function normalizeMultilineText(value) {
+  return typeof value === 'string' ? value.replace(/\r\n?/g, '\n').trim() : '';
+}
+
 export const SCR04_TrackDetail = ({ trackId }) => {
   const navigate = useNavigate();
   const { currentTrack, isPlaying, togglePlay, playTrack, seek, formatTime } = useAudioPlayer();
@@ -127,6 +131,8 @@ export const SCR04_TrackDetail = ({ trackId }) => {
   const isCurrentPlaying = currentTrack?.id === track.id && isPlaying;
   const isPodcast = track.track_type === 'podcast';
   const playbackQueue = [track, ...relatedTracks];
+  const lyricsText = normalizeMultilineText(track.lyrics);
+  const descriptionText = normalizeMultilineText(track.description);
 
   return (
     <div className="space-y-8 pb-16">
@@ -265,8 +271,8 @@ export const SCR04_TrackDetail = ({ trackId }) => {
 
           {isPodcast ? (
             <div className="space-y-4">
-              {track.description ? (
-                track.description.split('\n').map((line, idx) => {
+              {descriptionText ? (
+                descriptionText.split('\n').map((line, idx) => {
                   const match = line.match(/\[(\d{2}):(\d{2})\]/);
                   if (match) {
                     const minutes = parseInt(match[1], 10);
@@ -290,6 +296,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
                       </div>
                     );
                   }
+                  if (!line.trim()) return null;
                   return (
                     <p key={idx} className="text-xs sm:text-sm text-gray-300 leading-relaxed">
                       {line}
@@ -302,16 +309,20 @@ export const SCR04_TrackDetail = ({ trackId }) => {
             </div>
           ) : (
             <div className="space-y-6">
-              {track.lyrics ? (
-                track.lyrics.split('\n\n').map((verse, vIdx) => (
+              {lyricsText ? (
+                lyricsText.split(/\n\s*\n/).map((verse, vIdx) => (
                   <div key={vIdx} className="space-y-2">
                     {verse.split('\n').map((l, lIdx) => (
-                      <p
-                        key={lIdx}
-                        className="text-base sm:text-lg font-medium text-gray-300 hover:text-[#2fd17b] transition-colors leading-relaxed cursor-default"
-                      >
-                        {l}
-                      </p>
+                      l.trim() === '' ? (
+                        <div key={lIdx} className="h-2" />
+                      ) : (
+                        <p
+                          key={lIdx}
+                          className="text-base sm:text-lg font-medium text-gray-300 hover:text-[#2fd17b] transition-colors leading-relaxed cursor-default whitespace-pre-wrap break-words"
+                        >
+                          {l}
+                        </p>
+                      )
                     ))}
                   </div>
                 ))

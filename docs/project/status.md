@@ -576,3 +576,16 @@ Run ID **FRONTEND-SCR02-20261218-01**, Asia/Bangkok. Phạm vi frontend `SCR02_S
 | Trình duyệt với API/DB local | `BLOCKED` | Backend không khởi động được do Prisma query thất bại khi kết nối DB local; browser automation chỉ hiển thị nền trống dù Vite dev server sẵn sàng. Chưa xác minh tìm có/không dấu, nhiều từ, ký tự đặc biệt, phân trang, nội dung không khả dụng hoặc lưu ảnh kết quả. |
 
 SCR02 hiện tải kết quả thật theo API-05, hỗ trợ keyword validation/debounce/hủy request cũ, type/genre/sort và phân trang; track được chọn phát bằng `id` và `audioUrl` backend. Build đã kiểm tra, nhưng nghiệm thu browser/PI12 chưa hoàn tất do backend/DB không khả dụng. Không ghi PASS cho hành vi chưa kiểm chứng.
+
+<a id="frontend-realdata-upload-lyrics-2026-12-18"></a>
+
+## Tích hợp dữ liệu thật Frontend, upload và hiển thị lyrics ngày 18/12/2026
+
+Run ID **FRONTEND-REALDATA-UPLOAD-LYRICS-20261218-01**, Asia/Bangkok. Phạm vi frontend: thay `mockData.js`/localStorage dữ liệu giả bằng API/DB thật cho Trang chủ, Tìm kiếm, Thể loại, Chi tiết tác phẩm, Playlist, Creator Studio/Upload và Admin Portal; sửa SCR08 đọc lỗi server trong `error.details.fields`; hiển thị lyrics/show notes từ `API-07` ở SCR04 và `LyricsModal` (tự tải TrackDetail khi mở, xử lý CRLF, có tải/lỗi/thử lại). Chi tiết và phạm vi tại [kế hoạch](../plans/2026-12-18-frontend-api-upload-lyrics.md).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `frontend`: `npm.cmd run build` | `PASS` | Vite build hoàn tất, 1.634 modules. |
+| Trình duyệt với backend/DB dev (`soundwave_dev`) | `PASS` (phạm vi đã chạy) | Trang chủ, chi tiết tác phẩm, thể loại, playlist, modal thêm vào playlist và Admin tab 3 tải dữ liệu thật. Upload MP3 kèm lyrics qua SCR08 trả `201`, lưu lyrics và hiển thị đúng đoạn/dòng ở trang chi tiết; mở "Lời bài hát" từ TrackSummary trong kết quả tìm kiếm tự tải `API-07` và hiển thị lyrics; sửa lyrics qua SCR09 lưu `PATCH` thành công; xóa mềm hiển thị "Đã bị gỡ" và `GET /api/tracks/47` trả `404`; Admin lọc "Đã gỡ" thấy tác phẩm và không có nút khôi phục. Tác phẩm thử `#47` còn bản ghi xóa mềm trong DB dev. |
+
+Frontend các trang chính đã dùng dữ liệu thật, không còn import `mockData.js`; favorites vẫn lưu localStorage vì chưa có API, sự kiện `TOUR_ITEMS` đã bỏ khỏi trang chủ vì chưa có API, và Admin không hỗ trợ khôi phục tác phẩm đã gỡ theo `API-27`. Chưa kiểm chứng trong phiên này các nhánh lỗi upload do server trả, ghi nhận lượt nghe sau 10 giây và thao tác ghi Playlist/Admin đầy đủ.
