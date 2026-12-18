@@ -3,3 +3,11 @@ node_modules/
 .env
 .env.*
 !.env.example
+uploads/audio/*
+!uploads/audio/.gitkeep
+uploads/images/*
+!uploads/images/.gitkeep
+!uploads/images/default-avatar.png
+!uploads/images/default-cover.png
+!uploads/images/default-playlist.png
+uploads/.tmp/
