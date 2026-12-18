@@ -69,7 +69,7 @@ export async function logoutSession(csrfToken) {
   });
 }
 
-export async function requestJson(url, { method = 'GET', headers = {}, body, cache } = {}) {
+export async function requestJson(url, { method = 'GET', headers = {}, body, cache, signal } = {}) {
   try {
     const requestHeaders = { ...headers };
     let serializedBody;
@@ -90,6 +90,7 @@ export async function requestJson(url, { method = 'GET', headers = {}, body, cac
       headers: requestHeaders,
       credentials: 'same-origin',
       ...(cache ? { cache } : {}),
+      ...(signal ? { signal } : {}),
       ...(serializedBody !== undefined ? { body: serializedBody } : {}),
     });
 

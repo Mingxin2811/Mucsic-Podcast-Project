@@ -5,28 +5,38 @@ import {
   BarChart3, Music2, Mic, AlertTriangle, X, Check, Eye, Loader2, RefreshCw 
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { useMusic } from '../contexts/MusicContext';
 import { useAudioPlayer } from '../contexts/AudioPlayerContext';
 import { ROUTES } from '../router/routes';
-import { fetchGenres, fetchMyUploads, normalizeApiTrack } from '../api/services/tracks';
+import {
+  deleteTrack,
+  fetchGenres,
+  fetchMyUploads,
+  fetchTrackDetail,
+  normalizeApiTrack,
+  updateTrack,
+} from '../api/services/tracks';
 
 export const SCR09_CreatorStudio = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser, authorizedFetch, showToast } = useAuth();
-  const { genres: mockGenres, creatorDeleteTrack, creatorUpdateTrack } = useMusic();
   const { playTrack } = useAudioPlayer();
 
   const [myTracks, setMyTracks] = useState(() => {
     const uploaded = location.state?.uploadedTrack;
     return uploaded ? [normalizeApiTrack(uploaded)] : [];
   });
-  const [genres, setGenres] = useState(mockGenres);
+  const [genres, setGenres] = useState([]);
   const [isLoadingTracks, setIsLoadingTracks] = useState(true);
   const [tracksError, setTracksError] = useState('');
   const [filterStatus, setFilterStatus] = useState('all'); // 'all' | 'active' | 'deleted'
   const [editingTrack, setEditingTrack] = useState(null);
+  const [editError, setEditError] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const [openingEditId, setOpeningEditId] = useState(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const isAuthorizedCreator =
     Boolean(currentUser) && (currentUser.role === 'creator' || currentUser.role === 'admin');
@@ -96,23 +106,113 @@ export const SCR09_CreatorStudio = () => {
   const totalPlays = myTracks.reduce((acc, t) => acc + t.play_count, 0);
   const totalActive = myTracks.filter(t => !t.deleted_at).length;
 
-  const handleEditSubmit = (e) => {
-    e.preventDefault();
-    if (!editingTrack) return;
-    creatorUpdateTrack(editingTrack.id, {
-      title: editingTrack.title,
-      genre_id: editingTrack.genre_id,
-      lyrics: editingTrack.lyrics,
-      description: editingTrack.description,
+  const handleOpenEdit = async (track) => {
+    if (openingEditId !== null || isSavingEdit) return;
+    setOpeningEditId(track.id);
+    setEditError('');
+    const result = await fetchTrackDetail(track.id);
+    setOpeningEditId(null);
+
+    if (!result.ok || !result.data) {
+      showToast(
+        result.status === 404
+          ? 'Tác phẩm không còn tồn tại hoặc đã bị gỡ.'
+          : result.status === 0
+            ? 'Không kết nối được máy chủ. Vui lòng thử lại.'
+            : result.error?.message || 'Không thể tải thông tin chi tiết tác phẩm.',
+        'error',
+      );
+      return;
+    }
+
+    const detail = normalizeApiTrack(result.data);
+    setEditingTrack({
+      ...track,
+      ...detail,
+      genre_id: detail.genre_id ?? '',
     });
-    showToast(`Đã cập nhật thông tin "${editingTrack.title}"`, 'success');
+  };
+
+  const handleEditSubmit = async (e) => {
+    e.preventDefault();
+    if (!editingTrack || isSavingEdit) return;
+
+    const title = editingTrack.title.trim();
+    if (!title) {
+      setEditError('Tiêu đề tác phẩm là bắt buộc.');
+      return;
+    }
+    const genreId = Number(editingTrack.genre_id);
+    if (!Number.isInteger(genreId) || genreId <= 0) {
+      setEditError('Vui lòng chọn thể loại hợp lệ.');
+      return;
+    }
+
+    const payload = { title, genreId };
+    if (editingTrack.track_type === 'music') {
+      const lyrics = (editingTrack.lyrics || '').trim();
+      payload.lyrics = lyrics || null;
+    } else {
+      const description = (editingTrack.description || '').trim();
+      payload.description = description || null;
+    }
+
+    setIsSavingEdit(true);
+    setEditError('');
+    const result = await updateTrack(authorizedFetch, editingTrack.id, payload);
+    setIsSavingEdit(false);
+
+    if (!result.ok || !result.data) {
+      if (result.status !== 401) {
+        const fieldError = result.error?.details?.fields?.[0]?.reason;
+        setEditError(
+          result.status === 404
+            ? result.error?.message || 'Tác phẩm không tồn tại hoặc không thuộc quyền sửa của bạn.'
+            : result.status === 0
+              ? 'Không kết nối được máy chủ. Vui lòng thử lại.'
+              : fieldError || result.error?.message || 'Không thể cập nhật thông tin tác phẩm.',
+        );
+      }
+      return;
+    }
+
+    const updated = normalizeApiTrack(result.data);
+    setMyTracks((prev) => prev.map((item) => (
+      item.id === updated.id
+        ? { ...item, ...updated, deleted_at: item.deleted_at ?? updated.deleted_at ?? null }
+        : item
+    )));
+    showToast(result.message || `Đã cập nhật thông tin "${updated.title}"`, 'success');
     setEditingTrack(null);
   };
 
-  const handleSoftDelete = (id) => {
-    creatorDeleteTrack(id);
-    showToast('Tác phẩm đã được chuyển sang trạng thái xóa mềm (ẩn khỏi người dùng)', 'info');
-    setDeleteConfirmId(null);
+  const handleSoftDelete = async (id) => {
+    if (isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError('');
+    const result = await deleteTrack(authorizedFetch, id);
+    setIsDeleting(false);
+
+    if (result.ok) {
+      const deletedAt = new Date().toISOString();
+      setMyTracks((prev) => prev.map((item) => (
+        item.id === id ? { ...item, deleted_at: deletedAt } : item
+      )));
+      showToast('Tác phẩm đã được chuyển sang trạng thái xóa mềm (ẩn khỏi người dùng)', 'info');
+      setDeleteConfirmId(null);
+      return;
+    }
+
+    if (result.status !== 401) {
+      const message =
+        result.status === 404
+          ? result.error?.message || 'Tác phẩm không tồn tại hoặc không thuộc quyền của bạn.'
+          : result.status === 0
+            ? 'Không kết nối được máy chủ. Vui lòng thử lại.'
+            : result.error?.message || 'Không thể gỡ tác phẩm lúc này.';
+      setDeleteError(message);
+      showToast(message, 'error');
+    }
   };
 
   return (
@@ -287,15 +387,21 @@ export const SCR09_CreatorStudio = () => {
                         </button>
 
                         <button
-                          onClick={() => setEditingTrack(track)}
-                          className="p-1.5 text-gray-400 hover:text-sky-400 transition-colors"
+                          onClick={() => handleOpenEdit(track)}
+                          disabled={openingEditId !== null || isSavingEdit}
+                          className="p-1.5 text-gray-400 hover:text-sky-400 transition-colors disabled:opacity-50"
                           title="Chỉnh sửa thông tin"
                         >
-                          <Edit3 className="w-4 h-4" />
+                          {openingEditId === track.id
+                            ? <Loader2 className="w-4 h-4 animate-spin" />
+                            : <Edit3 className="w-4 h-4" />}
                         </button>
 
                         <button
-                          onClick={() => setDeleteConfirmId(track.id)}
+                          onClick={() => {
+                            setDeleteError('');
+                            setDeleteConfirmId(track.id);
+                          }}
                           className="p-1.5 text-gray-400 hover:text-rose-400 transition-colors"
                           title="Xóa mềm tác phẩm"
                         >
@@ -318,8 +424,9 @@ export const SCR09_CreatorStudio = () => {
             <div className="flex items-center justify-between pb-3 border-b border-[#212635]">
               <h3 className="text-base font-bold text-white">Chỉnh Sửa Thông Tin Tác Phẩm</h3>
               <button 
-                onClick={() => setEditingTrack(null)}
-                className="p-1.5 rounded-full hover:bg-[#222736] text-gray-400 hover:text-white"
+                onClick={() => !isSavingEdit && setEditingTrack(null)}
+                disabled={isSavingEdit}
+                className="p-1.5 rounded-full hover:bg-[#222736] text-gray-400 hover:text-white disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -334,7 +441,8 @@ export const SCR09_CreatorStudio = () => {
                   onChange={(e) => setEditingTrack({ ...editingTrack, title: e.target.value })}
                   maxLength={150}
                   required
-                  className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#2fd17b]"
+                  disabled={isSavingEdit}
+                  className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#2fd17b] disabled:opacity-60"
                 />
               </div>
 
@@ -343,7 +451,8 @@ export const SCR09_CreatorStudio = () => {
                 <select
                   value={editingTrack.genre_id}
                   onChange={(e) => setEditingTrack({ ...editingTrack, genre_id: e.target.value })}
-                  className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#2fd17b]"
+                  disabled={isSavingEdit || genres.length === 0}
+                  className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#2fd17b] disabled:opacity-60"
                 >
                   {genres.map((g) => (
                     <option key={g.id} value={g.id}>{g.name}</option>
@@ -358,7 +467,8 @@ export const SCR09_CreatorStudio = () => {
                     value={editingTrack.lyrics || ''}
                     onChange={(e) => setEditingTrack({ ...editingTrack, lyrics: e.target.value })}
                     rows={4}
-                    className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#2fd17b]"
+                    disabled={isSavingEdit}
+                    className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#2fd17b] disabled:opacity-60"
                   />
                 </div>
               ) : (
@@ -368,24 +478,35 @@ export const SCR09_CreatorStudio = () => {
                     value={editingTrack.description || ''}
                     onChange={(e) => setEditingTrack({ ...editingTrack, description: e.target.value })}
                     rows={4}
-                    className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-purple-400 font-mono"
+                    disabled={isSavingEdit}
+                    className="w-full bg-[#1b1f2b] border border-[#272d3e] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-purple-400 font-mono disabled:opacity-60"
                   />
                 </div>
+              )}
+
+              {editError && (
+                <p className="text-xs text-rose-400 flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>{editError}</span>
+                </p>
               )}
 
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setEditingTrack(null)}
-                  className="flex-1 py-2 rounded-xl bg-[#202534] text-xs font-bold text-gray-300"
+                  disabled={isSavingEdit}
+                  className="flex-1 py-2 rounded-xl bg-[#202534] text-xs font-bold text-gray-300 disabled:opacity-50"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-xs font-extrabold text-black"
+                  disabled={isSavingEdit}
+                  className="flex-1 py-2 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-xs font-extrabold text-black disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
                 >
-                  Lưu Thay Đổi
+                  {isSavingEdit && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Lưu Thay Đổi</span>
                 </button>
               </div>
             </form>
@@ -404,18 +525,27 @@ export const SCR09_CreatorStudio = () => {
             <p className="text-xs text-gray-400">
               Tác phẩm sẽ được xóa mềm (soft delete) và ẩn khỏi trang khám phá. Bản ghi vẫn được lưu trữ theo quy định hệ thống.
             </p>
+            {deleteError && (
+              <p className="text-xs text-rose-400 flex items-center justify-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>{deleteError}</span>
+              </p>
+            )}
             <div className="flex gap-2">
               <button
                 onClick={() => setDeleteConfirmId(null)}
-                className="flex-1 py-2 rounded-xl bg-[#202534] text-xs font-bold text-gray-300"
+                disabled={isDeleting}
+                className="flex-1 py-2 rounded-xl bg-[#202534] text-xs font-bold text-gray-300 disabled:opacity-50"
               >
                 Hủy
               </button>
               <button
                 onClick={() => handleSoftDelete(deleteConfirmId)}
-                className="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-xs font-bold text-white shadow-md"
+                disabled={isDeleting}
+                className="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-xs font-bold text-white shadow-md disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
               >
-                Xác nhận xóa
+                {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Xác nhận xóa</span>
               </button>
             </div>
           </div>

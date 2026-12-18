@@ -9,6 +9,59 @@ export async function fetchGenres() {
   });
 }
 
+export function buildTracksPath({ keyword, genreId, type, sort = 'newest', page = 1, limit = 10 } = {}) {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit), sort });
+  if (keyword?.trim()) params.set('keyword', keyword.trim());
+  if (genreId && genreId !== 'all') params.set('genreId', String(genreId));
+  if (type === 'music' || type === 'podcast') params.set('type', type);
+  return `/api/tracks?${params.toString()}`;
+}
+
+export async function fetchTracks(options = {}) {
+  return requestJson(buildTracksPath(options), { method: 'GET', cache: 'no-store', signal: options.signal });
+}
+
+export async function fetchTrending({ type, limit = 10 } = {}) {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (type === 'music' || type === 'podcast') params.set('type', type);
+  return requestJson(`/api/tracks/trending?${params.toString()}`, {
+    method: 'GET',
+    cache: 'no-store',
+  });
+}
+
+export async function fetchTrackDetail(id) {
+  return requestJson(`/api/tracks/${id}`, {
+    method: 'GET',
+    cache: 'no-store',
+  });
+}
+
+export async function fetchGenreDetail(slug, { page = 1, limit = 10, sort = 'newest' } = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+    sort,
+  });
+  return requestJson(`/api/genres/${encodeURIComponent(slug)}?${params.toString()}`, {
+    method: 'GET',
+    cache: 'no-store',
+  });
+}
+
+export async function updateTrack(authorizedFetch, trackId, payload) {
+  return authorizedFetch(`/api/tracks/${trackId}`, {
+    method: 'PATCH',
+    body: payload,
+  });
+}
+
+export async function deleteTrack(authorizedFetch, trackId) {
+  return authorizedFetch(`/api/tracks/${trackId}`, {
+    method: 'DELETE',
+  });
+}
+
 export function buildMyUploadsPath({ type, page = 1, limit = 20 } = {}) {
   const params = new URLSearchParams({
     page: String(page),

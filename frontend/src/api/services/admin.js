@@ -59,3 +59,35 @@ export async function updateAdminUserStatus(authorizedFetch, userId, action) {
     body: { action },
   });
 }
+
+export function buildAdminTracksPath({ status = 'all', type = 'all', keyword = '', page = 1, limit = 10 } = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+
+  if (status && status !== 'all') {
+    params.set('status', status);
+  }
+  if (type === 'music' || type === 'podcast') {
+    params.set('type', type);
+  }
+  if (typeof keyword === 'string' && keyword.trim()) {
+    params.set('keyword', keyword.trim());
+  }
+
+  return `/api/admin/tracks?${params.toString()}`;
+}
+
+export async function fetchAdminTracks(authorizedFetch, options = {}) {
+  return authorizedFetch(buildAdminTracksPath(options), {
+    method: 'GET',
+    cache: 'no-store',
+  });
+}
+
+export async function deleteAdminTrack(authorizedFetch, trackId) {
+  return authorizedFetch(`/api/admin/tracks/${trackId}`, {
+    method: 'DELETE',
+  });
+}

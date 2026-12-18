@@ -6,17 +6,20 @@ import {
   CheckCircle2, AlertCircle, Calendar, Search,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { useMusic } from '../contexts/MusicContext';
 import { UserAvatar } from '../components/common/UserAvatar';
 import {
+  deleteAdminTrack,
+  fetchAdminTracks,
   fetchAdminUsers,
   fetchPendingCreatorApplications,
   reviewCreatorApplication,
   updateAdminUserStatus,
 } from '../api/services/admin';
+import { normalizeApiTrack } from '../api/services/tracks';
 
 const PENDING_PAGE_LIMIT = 10;
 const USERS_PAGE_LIMIT = 10;
+const ADMIN_TRACKS_PAGE_LIMIT = 10;
 const SEARCH_KEYWORD_MAX_LENGTH = 100;
 const SEARCH_KEYWORD_MAX_TERMS = 10;
 
@@ -51,7 +54,6 @@ function formatDateTime(isoString) {
 
 export const SCR10_AdminPortal = () => {
   const { currentUser, authorizedFetch, showToast } = useAuth();
-  const { tracks, adminToggleTrackViolation } = useMusic();
 
   const [activeTab, setActiveTab] = useState('tab1'); // 'tab1' | 'tab2' | 'tab3'
 
@@ -94,6 +96,27 @@ export const SCR10_AdminPortal = () => {
   const [togglingUserId, setTogglingUserId] = useState(null);
   const [statusTarget, setStatusTarget] = useState(null);
   const [statusModalError, setStatusModalError] = useState('');
+
+  // Tab 3: Admin tracks moderation state (API-26 / API-27)
+  const [adminTracks, setAdminTracks] = useState([]);
+  const [adminTracksPagination, setAdminTracksPagination] = useState({
+    page: 1,
+    limit: ADMIN_TRACKS_PAGE_LIMIT,
+    total: 0,
+  });
+  const [adminTracksPage, setAdminTracksPage] = useState(1);
+  const [adminTrackStatusFilter, setAdminTrackStatusFilter] = useState('all');
+  const [adminTrackTypeFilter, setAdminTrackTypeFilter] = useState('all');
+  const [adminTrackSearchInput, setAdminTrackSearchInput] = useState('');
+  const [adminTrackKeyword, setAdminTrackKeyword] = useState('');
+  const [adminTrackSearchValidationError, setAdminTrackSearchValidationError] = useState('');
+  const [isLoadingAdminTracks, setIsLoadingAdminTracks] = useState(false);
+  const [isRefreshingAdminTracks, setIsRefreshingAdminTracks] = useState(false);
+  const [adminTracksError, setAdminTracksError] = useState('');
+  const [adminTracksSuccess, setAdminTracksSuccess] = useState('');
+  const [moderatingTrackId, setModeratingTrackId] = useState(null);
+  const [moderationTarget, setModerationTarget] = useState(null);
+  const [moderationModalError, setModerationModalError] = useState('');
 
   const isAdmin = currentUser?.role === 'admin';
 
@@ -206,6 +229,81 @@ export const SCR10_AdminPortal = () => {
     });
   }, [activeTab, isAdmin, loadAdminUsers, userKeyword, userRoleFilter, userStatusFilter, usersPage]);
 
+  const loadAdminTracks = useCallback(async ({
+    page = adminTracksPage,
+    status = adminTrackStatusFilter,
+    type = adminTrackTypeFilter,
+    keyword = adminTrackKeyword,
+  } = {}, { isRefresh = false } = {}) => {
+    if (!isAdmin) return;
+
+    if (isRefresh) {
+      setIsRefreshingAdminTracks(true);
+    } else {
+      setIsLoadingAdminTracks(true);
+    }
+    setAdminTracksError('');
+
+    try {
+      const result = await fetchAdminTracks(authorizedFetch, {
+        page,
+        limit: ADMIN_TRACKS_PAGE_LIMIT,
+        status,
+        type,
+        keyword,
+      });
+
+      if (result.ok) {
+        const items = Array.isArray(result.data) ? result.data : [];
+        setAdminTracks(items.map(normalizeApiTrack));
+        setAdminTracksPagination(result.pagination || {
+          page,
+          limit: ADMIN_TRACKS_PAGE_LIMIT,
+          total: items.length,
+        });
+        return;
+      }
+
+      if (result.status !== 401) {
+        const message =
+          result.status === 0
+            ? 'Không thể kết nối máy chủ. Vui lòng thử lại.'
+            : result.status === 403
+              ? 'Bạn không có quyền truy cập kho tác phẩm.'
+              : result.error?.message || 'Không tải được danh sách tác phẩm.';
+        setAdminTracksError(message);
+      }
+    } finally {
+      setIsLoadingAdminTracks(false);
+      setIsRefreshingAdminTracks(false);
+    }
+  }, [
+    adminTrackKeyword,
+    adminTrackStatusFilter,
+    adminTrackTypeFilter,
+    adminTracksPage,
+    authorizedFetch,
+    isAdmin,
+  ]);
+
+  useEffect(() => {
+    if (!isAdmin || activeTab !== 'tab3') return;
+    loadAdminTracks({
+      page: adminTracksPage,
+      status: adminTrackStatusFilter,
+      type: adminTrackTypeFilter,
+      keyword: adminTrackKeyword,
+    });
+  }, [
+    activeTab,
+    adminTrackKeyword,
+    adminTrackStatusFilter,
+    adminTrackTypeFilter,
+    adminTracksPage,
+    isAdmin,
+    loadAdminTracks,
+  ]);
+
   const handleSearchUsersSubmit = (e) => {
     e.preventDefault();
     const validationError = validateSearchKeyword(userSearchInput);
@@ -306,6 +404,116 @@ export const SCR10_AdminPortal = () => {
       }
     } finally {
       setTogglingUserId(null);
+    }
+  };
+
+  const handleSearchAdminTracksSubmit = (e) => {
+    e.preventDefault();
+    const validationError = validateSearchKeyword(adminTrackSearchInput);
+    if (validationError) {
+      setAdminTrackSearchValidationError(validationError);
+      return;
+    }
+    setAdminTrackSearchValidationError('');
+    setAdminTracksSuccess('');
+    const nextKeyword = adminTrackSearchInput.trim();
+    if (nextKeyword === adminTrackKeyword && adminTracksPage === 1) {
+      loadAdminTracks(
+        { page: 1, status: adminTrackStatusFilter, type: adminTrackTypeFilter, keyword: nextKeyword },
+        { isRefresh: true },
+      );
+      return;
+    }
+    setAdminTracksPage(1);
+    setAdminTrackKeyword(nextKeyword);
+  };
+
+  const handleResetAdminTrackFilters = () => {
+    setAdminTrackSearchInput('');
+    setAdminTrackSearchValidationError('');
+    setAdminTracksError('');
+    setAdminTracksSuccess('');
+    setAdminTrackStatusFilter('all');
+    setAdminTrackTypeFilter('all');
+    setAdminTrackKeyword('');
+    setAdminTracksPage(1);
+  };
+
+  const openModerationModal = (track) => {
+    if (moderatingTrackId !== null) return;
+    setModerationTarget(track);
+    setModerationModalError('');
+  };
+
+  const closeModerationModal = () => {
+    if (moderatingTrackId !== null) return;
+    setModerationTarget(null);
+    setModerationModalError('');
+  };
+
+  const handleConfirmModeration = async () => {
+    if (!moderationTarget || moderatingTrackId !== null) return;
+    const track = moderationTarget;
+
+    setModeratingTrackId(track.id);
+    setModerationModalError('');
+    setAdminTracksError('');
+    setAdminTracksSuccess('');
+
+    try {
+      const result = await deleteAdminTrack(authorizedFetch, track.id);
+
+      if (result.ok) {
+        const msg = `Đã gỡ tác phẩm #${track.id} ("${track.title}") khỏi hệ thống.`;
+        setAdminTracksSuccess(msg);
+        showToast(msg, 'info');
+        setModerationTarget(null);
+
+        const shouldStepBack =
+          adminTrackStatusFilter === 'active' &&
+          adminTracks.length <= 1 &&
+          adminTracksPage > 1;
+        if (shouldStepBack) {
+          setAdminTracksPage((p) => Math.max(1, p - 1));
+        } else {
+          await loadAdminTracks(
+            {
+              page: adminTracksPage,
+              status: adminTrackStatusFilter,
+              type: adminTrackTypeFilter,
+              keyword: adminTrackKeyword,
+            },
+            { isRefresh: true },
+          );
+        }
+        return;
+      }
+
+      if (result.status !== 401) {
+        const errMsg =
+          result.status === 404
+            ? 'Tác phẩm không tồn tại hoặc đã bị xóa trước đó.'
+            : result.status === 0
+              ? 'Không thể kết nối máy chủ. Vui lòng thử lại.'
+              : result.error?.message || 'Không thể gỡ tác phẩm lúc này.';
+        setModerationModalError(errMsg);
+        showToast(errMsg, 'error');
+
+        if (result.status === 404) {
+          setModerationTarget(null);
+          await loadAdminTracks(
+            {
+              page: adminTracksPage,
+              status: adminTrackStatusFilter,
+              type: adminTrackTypeFilter,
+              keyword: adminTrackKeyword,
+            },
+            { isRefresh: true },
+          );
+        }
+      }
+    } finally {
+      setModeratingTrackId(null);
     }
   };
 
@@ -470,6 +678,14 @@ export const SCR10_AdminPortal = () => {
   const totalUsers = usersPagination.total ?? 0;
   const totalUserPages = Math.max(1, Math.ceil(totalUsers / (usersPagination.limit || USERS_PAGE_LIMIT)));
   const hasActiveUserFilters = userRoleFilter !== 'all' || userStatusFilter !== 'all' || Boolean(userKeyword);
+
+  const totalAdminTracks = adminTracksPagination.total ?? 0;
+  const totalAdminTrackPages = Math.max(
+    1,
+    Math.ceil(totalAdminTracks / (adminTracksPagination.limit || ADMIN_TRACKS_PAGE_LIMIT)),
+  );
+  const hasActiveAdminTrackFilters =
+    adminTrackStatusFilter !== 'all' || adminTrackTypeFilter !== 'all' || Boolean(adminTrackKeyword);
 
   return (
     <div className="space-y-6 pb-16">
@@ -1194,15 +1410,236 @@ export const SCR10_AdminPortal = () => {
         </div>
       )}
 
+      {/* Moderation Confirmation Modal */}
+      {moderationTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="moderation-modal-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-[#141720] p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h4 id="moderation-modal-title" className="text-base font-bold text-white">
+                  Gỡ tác phẩm vi phạm?
+                </h4>
+                <p className="text-xs text-gray-400 mt-1">
+                  Tác phẩm: <strong className="text-gray-200">{moderationTarget.title}</strong> ({moderationTarget.artist_name})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeModerationModal}
+                disabled={moderatingTrackId !== null}
+                className="text-gray-400 hover:text-white disabled:opacity-50"
+                aria-label="Đóng hộp thoại xác nhận"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="rounded-xl border border-[#242938] bg-[#0f1219] p-3.5 text-xs text-gray-300">
+              Tác phẩm sẽ bị xóa mềm và ẩn khỏi toàn hệ thống. Hệ thống chưa hỗ trợ khôi phục tác phẩm đã gỡ.
+            </p>
+
+            {moderationModalError && (
+              <p className="text-xs text-rose-400 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>{moderationModalError}</span>
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={closeModerationModal}
+                disabled={moderatingTrackId !== null}
+                className="px-4 py-2 rounded-xl border border-[#2a3142] bg-[#181c26] hover:bg-[#222838] text-xs font-semibold text-gray-300 disabled:opacity-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmModeration}
+                disabled={moderatingTrackId !== null}
+                className="px-4 py-2 rounded-xl border border-rose-500/40 bg-rose-950/70 hover:bg-rose-900 text-xs font-bold text-rose-200 flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {moderatingTrackId === moderationTarget.id ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Đang xử lý...</span>
+                  </>
+                ) : (
+                  <>
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <span>Xác nhận gỡ</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* TAB 3: KIỂM DUYỆT NỘI DUNG [UC11] */}
       {activeTab === 'tab3' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-              Kho tác phẩm toàn hệ thống ({tracks.length})
-            </h3>
-            <span className="text-xs text-gray-400">Kiểm tra và xử lý vi phạm bản quyền / nội dung xấu</span>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                Kho tác phẩm toàn hệ thống ({totalAdminTracks})
+              </h3>
+              <p className="text-xs text-gray-400 mt-0.5">
+                Tìm kiếm, lọc trạng thái/loại và gỡ tác phẩm vi phạm (SCR10 / UC11)
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => loadAdminTracks(
+                {
+                  page: adminTracksPage,
+                  status: adminTrackStatusFilter,
+                  type: adminTrackTypeFilter,
+                  keyword: adminTrackKeyword,
+                },
+                { isRefresh: true },
+              )}
+              disabled={isLoadingAdminTracks || isRefreshingAdminTracks || moderatingTrackId !== null}
+              className="self-start lg:self-auto px-3 py-1.5 rounded-xl bg-[#181c26] hover:bg-[#222838] border border-[#2a3142] text-xs font-semibold text-gray-200 flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingAdminTracks ? 'animate-spin' : ''}`} />
+              <span>Làm mới</span>
+            </button>
           </div>
+
+          {/* Search & Filters */}
+          <div className="bg-[#141720] border border-[#212634] rounded-2xl p-4 space-y-3">
+            <form onSubmit={handleSearchAdminTracksSubmit} className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={adminTrackSearchInput}
+                  onChange={(e) => {
+                    setAdminTrackSearchInput(e.target.value);
+                    if (adminTrackSearchValidationError) setAdminTrackSearchValidationError('');
+                  }}
+                  placeholder="Tìm theo tiêu đề hoặc nghệ sĩ..."
+                  aria-label="Tìm kiếm tác phẩm"
+                  className="w-full rounded-xl border border-[#2a3142] bg-[#0f1219] pl-9 pr-3 py-2 text-xs text-white placeholder-gray-500 focus:border-[#2fd17b]/60 focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isLoadingAdminTracks || isRefreshingAdminTracks}
+                className="px-4 py-2 rounded-xl bg-[#142e22] hover:bg-[#1e4734] border border-[#2fd17b]/40 text-[#2fd17b] text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>Tìm kiếm</span>
+              </button>
+              {hasActiveAdminTrackFilters && (
+                <button
+                  type="button"
+                  onClick={handleResetAdminTrackFilters}
+                  disabled={isLoadingAdminTracks || isRefreshingAdminTracks}
+                  className="px-3 py-2 rounded-xl bg-[#181c26] hover:bg-[#222838] border border-[#2a3142] text-xs font-semibold text-gray-300 disabled:opacity-50"
+                >
+                  Xóa lọc
+                </button>
+              )}
+            </form>
+
+            {adminTrackSearchValidationError && (
+              <p className="text-xs text-rose-400 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>{adminTrackSearchValidationError}</span>
+              </p>
+            )}
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-gray-400">Trạng thái:</span>
+                <div className="flex flex-wrap gap-1 bg-[#161922] p-1 rounded-xl border border-[#242938]">
+                  {[
+                    { value: 'all', label: 'Tất cả' },
+                    { value: 'active', label: 'Đang hiển thị' },
+                    { value: 'deleted', label: 'Đã gỡ' },
+                  ].map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => {
+                        setAdminTracksPage(1);
+                        setAdminTrackStatusFilter(item.value);
+                        setAdminTracksSuccess('');
+                      }}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors
+                        ${adminTrackStatusFilter === item.value ? 'bg-[#242b3b] text-white' : 'text-gray-400 hover:text-white'}`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-gray-400">Loại:</span>
+                <div className="flex flex-wrap gap-1 bg-[#161922] p-1 rounded-xl border border-[#242938]">
+                  {[
+                    { value: 'all', label: 'Tất cả' },
+                    { value: 'music', label: 'Bài hát' },
+                    { value: 'podcast', label: 'Podcast' },
+                  ].map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => {
+                        setAdminTracksPage(1);
+                        setAdminTrackTypeFilter(item.value);
+                        setAdminTracksSuccess('');
+                      }}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors
+                        ${adminTrackTypeFilter === item.value ? 'bg-[#242b3b] text-white' : 'text-gray-400 hover:text-white'}`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {adminTracksSuccess && (
+            <div className="flex items-center gap-2 rounded-xl border border-[#2fd17b]/40 bg-[#142e22] px-4 py-3 text-xs text-[#2fd17b]">
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <span>{adminTracksSuccess}</span>
+            </div>
+          )}
+
+          {adminTracksError && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-xs text-rose-300">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{adminTracksError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => loadAdminTracks(
+                  {
+                    page: adminTracksPage,
+                    status: adminTrackStatusFilter,
+                    type: adminTrackTypeFilter,
+                    keyword: adminTrackKeyword,
+                  },
+                  { isRefresh: true },
+                )}
+                className="px-2.5 py-1 rounded-lg bg-rose-900/60 hover:bg-rose-900 text-rose-200 font-semibold flex-shrink-0"
+              >
+                Thử lại
+              </button>
+            </div>
+          )}
 
           <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden shadow-md">
             <div className="grid grid-cols-12 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 border-b border-[#1f2433]">
@@ -1212,55 +1649,111 @@ export const SCR10_AdminPortal = () => {
               <span className="col-span-2 text-right">Kiểm duyệt</span>
             </div>
 
-            <div className="divide-y divide-[#1b202c]">
-              {tracks.map((t) => {
-                const isViolation = !!t.deleted_at;
+            {isLoadingAdminTracks ? (
+              <div className="py-16 flex items-center justify-center gap-2 text-xs text-gray-400">
+                <Loader2 className="w-4 h-4 animate-spin text-[#2fd17b]" />
+                <span>Đang tải kho tác phẩm...</span>
+              </div>
+            ) : adminTracks.length === 0 ? (
+              <div className="py-16 text-center text-gray-500 text-xs">
+                Không tìm thấy tác phẩm nào phù hợp với điều kiện lọc hiện tại.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#1b202c]">
+                {adminTracks.map((t) => {
+                  const isViolation = Boolean(t.deleted_at);
+                  const isCreatorLocked = Boolean(t.creator?.deletedAt);
+                  const isModerating = moderatingTrackId === t.id;
 
-                return (
-                  <div key={t.id} className="grid grid-cols-12 items-center px-5 py-3.5 hover:bg-[#181c26] transition-colors">
-                    <div className="col-span-5 flex items-center gap-3 overflow-hidden">
-                      <img src={t.cover_image_path} alt={t.title} className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
-                      <div className="overflow-hidden">
-                        <p className="text-xs font-bold text-white truncate">{t.title}</p>
-                        <p className="text-[11px] text-gray-400 truncate">{t.artist_name}</p>
+                  return (
+                    <div key={t.id} className="grid grid-cols-12 items-center px-5 py-3.5 hover:bg-[#181c26] transition-colors">
+                      <div className="col-span-5 flex items-center gap-3 overflow-hidden">
+                        <img src={t.cover_image_path} alt={t.title} className="w-10 h-10 rounded-lg object-cover flex-shrink-0" />
+                        <div className="overflow-hidden">
+                          <p className="text-xs font-bold text-white truncate">{t.title}</p>
+                          <p className="text-[11px] text-gray-400 truncate">
+                            {t.artist_name}
+                            {isCreatorLocked && (
+                              <span className="text-amber-300/90"> • Tài khoản chủ đã bị khóa</span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="col-span-3 text-xs text-gray-300">
+                        {t.genre_name || 'Khác'} <span className="text-[10px] text-gray-500">({t.track_type === 'podcast' ? 'podcast' : 'music'})</span>
+                      </div>
+
+                      <div className="col-span-2 text-xs">
+                        {isViolation ? (
+                          <span className="text-[10px] font-bold text-rose-400 bg-rose-950/60 border border-rose-500/30 px-2 py-0.5 rounded">
+                            Đã gỡ / Vi phạm
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded">
+                            Đang hiển thị
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="col-span-2 flex items-center justify-end">
+                        {isViolation ? (
+                          <span
+                            className="text-[11px] text-gray-500 italic"
+                            title="API chưa hỗ trợ khôi phục tác phẩm đã gỡ"
+                          >
+                            Không hỗ trợ khôi phục
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => openModerationModal(t)}
+                            disabled={moderatingTrackId !== null}
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors bg-rose-950/60 text-rose-300 hover:bg-rose-900 border border-rose-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {isModerating ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <AlertTriangle className="w-3.5 h-3.5" />
+                            )}
+                            <span>Gỡ vi phạm</span>
+                          </button>
+                        )}
                       </div>
                     </div>
+                  );
+                })}
+              </div>
+            )}
 
-                    <div className="col-span-3 text-xs text-gray-300">
-                      {t.genre_name} <span className="text-[10px] text-gray-500">({t.track_type})</span>
-                    </div>
-
-                    <div className="col-span-2 text-xs">
-                      {isViolation ? (
-                        <span className="text-[10px] font-bold text-rose-400 bg-rose-950/60 border border-rose-500/30 px-2 py-0.5 rounded">
-                          Đã ẩn / Vi phạm
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded">
-                          Hợp lệ
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="col-span-2 flex items-center justify-end">
-                      <button
-                        onClick={() => {
-                          adminToggleTrackViolation(t.id);
-                          showToast(isViolation ? `Đã khôi phục "${t.title}"` : `Đã gỡ bỏ "${t.title}" do vi phạm`, 'info');
-                        }}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors
-                          ${isViolation 
-                            ? 'bg-emerald-950/60 text-emerald-400 hover:bg-emerald-900 border border-emerald-500/30' 
-                            : 'bg-rose-950/60 text-rose-300 hover:bg-rose-900 border border-rose-500/30'}`}
-                      >
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>{isViolation ? 'Khôi phục' : 'Gỡ vi phạm'}</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            {/* Pagination Footer */}
+            {!isLoadingAdminTracks && totalAdminTracks > 0 && (
+              <div className="flex items-center justify-between px-5 py-3 border-t border-[#1f2433] bg-[#12151d] text-xs text-gray-400">
+                <span>
+                  Trang <strong className="text-white">{adminTracksPagination.page}</strong> / {totalAdminTrackPages} • Tổng {totalAdminTracks} tác phẩm
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAdminTracksPage((p) => Math.max(1, p - 1))}
+                    disabled={adminTracksPage <= 1 || isRefreshingAdminTracks || moderatingTrackId !== null}
+                    className="px-2.5 py-1 rounded-lg bg-[#181c26] hover:bg-[#222838] border border-[#2a3142] text-gray-200 flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Trước</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdminTracksPage((p) => Math.min(totalAdminTrackPages, p + 1))}
+                    disabled={adminTracksPage >= totalAdminTrackPages || isRefreshingAdminTracks || moderatingTrackId !== null}
+                    className="px-2.5 py-1 rounded-lg bg-[#181c26] hover:bg-[#222838] border border-[#2a3142] text-gray-200 flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span>Sau</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

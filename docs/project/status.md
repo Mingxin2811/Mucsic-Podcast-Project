@@ -566,3 +566,13 @@ Run ID **PLAYLISTS-ORDER-20261217-01**, Asia/Saigon. Nền checkout `06a1f6a` c�
 
 `API-20`, `API-21` và `API-38` là `PRESENT`, hoàn tất trọn bộ **8/8 API** module `Playlists` và đạt **39/39 API** backend MVP đã triển khai và kiểm chứng trên PostgreSQL thử riêng. Hoàn tất `TC-13` và `TC-14` đầy đủ. Phần tích hợp UI Frontend `SCR05_Playlists`, các hạng mục phụ thuộc 3 DEC còn `OPEN` (`TC-19` seed demo `DEC-020`, `TC-20` hiệu năng `DEC-015`), E2E Gmail SMTP thật (`TC-02`/`TC-04`) và diễn tập restart toàn hệ thống (`TC-21`) giữ `NOT_RUN`. [Nghiệm thu](../testing/acceptance.md#tc-13).
 
+## Tích hợp tìm kiếm nội dung SCR02 / UC04 (PI12) ngày 18/12/2026
+
+Run ID **FRONTEND-SCR02-20261218-01**, Asia/Bangkok. Phạm vi frontend `SCR02_Search.jsx` và `api/services/tracks.js`, dùng `GET /api/tracks` (`API-05`) và `GET /api/genres` (`API-13`); chi tiết và tiêu chí review tại [kế hoạch](../plans/2026-12-18-frontend-search-scr02-pi12.md).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `frontend`: `npm.cmd run build` | `PASS` | Vite build hoàn tất, 1.634 modules. |
+| Trình duyệt với API/DB local | `BLOCKED` | Backend không khởi động được do Prisma query thất bại khi kết nối DB local; browser automation chỉ hiển thị nền trống dù Vite dev server sẵn sàng. Chưa xác minh tìm có/không dấu, nhiều từ, ký tự đặc biệt, phân trang, nội dung không khả dụng hoặc lưu ảnh kết quả. |
+
+SCR02 hiện tải kết quả thật theo API-05, hỗ trợ keyword validation/debounce/hủy request cũ, type/genre/sort và phân trang; track được chọn phát bằng `id` và `audioUrl` backend. Build đã kiểm tra, nhưng nghiệm thu browser/PI12 chưa hoàn tất do backend/DB không khả dụng. Không ghi PASS cho hành vi chưa kiểm chứng.

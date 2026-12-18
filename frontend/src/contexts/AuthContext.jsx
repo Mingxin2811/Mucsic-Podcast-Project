@@ -1,5 +1,4 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { INITIAL_USERS } from '../mockData';
 import {
   fetchCsrfToken,
   fetchCurrentUser,
@@ -14,11 +13,6 @@ const AuthContext = createContext();
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export const AuthProvider = ({ children }) => {
-  const [users, setUsers] = useState(() => {
-    const saved = localStorage.getItem('soundwave_users');
-    return saved ? JSON.parse(saved) : INITIAL_USERS;
-  });
-
   const [currentUser, setCurrentUser] = useState(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -33,10 +27,6 @@ export const AuthProvider = ({ children }) => {
 
   // CSRF token kept strictly in memory (never persisted to localStorage)
   const csrfTokenRef = useRef(null);
-
-  useEffect(() => {
-    localStorage.setItem('soundwave_users', JSON.stringify(users));
-  }, [users]);
 
   const showToast = useCallback((message, type = 'success') => {
     if (toastTimerRef.current) {
@@ -109,6 +99,7 @@ export const AuthProvider = ({ children }) => {
     let active = true;
     localStorage.removeItem('soundwave_token');
     localStorage.removeItem('soundwave_current_user');
+    localStorage.removeItem('soundwave_users');
 
     (async () => {
       const result = await fetchCurrentUser();
@@ -265,7 +256,6 @@ export const AuthProvider = ({ children }) => {
         currentUser,
         isAuthLoading,
         isLoggingOut,
-        users,
         activeModal,
         modalPayload,
         toast,

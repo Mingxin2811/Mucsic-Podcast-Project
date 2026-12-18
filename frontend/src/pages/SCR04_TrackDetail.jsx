@@ -1,28 +1,132 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Play, Pause, Heart, Plus, Share2, Clock, 
-  Calendar, Disc, Mic, ChevronLeft, Volume2, Sparkles 
+import {
+  Play, Pause, Heart, Plus, Clock,
+  Disc, Mic, ChevronLeft, RefreshCw, Loader2,
 } from 'lucide-react';
 import { useAudioPlayer } from '../contexts/AudioPlayerContext';
 import { useMusic } from '../contexts/MusicContext';
 import { useAuth } from '../contexts/AuthContext';
+import { fetchTrackDetail, fetchTracks, normalizeApiTrack } from '../api/services/tracks';
 import { ROUTES, buildPath } from '../router/routes';
 
 export const SCR04_TrackDetail = ({ trackId }) => {
   const navigate = useNavigate();
   const { currentTrack, isPlaying, togglePlay, playTrack, seek, formatTime } = useAudioPlayer();
-  const { tracks, getTrackById, isFavorite, toggleFavorite } = useMusic();
+  const { isFavorite, toggleFavorite } = useMusic();
   const { openModal, currentUser } = useAuth();
+  const [track, setTrack] = useState(null);
+  const [relatedTracks, setRelatedTracks] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
 
-  const track = getTrackById(trackId) || currentTrack || tracks[0];
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    setError('');
+    setTrack(null);
+    setRelatedTracks([]);
+
+    const validId = Number.isInteger(trackId) && trackId > 0;
+    if (!validId) {
+      setError('Mã tác phẩm không hợp lệ.');
+      setIsLoading(false);
+      return () => { active = false; };
+    }
+
+    (async () => {
+      const result = await fetchTrackDetail(trackId);
+      if (!active) return;
+
+      if (!result.ok || !result.data) {
+        setError(
+          result.status === 404
+            ? 'Tác phẩm không tồn tại hoặc đã bị gỡ.'
+            : result.status === 0
+              ? 'Không kết nối được máy chủ. Vui lòng thử lại.'
+              : result.error?.message || 'Không thể tải thông tin tác phẩm.',
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      const normalized = normalizeApiTrack(result.data);
+      setTrack(normalized);
+      setIsLoading(false);
+
+      if (normalized.genre_id) {
+        const relatedResult = await fetchTracks({
+          genreId: normalized.genre_id,
+          sort: 'trending',
+          page: 1,
+          limit: 5,
+        });
+        if (!active) return;
+        if (relatedResult.ok && Array.isArray(relatedResult.data)) {
+          setRelatedTracks(
+            relatedResult.data
+              .map(normalizeApiTrack)
+              .filter((item) => item.id !== normalized.id)
+              .slice(0, 4),
+          );
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [trackId, retryKey]);
+
+  if (isLoading) {
+    return (
+      <div className="py-20 flex items-center justify-center gap-2 text-sm text-gray-400">
+        <Loader2 className="w-4 h-4 animate-spin text-[#2fd17b]" />
+        <span>Đang tải thông tin tác phẩm...</span>
+      </div>
+    );
+  }
+
+  if (error || !track) {
+    return (
+      <div className="space-y-6 pb-16">
+        <div className="flex items-center gap-2 text-xs text-gray-400">
+          <button
+            onClick={() => navigate(ROUTES.HOME)}
+            className="flex items-center gap-1 hover:text-white transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>Quay lại Khám phá</span>
+          </button>
+        </div>
+        <div className="py-16 text-center space-y-4 max-w-md mx-auto">
+          <Disc className="w-14 h-14 text-gray-600 mx-auto" />
+          <p className="text-sm text-rose-300">{error || 'Không thể tải tác phẩm.'}</p>
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setRetryKey((key) => key + 1)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#242938] hover:bg-[#30384a] text-xs text-white"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Thử lại
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(ROUTES.HOME)}
+              className="px-4 py-2 rounded-xl bg-[#181c26] hover:bg-[#222838] border border-[#2a3142] text-xs text-gray-300"
+            >
+              Về trang chủ
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const isCurrentPlaying = currentTrack?.id === track.id && isPlaying;
   const isPodcast = track.track_type === 'podcast';
-
-  // Related tracks from same genre or artist
-  const relatedTracks = tracks
-    .filter(t => !t.deleted_at && t.id !== track.id && (t.genre_id === track.genre_id || t.creator_id === track.creator_id))
-    .slice(0, 4);
+  const playbackQueue = [track, ...relatedTracks];
 
   return (
     <div className="space-y-8 pb-16">
@@ -46,9 +150,9 @@ export const SCR04_TrackDetail = ({ trackId }) => {
 
         {/* 1:1 Cover Artwork */}
         <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-2xl overflow-hidden shadow-2xl border border-[#2b3245] flex-shrink-0 group">
-          <img 
-            src={track.cover_image_path} 
-            alt={track.title} 
+          <img
+            src={track.cover_image_path}
+            alt={track.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
           {isCurrentPlaying && (
@@ -63,15 +167,25 @@ export const SCR04_TrackDetail = ({ trackId }) => {
         <div className="flex-1 space-y-3 z-10">
           <div className="flex items-center gap-2">
             <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border
-              ${isPodcast 
-                ? 'bg-purple-950/80 text-purple-300 border-purple-500/30' 
+              ${isPodcast
+                ? 'bg-purple-950/80 text-purple-300 border-purple-500/30'
                 : 'bg-[#142e22] text-[#2fd17b] border-[#2fd17b]/30'}`}
             >
               {isPodcast ? 'TẬP PODCAST' : 'BÀI HÁT CHÍNH THỨC'}
             </span>
-            <span className="text-xs text-gray-400 bg-[#1c212e] px-2.5 py-0.5 rounded-full">
-              {track.genre_name}
-            </span>
+            {track.genre_slug ? (
+              <button
+                type="button"
+                onClick={() => navigate(buildPath(ROUTES.GENRE_DETAIL, { slug: track.genre_slug }))}
+                className="text-xs text-gray-400 bg-[#1c212e] hover:bg-[#252c3e] px-2.5 py-0.5 rounded-full transition-colors"
+              >
+                {track.genre_name}
+              </button>
+            ) : (
+              <span className="text-xs text-gray-400 bg-[#1c212e] px-2.5 py-0.5 rounded-full">
+                {track.genre_name || 'Khác'}
+              </span>
+            )}
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
@@ -86,7 +200,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
             </span>
             <span>•</span>
             <span className="text-gray-400 font-mono">
-              {track.play_count.toLocaleString('vi-VN')} lượt nghe
+              {(track.play_count ?? 0).toLocaleString('vi-VN')} lượt nghe
             </span>
           </div>
 
@@ -97,7 +211,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
                 if (currentTrack?.id === track.id) {
                   togglePlay();
                 } else {
-                  playTrack(track, tracks);
+                  playTrack(track, playbackQueue);
                 }
               }}
               className="flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-sm shadow-brand-glow transition-all hover:scale-105 active:scale-95"
@@ -126,8 +240,8 @@ export const SCR04_TrackDetail = ({ trackId }) => {
             <button
               onClick={() => currentUser ? toggleFavorite(track.id) : openModal('login')}
               className={`p-3 rounded-2xl border transition-colors
-                ${isFavorite(track.id) 
-                  ? 'bg-rose-950/40 border-rose-500/40 text-rose-400' 
+                ${isFavorite(track.id)
+                  ? 'bg-rose-950/40 border-rose-500/40 text-rose-400'
                   : 'bg-[#1f2433] border-[#2c3347] text-gray-400 hover:text-white'}`}
               title="Yêu thích"
             >
@@ -162,7 +276,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
                       <div
                         key={idx}
                         onClick={() => {
-                          if (currentTrack?.id !== track.id) playTrack(track);
+                          if (currentTrack?.id !== track.id) playTrack(track, playbackQueue);
                           seek(totalSecs);
                         }}
                         className="flex items-start gap-3 p-3 rounded-xl hover:bg-[#1a1f2c] cursor-pointer group transition-colors border border-transparent hover:border-[#2b3345]"
@@ -192,7 +306,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
                 track.lyrics.split('\n\n').map((verse, vIdx) => (
                   <div key={vIdx} className="space-y-2">
                     {verse.split('\n').map((l, lIdx) => (
-                      <p 
+                      <p
                         key={lIdx}
                         className="text-base sm:text-lg font-medium text-gray-300 hover:text-[#2fd17b] transition-colors leading-relaxed cursor-default"
                       >
@@ -217,28 +331,32 @@ export const SCR04_TrackDetail = ({ trackId }) => {
               Gợi Ý Cùng Thể Loại
             </h3>
 
-            <div className="space-y-3">
-              {relatedTracks.map((relTrack) => (
-                <div
-                  key={relTrack.id}
-                  onClick={() => navigate(buildPath(ROUTES.TRACK_DETAIL, { id: relTrack.id }))}
-                  className="flex items-center gap-3 p-2 rounded-xl hover:bg-[#1a1f2c] cursor-pointer group transition-colors"
-                >
-                  <img 
-                    src={relTrack.cover_image_path} 
-                    alt={relTrack.title} 
-                    className="w-12 h-12 rounded-xl object-cover flex-shrink-0"
-                  />
-                  <div className="overflow-hidden flex-1">
-                    <p className="text-xs font-bold text-white group-hover:text-[#2fd17b] truncate transition-colors">
-                      {relTrack.title}
-                    </p>
-                    <p className="text-[11px] text-gray-400 truncate mt-0.5">{relTrack.artist_name}</p>
-                    <p className="text-[10px] text-gray-500 font-mono mt-0.5">{formatTime(relTrack.duration)}</p>
+            {relatedTracks.length === 0 ? (
+              <p className="text-xs text-gray-500">Chưa có gợi ý nào khác.</p>
+            ) : (
+              <div className="space-y-3">
+                {relatedTracks.map((relTrack) => (
+                  <div
+                    key={relTrack.id}
+                    onClick={() => navigate(buildPath(ROUTES.TRACK_DETAIL, { id: relTrack.id }))}
+                    className="flex items-center gap-3 p-2 rounded-xl hover:bg-[#1a1f2c] cursor-pointer group transition-colors"
+                  >
+                    <img
+                      src={relTrack.cover_image_path}
+                      alt={relTrack.title}
+                      className="w-12 h-12 rounded-xl object-cover flex-shrink-0"
+                    />
+                    <div className="overflow-hidden flex-1">
+                      <p className="text-xs font-bold text-white group-hover:text-[#2fd17b] truncate transition-colors">
+                        {relTrack.title}
+                      </p>
+                      <p className="text-[11px] text-gray-400 truncate mt-0.5">{relTrack.artist_name}</p>
+                      <p className="text-[10px] text-gray-500 font-mono mt-0.5">{formatTime(relTrack.duration)}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
