@@ -589,3 +589,31 @@ Run ID **FRONTEND-REALDATA-UPLOAD-LYRICS-20261218-01**, Asia/Bangkok. Phạm vi 
 | Trình duyệt với backend/DB dev (`soundwave_dev`) | `PASS` (phạm vi đã chạy) | Trang chủ, chi tiết tác phẩm, thể loại, playlist, modal thêm vào playlist và Admin tab 3 tải dữ liệu thật. Upload MP3 kèm lyrics qua SCR08 trả `201`, lưu lyrics và hiển thị đúng đoạn/dòng ở trang chi tiết; mở "Lời bài hát" từ TrackSummary trong kết quả tìm kiếm tự tải `API-07` và hiển thị lyrics; sửa lyrics qua SCR09 lưu `PATCH` thành công; xóa mềm hiển thị "Đã bị gỡ" và `GET /api/tracks/47` trả `404`; Admin lọc "Đã gỡ" thấy tác phẩm và không có nút khôi phục. Tác phẩm thử `#47` còn bản ghi xóa mềm trong DB dev. |
 
 Frontend các trang chính đã dùng dữ liệu thật, không còn import `mockData.js`; favorites vẫn lưu localStorage vì chưa có API, sự kiện `TOUR_ITEMS` đã bỏ khỏi trang chủ vì chưa có API, và Admin không hỗ trợ khôi phục tác phẩm đã gỡ theo `API-27`. Chưa kiểm chứng trong phiên này các nhánh lỗi upload do server trả, ghi nhận lượt nghe sau 10 giây và thao tác ghi Playlist/Admin đầy đủ.
+
+<a id="frontend-scr03-2026-12-19"></a>
+
+## Tích hợp chi tiết thể loại SCR03 / UC04 (PI12) ngày 19/12/2026
+
+Run ID **FRONTEND-SCR03-20261219-01**, Asia/Saigon. Phạm vi frontend `frontend/src/pages/SCR03_GenreDetail.jsx` và `frontend/src/api/services/tracks.js`, tích hợp `GET /api/genres/:slug` (`API-14`); chi tiết và review PI12 tại [kế hoạch](../plans/2026-12-19-frontend-genre-detail-scr03-pi12.md).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `frontend`: `npm.cmd run build` | `PASS` | Vite build hoàn tất sau lần sửa cuối, 1.634 modules (`2.48s`). |
+| Trình duyệt — Điều hướng, reload trực tiếp, sort (`newest`/`trending`), 7 thể loại | `PASS` | Từ `/` bấm `V-Pop` sang `/genre/v-pop` và reload trực tiếp gọi `GET /api/genres/v-pop?page=1&limit=10&sort=newest` (`200 OK`, không gửi `keyword`/`type`), hiển thị tên, mô tả và 6 tác phẩm; đổi `Thịnh hành` (`sort=trending`) và `Mới nhất` (`sort=newest`) đúng thứ tự; kiểm tra cả 7 thể loại hiển thị đúng loại `Bài hát`/`Podcast`; bố cục cột ở `1280x800` không chồng lấn. |
+| Trình duyệt — Slug sai (`400`) và không tồn tại (`404`) | `PASS` | `/genre/INVALID_SLUG!` nhận `400`, hiển thị `"Đường dẫn thể loại không hợp lệ"`; `/genre/non-existent-genre-999` nhận `404`, hiển thị `"Không tìm thấy thể loại"` kèm nút về Trang chủ. |
+| Trình duyệt — Phát audio và chi tiết tác phẩm | `PASS` | Phát `Túy Âm` (`id: 16`) gọi `GET /api/tracks/16/audio` (`206 Partial Content`) trên Player; bấm tiêu đề chuyển sang `/track/16` (`GET /api/tracks/16` `200 OK`). |
+| Trình duyệt — Nhánh biên dữ liệu (`total > 10`, `total === 0`, `description === null`, lỗi dịch vụ) | `NOT_RUN` | Toàn bộ 7 thể loại trong DB dev hiện có 3–6 tác phẩm và mô tả khác `null`, chưa kích hoạt phân trang trang 2, danh sách rỗng hoặc lỗi `500`/`503` trong phiên chạy này. |
+
+<a id="frontend-scr05-2026-12-19"></a>
+
+## Tích hợp quản lý Playlist SCR05 / UC07 / PB29 (PI12) ngày 19/12/2026
+
+Run ID **FRONTEND-SCR05-20261219-01**, Asia/Saigon. Phạm vi frontend `frontend/src/pages/SCR05_Playlists.jsx`, `frontend/src/contexts/MusicContext.jsx` và `frontend/src/api/services/playlists.js`, tích hợp đủ 8 API Playlists (`API-15`–`API-21`, `API-38`); chi tiết và review PI12 tại [kế hoạch](../plans/2026-12-19-frontend-playlists-scr05-pi12.md).
+
+| Kiểm tra | Kết quả | Quan sát |
+| --- | --- | --- |
+| `frontend`: `npm.cmd run build` | `PASS` | Vite build hoàn tất, 1.634 modules (`2.33s`). |
+| Trình duyệt — Guest redirect & đăng nhập | `PASS` | Guest truy cập `/playlists` bị chuyển hướng về `/` và mở modal đăng nhập (`GET /api/auth/me` `401`); đăng nhập `ngquanghai97@gmail.com` tải `GET /api/playlists` (`200`). |
+| Trình duyệt — CRUD Playlist (`API-16`, `API-18`, `API-19`) | `PASS` | Chặn tiêu đề rỗng/khoảng trắng; tạo `"Playlist Test PI12"` gửi `description: null` (`201`); sửa tên/mô tả (`PATCH` `200`); xác nhận xóa qua modal (`DELETE` `204`), làm mới danh sách và dọn sạch playlist thử. |
+| Trình duyệt — Thêm/gỡ, sắp xếp (`API-20`, `API-21`, `API-38`), reload & phát nhạc | `PASS` | Thêm 2 bài thật (`201`), đổi thứ tự lên/xuống (`PATCH .../order` `200`), reload vẫn giữ thứ tự mới; `"Phát tất cả"` phát qua Player (`GET /api/tracks/31/audio` `206`); gỡ 1 bài (`204`) đồng bộ lại `trackCount=1` từ backend. |
+| Trình duyệt — Xung đột `409`, quyền sở hữu chéo, track ẩn, `403`/`503` | `NOT_RUN` | Đã xử lý trong code (tải lại khi `409`, reset state khi đổi tài khoản), chưa kích hoạt thực tế trong phiên trình duyệt 1 tài khoản này. |

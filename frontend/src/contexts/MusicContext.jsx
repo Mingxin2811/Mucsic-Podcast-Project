@@ -11,6 +11,7 @@ import {
   deletePlaylist as apiDeletePlaylist,
   fetchPlaylists,
   removeTrackFromPlaylist as apiRemoveTrackFromPlaylist,
+  updatePlaylist as apiUpdatePlaylist,
 } from '../api/services/playlists';
 
 const MusicContext = createContext();
@@ -42,6 +43,7 @@ export const MusicProvider = ({ children }) => {
   const [playlists, setPlaylists] = useState([]);
   const [isLoadingPlaylists, setIsLoadingPlaylists] = useState(false);
   const [playlistsError, setPlaylistsError] = useState('');
+  const [playlistVersion, setPlaylistVersion] = useState(0);
 
   useEffect(() => {
     LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
@@ -98,7 +100,7 @@ export const MusicProvider = ({ children }) => {
     refreshTrending();
   }, [refreshTrending]);
 
-  const refreshPlaylists = useCallback(async () => {
+  const refreshPlaylists = useCallback(async ({ signal } = {}) => {
     if (!currentUser) {
       setPlaylists([]);
       setPlaylistsError('');
@@ -108,7 +110,8 @@ export const MusicProvider = ({ children }) => {
 
     setIsLoadingPlaylists(true);
     setPlaylistsError('');
-    const result = await fetchPlaylists(authorizedFetch);
+    const result = await fetchPlaylists(authorizedFetch, { signal });
+    if (signal?.aborted) return result;
     if (result.ok && Array.isArray(result.data)) {
       setPlaylists(result.data);
     } else if (result.status !== 401) {
@@ -123,8 +126,14 @@ export const MusicProvider = ({ children }) => {
   }, [authorizedFetch, currentUser]);
 
   useEffect(() => {
-    refreshPlaylists();
-  }, [refreshPlaylists]);
+    const controller = new AbortController();
+    setPlaylists([]);
+    setPlaylistsError('');
+    refreshPlaylists({ signal: controller.signal });
+    return () => {
+      controller.abort();
+    };
+  }, [currentUser?.id, refreshPlaylists]);
 
   const toggleFavorite = (trackId) => {
     const id = Number(trackId);
@@ -134,51 +143,62 @@ export const MusicProvider = ({ children }) => {
 
   const isFavorite = (trackId) => favorites.includes(Number(trackId));
 
+  const bumpPlaylistVersion = useCallback(() => {
+    setPlaylistVersion((v) => v + 1);
+  }, []);
+
   const createPlaylist = useCallback(async ({ title, description }) => {
     const result = await apiCreatePlaylist(authorizedFetch, { title, description });
     if (result.ok && result.data) {
       setPlaylists((prev) => [result.data, ...prev]);
+      bumpPlaylistVersion();
       return { ok: true, playlist: result.data, result };
     }
     return { ok: false, result };
-  }, [authorizedFetch]);
+  }, [authorizedFetch, bumpPlaylistVersion]);
+
+  const updatePlaylist = useCallback(async (playlistId, payload) => {
+    const result = await apiUpdatePlaylist(authorizedFetch, playlistId, payload);
+    if (result.ok && result.data) {
+      setPlaylists((prev) => prev.map((item) => (
+        item.id === Number(playlistId) ? { ...item, ...result.data } : item
+      )));
+      bumpPlaylistVersion();
+      return { ok: true, playlist: result.data, result };
+    }
+    return { ok: false, result };
+  }, [authorizedFetch, bumpPlaylistVersion]);
 
   const deletePlaylist = useCallback(async (playlistId) => {
     const result = await apiDeletePlaylist(authorizedFetch, playlistId);
     if (result.ok) {
       setPlaylists((prev) => prev.filter((item) => item.id !== Number(playlistId)));
+      bumpPlaylistVersion();
+      await refreshPlaylists();
       return { ok: true, result };
     }
     return { ok: false, result };
-  }, [authorizedFetch]);
+  }, [authorizedFetch, bumpPlaylistVersion, refreshPlaylists]);
 
   const addTrackToPlaylist = useCallback(async (playlistId, trackId) => {
     const result = await apiAddTrackToPlaylist(authorizedFetch, playlistId, trackId);
     if (result.ok) {
-      if (result.status === 201) {
-        setPlaylists((prev) => prev.map((item) => (
-          item.id === Number(playlistId)
-            ? { ...item, trackCount: (item.trackCount ?? 0) + 1 }
-            : item
-        )));
-      }
+      bumpPlaylistVersion();
+      await refreshPlaylists();
       return { ok: true, added: result.status === 201, result };
     }
     return { ok: false, result };
-  }, [authorizedFetch]);
+  }, [authorizedFetch, bumpPlaylistVersion, refreshPlaylists]);
 
   const removeTrackFromPlaylist = useCallback(async (playlistId, trackId) => {
     const result = await apiRemoveTrackFromPlaylist(authorizedFetch, playlistId, trackId);
     if (result.ok) {
-      setPlaylists((prev) => prev.map((item) => (
-        item.id === Number(playlistId)
-          ? { ...item, trackCount: Math.max(0, (item.trackCount ?? 0) - 1) }
-          : item
-      )));
+      bumpPlaylistVersion();
+      await refreshPlaylists();
       return { ok: true, result };
     }
     return { ok: false, result };
-  }, [authorizedFetch]);
+  }, [authorizedFetch, bumpPlaylistVersion, refreshPlaylists]);
 
   return (
     <MusicContext.Provider
@@ -197,8 +217,11 @@ export const MusicProvider = ({ children }) => {
         playlists,
         isLoadingPlaylists,
         playlistsError,
+        playlistVersion,
+        bumpPlaylistVersion,
         refreshPlaylists,
         createPlaylist,
+        updatePlaylist,
         addTrackToPlaylist,
         removeTrackFromPlaylist,
         deletePlaylist,

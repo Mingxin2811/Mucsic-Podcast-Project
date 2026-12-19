@@ -1,83 +1,140 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ChevronLeft, ChevronRight, Play, Shuffle, Heart, Plus, Disc, Loader2, RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  Pause,
+  Shuffle,
+  Heart,
+  Plus,
+  Disc,
+  Loader2,
+  RefreshCw,
+  Music2,
+  Mic,
+  ArrowUpDown,
 } from 'lucide-react';
 import { useAudioPlayer } from '../contexts/AudioPlayerContext';
 import { useMusic } from '../contexts/MusicContext';
 import { useAuth } from '../contexts/AuthContext';
-import { fetchTracks, normalizeApiTrack } from '../api/services/tracks';
+import {
+  DEFAULT_COVER_PATH,
+  fetchGenreDetail,
+  normalizeApiTrack,
+} from '../api/services/tracks';
 import { ROUTES, buildPath } from '../router/routes';
 
 const PAGE_SIZE = 10;
 
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Mới nhất' },
+  { value: 'trending', label: 'Thịnh hành' },
+];
+
 export const SCR03_GenreDetail = ({ genreSlug }) => {
   const navigate = useNavigate();
-  const { currentTrack, playTrack, togglePlay, formatTime } = useAudioPlayer();
-  const {
-    genres,
-    isLoadingGenres,
-    genresError,
-    refreshGenres,
-    isFavorite,
-    toggleFavorite,
-  } = useMusic();
+  const { currentTrack, isPlaying, playTrack, togglePlay, formatTime } = useAudioPlayer();
+  const { genres, isFavorite, toggleFavorite } = useMusic();
   const { openModal, currentUser } = useAuth();
-  const [filterType, setFilterType] = useState('all');
-  const [page, setPage] = useState(1);
+
+  const [queryState, setQueryState] = useState({
+    slug: genreSlug,
+    page: 1,
+    sort: 'newest',
+  });
+  const [loadedSlug, setLoadedSlug] = useState('');
+  const [genre, setGenre] = useState(null);
   const [tracks, setTracks] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0 });
-  const [isLoadingTracks, setIsLoadingTracks] = useState(false);
-  const [tracksError, setTracksError] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorState, setErrorState] = useState(null); // { status, message }
   const [retryKey, setRetryKey] = useState(0);
 
-  const genre = genres.find((g) => g.slug === genreSlug);
+  const page = queryState.slug === genreSlug ? queryState.page : 1;
+  const sort = queryState.slug === genreSlug ? queryState.sort : 'newest';
 
   useEffect(() => {
-    setPage(1);
-    setFilterType('all');
-  }, [genreSlug]);
-
-  useEffect(() => {
-    if (!genre) {
+    if (!genreSlug) {
+      setGenre(null);
       setTracks([]);
       setPagination({ page: 1, limit: PAGE_SIZE, total: 0 });
+      setErrorState({ status: 400, message: 'Đường dẫn thể loại không hợp lệ.' });
+      setIsLoading(false);
       return undefined;
     }
 
     let active = true;
     const controller = new AbortController();
-    setIsLoadingTracks(true);
-    setTracksError('');
+    setIsLoading(true);
+    setErrorState(null);
 
-    fetchTracks({
-      genreId: genre.id,
-      type: filterType,
-      sort: 'newest',
+    if (loadedSlug !== genreSlug) {
+      setGenre(null);
+      setTracks([]);
+      setPagination({ page: 1, limit: PAGE_SIZE, total: 0 });
+    }
+
+    fetchGenreDetail(genreSlug, {
       page,
       limit: PAGE_SIZE,
+      sort,
       signal: controller.signal,
     }).then((result) => {
       if (!active || controller.signal.aborted) return;
-      if (result.ok && Array.isArray(result.data)) {
-        setTracks(result.data.map(normalizeApiTrack));
-        setPagination(result.pagination || { page, limit: PAGE_SIZE, total: result.data.length });
-      } else {
-        setTracksError(
-          result.status === 0
-            ? 'Không kết nối được máy chủ. Vui lòng thử lại.'
-            : result.error?.message || 'Không thể tải danh sách tác phẩm.',
+
+      if (result.ok && result.data?.genre && Array.isArray(result.data.tracks)) {
+        setLoadedSlug(genreSlug);
+        setGenre(result.data.genre);
+        setTracks(result.data.tracks.map(normalizeApiTrack));
+        setPagination(
+          result.pagination || {
+            page,
+            limit: PAGE_SIZE,
+            total: result.data.tracks.length,
+          },
         );
+        setErrorState(null);
+      } else {
+        let message = 'Không thể tải thông tin thể loại. Vui lòng thử lại.';
+        if (result.status === 400) {
+          message = 'Đường dẫn thể loại không hợp lệ.';
+        } else if (result.status === 404) {
+          message = 'Thể loại này không tồn tại hoặc đã bị thay đổi đường dẫn.';
+        } else if (result.status === 0) {
+          message = 'Không kết nối được máy chủ. Vui lòng thử lại.';
+        } else if (result.error?.message) {
+          message = result.error.message;
+        }
+        setErrorState({ status: result.status, message });
         setTracks([]);
       }
-      setIsLoadingTracks(false);
+      setIsLoading(false);
     });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [genre, filterType, page, retryKey]);
+  }, [genreSlug, page, sort, retryKey]);
+
+  const effectiveLimit = pagination.limit || PAGE_SIZE;
+  const pageCount = Math.max(1, Math.ceil((pagination.total || 0) / effectiveLimit));
+  const resultRange = useMemo(() => {
+    if (!pagination.total) return '0 tác phẩm';
+    const first = (pagination.page - 1) * effectiveLimit + 1;
+    const last = Math.min(first + tracks.length - 1, pagination.total);
+    return `${first}–${last} / ${pagination.total} tác phẩm`;
+  }, [pagination, effectiveLimit, tracks.length]);
+
+  const handleSortChange = (nextSort) => {
+    if (nextSort === sort) return;
+    setQueryState({ slug: genreSlug, page: 1, sort: nextSort });
+  };
+
+  const handlePageChange = (nextPage) => {
+    setQueryState({ slug: genreSlug, page: nextPage, sort });
+  };
 
   const handlePlayAll = (shuffle = false) => {
     if (!tracks.length) return;
@@ -86,12 +143,9 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
     playTrack(list[0], list);
   };
 
-  const changeFilterType = (value) => {
-    setFilterType(value);
-    setPage(1);
-  };
+  const otherGenres = genres.filter((g) => g.slug !== genreSlug);
 
-  if (isLoadingGenres && !genre) {
+  if (isLoading && !genre) {
     return (
       <div className="py-20 flex items-center justify-center gap-2 text-sm text-gray-400">
         <Loader2 className="w-4 h-4 animate-spin text-[#2fd17b]" />
@@ -100,45 +154,75 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
     );
   }
 
-  if (!genre) {
+  if (!genre && errorState) {
+    const isClientRouteError = errorState.status === 400 || errorState.status === 404;
+    const heading =
+      errorState.status === 400
+        ? 'Đường dẫn thể loại không hợp lệ'
+        : errorState.status === 404
+          ? 'Không tìm thấy thể loại'
+          : 'Không thể tải thể loại';
+
     return (
-      <div className="py-20 text-center space-y-4 max-w-md mx-auto">
-        <Disc className="w-14 h-14 text-gray-600 mx-auto" />
-        {genresError ? (
-          <>
-            <p className="text-sm text-rose-300">{genresError}</p>
-            <button
-              type="button"
-              onClick={refreshGenres}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#242938] hover:bg-[#30384a] text-xs text-white"
-            >
-              <RefreshCw className="w-3.5 h-3.5" /> Thử lại
-            </button>
-          </>
-        ) : (
-          <>
-            <h2 className="text-xl font-bold text-white">Không tìm thấy thể loại</h2>
-            <p className="text-xs text-gray-400">Thể loại này không tồn tại hoặc đã bị thay đổi đường dẫn.</p>
+      <div className="space-y-8 pb-12">
+        <div className="py-16 text-center space-y-4 max-w-md mx-auto">
+          <Disc className="w-14 h-14 text-gray-600 mx-auto" />
+          <h2 className="text-xl font-bold text-white">{heading}</h2>
+          <p className={`text-xs ${isClientRouteError ? 'text-gray-400' : 'text-rose-300'}`}>
+            {errorState.message}
+          </p>
+          <div className="flex items-center justify-center gap-3 pt-1">
+            {!isClientRouteError && (
+              <button
+                type="button"
+                onClick={() => setRetryKey((key) => key + 1)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#242938] hover:bg-[#30384a] text-xs font-semibold text-white transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Thử lại</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => navigate(ROUTES.HOME)}
-              className="px-5 py-2.5 rounded-xl bg-[#2fd17b] text-black font-extrabold text-xs shadow-brand-glow"
+              className="px-5 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs shadow-brand-glow transition-colors"
             >
               Quay lại Trang chủ
             </button>
-          </>
+          </div>
+        </div>
+
+        {otherGenres.length > 0 && (
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">
+              Khám phá các thể loại hiện có
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {otherGenres.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => navigate(buildPath(ROUTES.GENRE_DETAIL, { slug: g.slug }))}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#181c26] hover:bg-[#202534] border border-[#252b3b] text-xs text-gray-300 hover:text-white transition-colors"
+                >
+                  {g.name}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
       </div>
     );
   }
 
-  const pageCount = Math.max(1, Math.ceil((pagination.total || 0) / PAGE_SIZE));
+  if (!genre) return null;
 
   return (
     <div className="space-y-6 pb-12">
       {/* Breadcrumb & Back Navigation */}
       <div className="flex items-center gap-3 text-xs text-gray-400">
         <button
+          type="button"
           onClick={() => navigate(ROUTES.HOME)}
           className="flex items-center gap-1.5 hover:text-white transition-colors"
         >
@@ -165,7 +249,7 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
             {genre.name}
           </h1>
           <p className="text-xs sm:text-sm text-gray-400 mt-2 leading-relaxed">
-            {genre.description || 'Khám phá các tác phẩm thuộc thể loại này.'}
+            {genre.description ?? 'Khám phá các tác phẩm thuộc thể loại này.'}
           </p>
 
           <div className="flex items-center gap-4 mt-4 text-xs text-gray-400">
@@ -175,16 +259,18 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
           {/* Action Buttons */}
           <div className="flex items-center gap-3 mt-6">
             <button
+              type="button"
               onClick={() => handlePlayAll(false)}
-              disabled={tracks.length === 0}
+              disabled={isLoading || tracks.length === 0}
               className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] disabled:opacity-50 text-black font-extrabold text-xs shadow-brand-glow transition-all"
             >
               <Play className="w-4 h-4 fill-black" />
               <span>Phát tất cả</span>
             </button>
             <button
+              type="button"
               onClick={() => handlePlayAll(true)}
-              disabled={tracks.length === 0}
+              disabled={isLoading || tracks.length === 0}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1d2230] hover:bg-[#242a3a] border border-[#2a3042] disabled:opacity-50 text-gray-300 font-semibold text-xs transition-colors"
             >
               <Shuffle className="w-4 h-4" />
@@ -194,49 +280,45 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex items-center justify-between border-b border-[#212635] pb-3">
+      {/* Sort & Summary Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#212635] pb-3">
         <div className="flex items-center gap-2 text-xs">
-          <button
-            onClick={() => changeFilterType('all')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors
-              ${filterType === 'all' ? 'bg-[#525252] text-white' : 'text-gray-400 hover:text-white'}`}
-          >
-            Tất cả
-          </button>
-          <button
-            onClick={() => changeFilterType('music')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors
-              ${filterType === 'music' ? 'bg-[#525252] text-white' : 'text-gray-400 hover:text-white'}`}
-          >
-            Bài hát
-          </button>
-          <button
-            onClick={() => changeFilterType('podcast')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors
-              ${filterType === 'podcast' ? 'bg-[#525252] text-white' : 'text-gray-400 hover:text-white'}`}
-          >
-            Podcast
-          </button>
+          <span className="inline-flex items-center gap-1.5 text-gray-400 mr-1">
+            <ArrowUpDown className="w-3.5 h-3.5" />
+            <span>Sắp xếp:</span>
+          </span>
+          {SORT_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => handleSortChange(option.value)}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors
+                ${sort === option.value ? 'bg-[#525252] text-white' : 'text-gray-400 hover:text-white'}`}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
+        <span className="text-xs text-gray-400">{resultRange}</span>
       </div>
 
       {/* Tracks List */}
       <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden">
-        {isLoadingTracks ? (
+        {isLoading ? (
           <div className="py-12 flex items-center justify-center gap-2 text-xs text-gray-400">
             <Loader2 className="w-4 h-4 animate-spin text-[#2fd17b]" />
             <span>Đang tải danh sách tác phẩm...</span>
           </div>
-        ) : tracksError ? (
+        ) : errorState ? (
           <div className="py-10 text-center space-y-3">
-            <p className="text-xs text-rose-300">{tracksError}</p>
+            <p className="text-xs text-rose-300">{errorState.message}</p>
             <button
               type="button"
               onClick={() => setRetryKey((key) => key + 1)}
-              className="px-3 py-1.5 rounded-lg bg-[#242938] hover:bg-[#30384a] text-xs text-white"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#242938] hover:bg-[#30384a] text-xs text-white"
             >
-              Thử lại
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Thử lại</span>
             </button>
           </div>
         ) : tracks.length === 0 ? (
@@ -247,7 +329,10 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
           <div className="divide-y divide-[#1b202c]">
             {tracks.map((track, idx) => {
               const isCurrent = currentTrack?.id === track.id;
-              const absoluteIndex = (pagination.page - 1) * PAGE_SIZE + idx + 1;
+              const isItemPlaying = isCurrent && isPlaying;
+              const absoluteIndex = (pagination.page - 1) * effectiveLimit + idx + 1;
+              const isPodcast = track.track_type === 'podcast';
+
               return (
                 <div
                   key={track.id}
@@ -261,25 +346,30 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
                         if (isCurrent) togglePlay();
                         else playTrack(track, tracks);
                       }}
-                      className="group-hover:hidden"
-                      title={isCurrent ? 'Tạm dừng' : 'Phát bài này'}
+                      className="flex items-center justify-center"
+                      title={isItemPlaying ? 'Tạm dừng' : 'Phát tác phẩm này'}
+                      aria-label={isItemPlaying ? `Tạm dừng ${track.title}` : `Phát ${track.title}`}
                     >
-                      {absoluteIndex}
+                      <span className="group-hover:hidden">{absoluteIndex}</span>
+                      {isItemPlaying ? (
+                        <Pause className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                      ) : (
+                        <Play className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                      )}
                     </button>
-                    <Play
-                      onClick={() => {
-                        if (isCurrent) togglePlay();
-                        else playTrack(track, tracks);
-                      }}
-                      className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block cursor-pointer"
-                    />
                   </div>
 
-                  <div className="col-span-7 flex items-center gap-3 overflow-hidden">
+                  <div className="col-span-7 sm:col-span-5 flex items-center gap-3 overflow-hidden pr-2">
                     <img
-                      src={track.cover_image_path}
+                      src={track.cover_image_path || DEFAULT_COVER_PATH}
                       alt={track.title}
-                      className="w-10 h-10 rounded-lg object-cover flex-shrink-0"
+                      onError={(event) => {
+                        if (event.currentTarget.src !== window.location.origin + DEFAULT_COVER_PATH) {
+                          event.currentTarget.src = DEFAULT_COVER_PATH;
+                        }
+                      }}
+                      onClick={() => navigate(buildPath(ROUTES.TRACK_DETAIL, { id: track.id }))}
+                      className="w-10 h-10 rounded-lg object-cover flex-shrink-0 cursor-pointer border border-[#262c3b]"
                     />
                     <div className="overflow-hidden">
                       <p
@@ -289,20 +379,47 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
                       >
                         {track.title}
                       </p>
-                      <p className="text-[11px] text-gray-400 truncate">{track.artist_name}</p>
+                      <p className="text-[11px] text-gray-400 truncate">
+                        {track.artist_name}
+                        {track.creator?.channelName && track.creator.channelName !== track.artist_name
+                          ? ` • ${track.creator.channelName}`
+                          : ''}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="col-span-4 flex items-center justify-end gap-3 text-xs text-gray-400">
+                  <div className="hidden sm:flex sm:col-span-2 items-center gap-2 text-[11px]">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-semibold border ${
+                        isPodcast
+                          ? 'text-purple-300 bg-purple-950/60 border-purple-500/20'
+                          : 'text-[#2fd17b] bg-[#142e22] border-[#2fd17b]/25'
+                      }`}
+                    >
+                      {isPodcast ? <Mic className="w-3 h-3" /> : <Music2 className="w-3 h-3" />}
+                      <span>{isPodcast ? 'Podcast' : 'Bài hát'}</span>
+                    </span>
+                  </div>
+
+                  <div className="col-span-4 sm:col-span-4 flex items-center justify-end gap-2 sm:gap-3 text-xs text-gray-400 whitespace-nowrap">
+                    <span className="hidden lg:inline text-[11px] text-gray-500 font-mono">
+                      {(track.play_count ?? 0).toLocaleString('vi-VN')} lượt
+                    </span>
                     <button
-                      onClick={() => currentUser ? toggleFavorite(track.id) : openModal('login')}
+                      type="button"
+                      onClick={() => (currentUser ? toggleFavorite(track.id) : openModal('login'))}
                       className="p-1.5 hover:text-rose-400"
+                      title="Yêu thích"
+                      aria-label={`Yêu thích ${track.title}`}
                     >
                       <Heart className={`w-4 h-4 ${isFavorite(track.id) ? 'fill-rose-500 text-rose-500' : ''}`} />
                     </button>
                     <button
+                      type="button"
                       onClick={() => openModal('add-to-playlist', track)}
                       className="p-1.5 hover:text-[#2fd17b]"
+                      title="Thêm vào playlist"
+                      aria-label={`Thêm ${track.title} vào playlist`}
                     >
                       <Plus className="w-4 h-4" />
                     </button>
@@ -317,21 +434,23 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
         )}
       </div>
 
-      {!isLoadingTracks && !tracksError && pagination.total > PAGE_SIZE && (
+      {!isLoading && !errorState && pagination.total > effectiveLimit && (
         <div className="flex items-center justify-center gap-4">
           <button
             type="button"
-            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            onClick={() => handlePageChange(Math.max(1, page - 1))}
             disabled={page <= 1}
             className="p-2 rounded-lg bg-[#181c26] text-white disabled:opacity-40"
             aria-label="Trang trước"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="text-xs text-gray-400">Trang {pagination.page} / {pageCount}</span>
+          <span className="text-xs text-gray-400">
+            Trang {pagination.page} / {pageCount}
+          </span>
           <button
             type="button"
-            onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+            onClick={() => handlePageChange(Math.min(pageCount, page + 1))}
             disabled={page >= pageCount}
             className="p-2 rounded-lg bg-[#181c26] text-white disabled:opacity-40"
             aria-label="Trang sau"
@@ -342,15 +461,16 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
       )}
 
       {/* Switch to Other Genres */}
-      {genres.some((g) => g.slug !== genreSlug) && (
+      {otherGenres.length > 0 && (
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">
             Khám phá thêm các thể loại khác
           </p>
           <div className="flex flex-wrap gap-2">
-            {genres.filter((g) => g.slug !== genreSlug).map((g) => (
+            {otherGenres.map((g) => (
               <button
                 key={g.id}
+                type="button"
                 onClick={() => navigate(buildPath(ROUTES.GENRE_DETAIL, { slug: g.slug }))}
                 className="px-3.5 py-1.5 rounded-xl bg-[#181c26] hover:bg-[#202534] border border-[#252b3b] text-xs text-gray-300 hover:text-white transition-colors"
               >

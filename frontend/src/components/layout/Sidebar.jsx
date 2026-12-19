@@ -283,7 +283,7 @@ export const Sidebar = () => {
               className="w-full flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-xl bg-[#2fd17b] hover:bg-[#26b86b] text-black transition-colors"
             >
               <Plus className="w-4 h-4" />
-              {!collapsed && <span>Đăng ký (+)</span>}
+              {!collapsed && <span>Đăng ký</span>}
             </button>
           </div>
         )}

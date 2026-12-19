@@ -9,7 +9,10 @@ import { UserAvatar } from '../common/UserAvatar';
 import { ROUTES, ROUTE_META } from '../../router/routes';
 
 // Map pathname → tên breadcrumb
-const getBreadcrumb = (pathname) => {
+const getBreadcrumb = (pathname, search = '') => {
+  if (pathname === ROUTES.PLAYLISTS && new URLSearchParams(search).get('tab') === 'favorites') {
+    return 'Bài hát yêu thích';
+  }
   const route = Object.keys(ROUTE_META).find((path) => matchPath({ path, end: true }, pathname));
   return ROUTE_META[route || ROUTES.HOME].label;
 };
@@ -31,7 +34,7 @@ export const Header = () => {
     return () => document.removeEventListener('mousedown', closeOnOutsideClick);
   }, [showAccountMenu]);
 
-  const breadcrumb = getBreadcrumb(location.pathname);
+  const breadcrumb = getBreadcrumb(location.pathname, location.search);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();

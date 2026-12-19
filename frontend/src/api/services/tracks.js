@@ -30,14 +30,15 @@ export async function fetchTrending({ type, limit = 10 } = {}) {
   });
 }
 
-export async function fetchTrackDetail(id) {
+export async function fetchTrackDetail(id, { signal } = {}) {
   return requestJson(`/api/tracks/${id}`, {
     method: 'GET',
     cache: 'no-store',
+    signal,
   });
 }
 
-export async function fetchGenreDetail(slug, { page = 1, limit = 10, sort = 'newest' } = {}) {
+export async function fetchGenreDetail(slug, { page = 1, limit = 10, sort = 'newest', signal } = {}) {
   const params = new URLSearchParams({
     page: String(page),
     limit: String(limit),
@@ -46,6 +47,7 @@ export async function fetchGenreDetail(slug, { page = 1, limit = 10, sort = 'new
   return requestJson(`/api/genres/${encodeURIComponent(slug)}?${params.toString()}`, {
     method: 'GET',
     cache: 'no-store',
+    signal,
   });
 }
 
