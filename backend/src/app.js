@@ -6,6 +6,8 @@ import { createAuthModule } from './modules/auth/index.js';
 import { createCreatorModule } from './modules/creator/index.js';
 import { createPlaylistsModule } from './modules/playlists/index.js';
 import { createTracksModule } from './modules/tracks/index.js';
+import { createImageProcessor, createMediaConcurrencyLimiter } from './shared/media-processor.js';
+import { createMediaStorage } from './shared/media-storage.js';
 
 export async function startServer(config, { createMailTransport } = {}) {
   const { databaseUrl, host, port } = config;
@@ -14,6 +16,9 @@ export async function startServer(config, { createMailTransport } = {}) {
 
   const pool = createDatabasePool(databaseUrl);
   const prisma = createPrismaClient(pool);
+  const mediaStorage = createMediaStorage(config.mediaRoot);
+  const mediaLimiter = createMediaConcurrencyLimiter();
+  const imageProcessor = createImageProcessor({ limiter: mediaLimiter });
   let playlists;
   let creator;
   const auth = createAuthModule({
@@ -23,6 +28,8 @@ export async function startServer(config, { createMailTransport } = {}) {
     getCreatorProfile: (userId) => creator.getProfileSummary(userId),
     getCreatorProfiles: (userIds) => creator.getProfileSummaries(userIds),
     syncPlaylistVisibilityForCreator: (tx, payload) => playlists.syncCreatorTrackVisibility(tx, payload),
+    mediaStorage,
+    imageProcessor,
   });
   creator = createCreatorModule({
     prisma,
@@ -42,6 +49,9 @@ export async function startServer(config, { createMailTransport } = {}) {
     getCreatorProfile: (userId) => creator.getProfileSummary(userId),
     getCreatorProfiles: (userIds) => creator.getProfileSummaries(userIds),
     syncTrackVisibility: (tx, payload) => playlists.syncTrackVisibility(tx, payload),
+    mediaStorage,
+    mediaLimiter,
+    imageProcessor,
   });
   app.use('/api/auth', auth.router);
   app.use('/api', auth.adminRouter);

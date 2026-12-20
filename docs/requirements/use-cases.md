@@ -35,7 +35,7 @@ BR-002/003 và TC-01/02. API-01/30/31 trả `emailVerified`; nhánh đăng ký t
 
 **CONFIRMED:** login email/password khi verified/chưa khóa; JWT HS256/jose + auth_sessions 24 giờ/cookie soundwave_session, không refresh. Mỗi request kiểm phiên/user/quyền DB; logout riêng phiên, khóa/đổi/reset thu hồi tất cả, mở khóa login lại, approve quyền request kế tiếp. scrypt/CSRF/Origin theo BR-003/[security](../architecture/security-and-media.md).
 
-Reset gửi OTP đến user đã xác minh và chưa khóa. Áp hạn mức email riêng và trả phản hồi chung `202` cho email hợp lệ về cú pháp, kể cả khi gửi lỗi. User đăng nhập riêng sau verify/reset. Đổi nhận `currentPassword` và `newPassword`, thành công thu hồi phiên và xóa cookie. Reset đổi hash, đánh dấu OTP và thu hồi phiên cùng transaction. Quy ước HTTP đã xác nhận tại [API](../api/README.md). Migration để OTP local lưu `NULL` ở `request_ip` thuộc DEC-022. [Auth API](../api/auth.md), [TC-04](../testing/acceptance.md#tc-04).
+Reset gửi OTP đến user đã xác minh và chưa khóa. Áp hạn mức email riêng và trả phản hồi chung `202` cho email hợp lệ về cú pháp, kể cả khi gửi lỗi. User đăng nhập riêng sau verify/reset. Đổi nhận `currentPassword` và `newPassword`, thành công thu hồi phiên và xóa cookie. Reset đổi hash, đánh dấu OTP và thu hồi phiên cùng transaction. Người dùng đang đăng nhập có thể tải lên/thay ảnh đại diện (JPG/PNG ≤ 5 MiB, resize vuông `512×512`) hoặc đặt lại ảnh mặc định qua [API-40](../api/auth.md#api-40) theo [DEC-026](../decisions/open-decisions.md#dec-026). Quy ước HTTP đã xác nhận tại [API](../api/README.md). Migration để OTP local lưu `NULL` ở `request_ip` thuộc DEC-022. [Auth API](../api/auth.md), [TC-04](../testing/acceptance.md#tc-04).
 
 <a id="uc03"></a>
 

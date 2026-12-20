@@ -1,4 +1,7 @@
+import { createImageProcessor } from '../../shared/media-processor.js';
+import { createMediaStorage } from '../../shared/media-storage.js';
 import { createAdminUsersService } from './application/admin-users.service.js';
+import { createAvatarService } from './application/avatar.service.js';
 import { createPasswordService } from './application/password.service.js';
 import { scheduleRegistrationOtpCleanup } from './application/registration-otp-cleanup.js';
 import { createRegistrationService } from './application/registration.service.js';
@@ -22,9 +25,13 @@ export function createAuthModule({
   getCreatorProfile,
   getCreatorProfiles,
   syncPlaylistVisibilityForCreator,
+  mediaStorage,
+  imageProcessor,
 }) {
   const users = createUsersRepository(prisma);
   const sessions = createSessionsRepository(prisma);
+  const storage = mediaStorage ?? createMediaStorage(config.mediaRoot);
+  const processor = imageProcessor ?? createImageProcessor();
   const runInTransaction = (run) => withTransaction(prisma, run);
   const mailSender = createOtpMailSender(config, createMailTransport);
 
@@ -92,6 +99,14 @@ export function createAuthModule({
     },
   };
 
+  const avatarService = createAvatarService({
+    users,
+    storage,
+    imageProcessor: processor,
+    getCreatorProfile,
+    withTransaction: runInTransaction,
+  });
+
   const adminUsersService = createAdminUsersService({
     users,
     sessions,
@@ -107,6 +122,9 @@ export function createAuthModule({
       registrationService,
       sessionService,
       passwordService,
+      avatarService,
+      mediaStorage: storage,
+      imageProcessor: processor,
       guards,
       appOrigin: config.appOrigin,
     }),
