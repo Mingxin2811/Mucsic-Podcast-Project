@@ -3,6 +3,7 @@ import {
   BrowserRouter,
   Routes,
   Route,
+  useNavigate,
   useParams,
   useSearchParams,
 } from 'react-router-dom';
@@ -38,7 +39,7 @@ import { SCR07_LoginModal } from './pages/SCR07_LoginModal';
 import { SCR11_ForgotPasswordModal } from './pages/SCR11_ForgotPasswordModal';
 
 // Router
-import { ROUTES, ROUTE_META } from './router/routes';
+import { ROUTES, ROUTE_META, buildPath } from './router/routes';
 import { ProtectedRoute } from './router/ProtectedRoute';
 
 // ─── Wrapper components giúp truyền URL params xuống page ────────────────────
@@ -50,7 +51,7 @@ const GenreDetailPage = () => {
 
 const TrackDetailPage = () => {
   const { id } = useParams();
-  return <SCR04_TrackDetail trackId={Number(id)} />;
+  return <SCR04_TrackDetail trackId={id} />;
 };
 
 const SearchPage = () => {
@@ -62,6 +63,7 @@ const SearchPage = () => {
 // ─── Layout chính bao quanh tất cả các Route ─────────────────────────────────
 
 const MainLayout = () => {
+  const navigate = useNavigate();
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#0c0e12] text-gray-200">
       {/* 1. Left Sidebar Navigation */}
@@ -152,7 +154,9 @@ const MainLayout = () => {
       <CuratedPanel />
 
       {/* 4. Persistent Bottom Audio Player */}
-      <PersistentPlayer />
+      <PersistentPlayer
+        onOpenTrackDetail={(id) => navigate(buildPath(ROUTES.TRACK_DETAIL, { id }))}
+      />
 
       {/* 5. Global Modals & Overlays (không có route riêng) */}
       <SCR06_RegisterModal />

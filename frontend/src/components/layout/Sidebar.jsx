@@ -2,18 +2,19 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Home, Search, Music, Disc, TrendingUp,
-  Heart, Mic, FolderHeart, Plus, Upload,
+  Heart, Mic, FolderHeart, Upload,
   ShieldCheck, LayoutDashboard, UserCheck,
-  LogOut, LogIn, ChevronLeft, ChevronRight, Sparkles
+  ChevronLeft, ChevronRight, Sparkles
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { UserAvatar } from '../common/UserAvatar';
+import { useAudioPlayer } from '../../contexts/AudioPlayerContext';
 import { ROUTES } from '../../router/routes';
 
 export const Sidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, isLoggingOut, logout, openModal } = useAuth();
+  const { currentUser, openModal } = useAuth();
+  const { currentTrack } = useAudioPlayer();
   const [collapsed, setCollapsed] = useState(false);
 
   const isActive = (path) => location.pathname === path;
@@ -34,7 +35,7 @@ export const Sidebar = () => {
   const mainNav = [
     { path: ROUTES.HOME,         label: 'Trang chủ',            icon: Home },
     { path: ROUTES.SEARCH,       label: 'Tìm kiếm',            icon: Search },
-    { path: '/#charts',          label: 'Bảng xếp hạng',       icon: TrendingUp },
+    { path: '/charts',          label: 'Bảng xếp hạng',       icon: TrendingUp },
     { path: '/genre/v-pop',      label: 'Thể loại',            icon: Disc },
     { path: ROUTES.TRACK_DETAIL, label: 'Đang phát chi tiết',  icon: Music, hidden: true },
   ];
@@ -56,10 +57,10 @@ export const Sidebar = () => {
   return (
     <aside
       className={`relative z-20 flex flex-col bg-[#111318] border-r border-[#1e222d] transition-all duration-300 ease-in-out select-none
-        ${collapsed ? 'w-20' : 'w-64'} h-screen flex-shrink-0`}
+        ${collapsed ? 'w-20' : 'w-64'} ${currentTrack ? 'pb-24' : ''} h-screen flex-shrink-0`}
     >
       {/* Brand Logo Header */}
-      <div className="h-20 flex items-center px-6 gap-3 border-b border-[#1b1f2b]/60">
+      <div className="h-20 flex-shrink-0 flex items-center px-6 gap-3 border-b border-[#1b1f2b]/60">
         <div
           onClick={() => navigate(ROUTES.HOME)}
           className="flex items-center gap-3 cursor-pointer group"
@@ -79,7 +80,7 @@ export const Sidebar = () => {
       </div>
 
       {/* Navigation Scrollable Body */}
-      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-5 space-y-6">
         {/* Main Section */}
         <div>
           {!collapsed && (
@@ -219,7 +220,7 @@ export const Sidebar = () => {
       </div>
 
       {/* Collapse Button */}
-      <div className="absolute bottom-24 inset-x-0 z-50 px-4 py-2 border-t border-[#1b1f2b] bg-[#111318]">
+      <div className="flex-shrink-0 px-4 py-2 border-t border-[#1b1f2b] bg-[#111318]">
         <button
           onClick={() => setCollapsed(!collapsed)}
           className="w-full flex items-center justify-center gap-2 py-2 text-xs text-gray-400 hover:text-white hover:bg-[#1a1e28] rounded-lg transition-colors"
@@ -234,59 +235,6 @@ export const Sidebar = () => {
             </>
           )}
         </button>
-      </div>
-
-      {/* Footer Profile / Logout */}
-      <div className="p-3 bg-[#0d0f14] border-t border-[#1b1f2b]">
-        {currentUser ? (
-          <div className="flex items-center justify-between gap-2 p-1.5 rounded-xl bg-[#151821]">
-            <div
-              onClick={() => navigate(ROUTES.PROFILE)}
-              className="flex items-center gap-2.5 overflow-hidden cursor-pointer hover:opacity-90 flex-1"
-            >
-              <UserAvatar
-                src={currentUser.avatarUrl || currentUser.avatar_url}
-                alt={currentUser.username}
-                className="w-8 h-8 rounded-full border border-[#2fd17b]/40"
-                iconClassName="w-4 h-4 text-[#2fd17b]"
-              />
-              {!collapsed && (
-                <div className="overflow-hidden">
-                  <p className="text-xs font-semibold text-white truncate">{currentUser.username}</p>
-                  <p className="text-[10px] text-[#2fd17b] capitalize font-medium">{currentUser.role}</p>
-                </div>
-              )}
-            </div>
-            {!collapsed && (
-              <button
-                type="button"
-                disabled={isLoggingOut}
-                onClick={logout}
-                title="Đăng xuất"
-                className="p-1.5 text-gray-400 hover:text-rose-400 hover:bg-[#202534] rounded-lg transition-colors disabled:opacity-50"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            <button
-              onClick={() => openModal('login')}
-              className="w-full flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-xl bg-[#1e2330] hover:bg-[#282e3f] text-white transition-colors"
-            >
-              <LogIn className="w-4 h-4 text-[#2fd17b]" />
-              {!collapsed && <span>Đăng nhập</span>}
-            </button>
-            <button
-              onClick={() => openModal('register')}
-              className="w-full flex items-center justify-center gap-2 py-2 px-3 text-xs font-semibold rounded-xl bg-[#2fd17b] hover:bg-[#26b86b] text-black transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              {!collapsed && <span>Đăng ký</span>}
-            </button>
-          </div>
-        )}
       </div>
     </aside>
   );

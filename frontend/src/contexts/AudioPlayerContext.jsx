@@ -23,6 +23,7 @@ export const AudioPlayerProvider = ({ children }) => {
   const playNextRef = useRef(null);
   const recordedTrackIdRef = useRef(null);
   const recordListenRef = useRef(null);
+  const pendingSeekRef = useRef(null);
 
   stateRef.current = { currentTrack, queue, isShuffle, isRepeat, playbackRate, volume, isMuted };
 
@@ -55,7 +56,19 @@ export const AudioPlayerProvider = ({ children }) => {
 
     const handleLoadedMetadata = () => {
       if (audio.duration && Number.isFinite(audio.duration)) {
-        setDuration(Math.floor(audio.duration));
+        const total = Math.floor(audio.duration);
+        setDuration(total);
+        if (pendingSeekRef.current !== null) {
+          const target = Math.max(0, Math.min(pendingSeekRef.current, audio.duration));
+          pendingSeekRef.current = null;
+          audio.currentTime = target;
+          setCurrentTime(Math.floor(target));
+        }
+      } else if (pendingSeekRef.current !== null) {
+        const target = Math.max(0, pendingSeekRef.current);
+        pendingSeekRef.current = null;
+        audio.currentTime = target;
+        setCurrentTime(Math.floor(target));
       }
     };
 
@@ -99,9 +112,15 @@ export const AudioPlayerProvider = ({ children }) => {
     };
   }, []);
 
-  const playTrack = (track, newQueue = null) => {
+  const playTrack = (track, newQueue = null, options = {}) => {
     if (!track) return;
     const state = stateRef.current;
+    const startTime = Number.isFinite(options?.startTime) && options.startTime > 0
+      ? options.startTime
+      : 0;
+    const maxDuration = Number.isFinite(track.duration) && track.duration > 0 ? track.duration : null;
+    const clampedStart = maxDuration !== null ? Math.min(startTime, maxDuration) : startTime;
+
     setCurrentTrack(track);
     if (newQueue) setQueue(newQueue);
     recordedTrackIdRef.current = null;
@@ -109,14 +128,16 @@ export const AudioPlayerProvider = ({ children }) => {
     const audio = audioRef.current;
     if (!audio) return;
     if (!track.audio_file_path) {
+      pendingSeekRef.current = null;
       audio.pause();
       return;
     }
 
+    pendingSeekRef.current = clampedStart > 0 ? clampedStart : null;
     audio.src = track.audio_file_path;
     audio.playbackRate = state.playbackRate;
     audio.volume = state.isMuted ? 0 : state.volume;
-    setCurrentTime(0);
+    setCurrentTime(Math.floor(clampedStart));
     setDuration(track.duration || 0);
     audio.play().catch((error) => {
       console.warn('Audio playback note:', error.message);
@@ -139,8 +160,10 @@ export const AudioPlayerProvider = ({ children }) => {
   };
 
   const seek = (timeInSeconds) => {
+    if (!Number.isFinite(timeInSeconds)) return;
     const target = Math.max(0, Math.min(timeInSeconds, duration || timeInSeconds));
-    setCurrentTime(target);
+    pendingSeekRef.current = null;
+    setCurrentTime(Math.floor(target));
     if (audioRef.current) {
       audioRef.current.currentTime = target;
     }

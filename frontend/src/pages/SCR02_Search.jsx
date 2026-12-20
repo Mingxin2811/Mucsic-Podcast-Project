@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Play, Heart, Plus, Music2, Mic, X, SlidersHorizontal, ChevronLeft, ChevronRight } from 'lucide-react';
 import { fetchGenres, fetchTracks, normalizeApiTrack } from '../api/services/tracks';
 import { useAudioPlayer } from '../contexts/AudioPlayerContext';
 import { useMusic } from '../contexts/MusicContext';
 import { useAuth } from '../contexts/AuthContext';
+import { ROUTES, buildPath } from '../router/routes';
 
 const PAGE_SIZE = 10;
 
@@ -16,6 +17,7 @@ function validateKeyword(value) {
 }
 
 export const SCR02_Search = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get('q') || '';
   const { currentTrack, playTrack, formatTime } = useAudioPlayer();
@@ -176,7 +178,7 @@ export const SCR02_Search = () => {
                     <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"><Play className="w-5 h-5 text-[#2fd17b] fill-current" /></span>
                   </button>
                   <div className="overflow-hidden min-w-0">
-                    <button type="button" onClick={() => playTrack(track, tracks)} className={`text-sm font-bold truncate text-left hover:underline ${isCurrent ? 'text-[#2fd17b]' : 'text-white'}`}>{track.title}</button>
+                    <button type="button" onClick={() => navigate(buildPath(ROUTES.TRACK_DETAIL, { id: track.id }))} className={`text-sm font-bold truncate text-left hover:underline ${isCurrent ? 'text-[#2fd17b]' : 'text-white'}`}>{track.title}</button>
                     <p className="text-xs text-gray-400 truncate mt-0.5">{track.artist_name}</p>
                     <div className="flex items-center gap-2 mt-1"><span className="text-[10px] text-gray-300 bg-[#1c212e] px-2 py-0.5 rounded">{track.track_type === 'podcast' ? 'Podcast' : 'Bài hát'}</span>{track.genre_name && <span className="text-[10px] text-gray-400 truncate">{track.genre_name}</span>}</div>
                   </div>

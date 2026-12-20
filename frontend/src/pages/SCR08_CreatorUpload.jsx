@@ -30,6 +30,28 @@ function codePointLength(value) {
   return Array.from(value).length;
 }
 
+function createEmptyTimestampRow(id) {
+  return { id, mm: '', ss: '', text: '' };
+}
+
+function serializeTimestampRows(rows) {
+  const lines = [];
+  for (const row of rows) {
+    const mm = row.mm.trim();
+    const ss = row.ss.trim();
+    const text = row.text.trim();
+    if (!mm && !ss && !text) continue;
+    if (mm && ss) {
+      const paddedMm = mm.padStart(2, '0');
+      const paddedSs = ss.padStart(2, '0');
+      lines.push(text ? `[${paddedMm}:${paddedSs}]: ${text}` : `[${paddedMm}:${paddedSs}]:`);
+    } else if (text) {
+      lines.push(text);
+    }
+  }
+  return lines.join('\n');
+}
+
 function formatFileSize(bytes) {
   if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
   if (bytes < 1024) return `${bytes} B`;
@@ -116,7 +138,8 @@ export const SCR08_CreatorUpload = () => {
   );
   const [genreId, setGenreId] = useState('');
   const [lyrics, setLyrics] = useState('');
-  const [description, setDescription] = useState('');
+  const [timestampRows, setTimestampRows] = useState(() => [createEmptyTimestampRow(1)]);
+  const description = serializeTimestampRows(timestampRows);
 
   const [audioFile, setAudioFile] = useState(null);
   const [coverFile, setCoverFile] = useState(null);
@@ -133,6 +156,82 @@ export const SCR08_CreatorUpload = () => {
   const audioInputRef = useRef(null);
   const coverInputRef = useRef(null);
   const uploadInFlightRef = useRef(false);
+  const nextTimestampRowIdRef = useRef(2);
+  const timestampRefs = useRef({});
+
+  const focusTimestampField = (rowId, field) => {
+    window.requestAnimationFrame(() => {
+      timestampRefs.current[rowId]?.[field]?.focus();
+    });
+  };
+
+  const updateTimestampRow = (rowId, patch) => {
+    setTimestampRows((prev) => prev.map((row) => (row.id === rowId ? { ...row, ...patch } : row)));
+    clearFieldError('description');
+  };
+
+  const addTimestampRowAfter = (rowId) => {
+    const newId = nextTimestampRowIdRef.current++;
+    setTimestampRows((prev) => {
+      const index = prev.findIndex((row) => row.id === rowId);
+      const next = [...prev];
+      next.splice(index >= 0 ? index + 1 : next.length, 0, createEmptyTimestampRow(newId));
+      return next;
+    });
+    clearFieldError('description');
+    focusTimestampField(newId, 'mm');
+  };
+
+  const removeTimestampRow = (rowId) => {
+    setTimestampRows((prev) => {
+      if (prev.length <= 1) return [createEmptyTimestampRow(prev[0]?.id ?? 1)];
+      const filtered = prev.filter((row) => row.id !== rowId);
+      delete timestampRefs.current[rowId];
+      return filtered;
+    });
+    clearFieldError('description');
+  };
+
+  const handleTimestampMinuteChange = (rowId, rawValue) => {
+    // Support pasting/typing "00:05" or "0005" directly into MM
+    const colonMatch = rawValue.match(/^(\d{1,3}):(\d{0,2})$/);
+    if (colonMatch) {
+      const [, mmRaw, ssRaw] = colonMatch;
+      updateTimestampRow(rowId, { mm: mmRaw, ss: ssRaw });
+      if (ssRaw.length === 2) {
+        focusTimestampField(rowId, 'text');
+      } else {
+        focusTimestampField(rowId, 'ss');
+      }
+      return;
+    }
+
+    const digits = rawValue.replace(/\D/g, '');
+    if (digits.length > 3) {
+      const mmVal = digits.slice(0, 2);
+      const ssVal = digits.slice(2, 4);
+      updateTimestampRow(rowId, { mm: mmVal, ss: ssVal });
+      if (ssVal.length === 2) {
+        focusTimestampField(rowId, 'text');
+      } else {
+        focusTimestampField(rowId, 'ss');
+      }
+      return;
+    }
+
+    updateTimestampRow(rowId, { mm: digits });
+    if (digits.length === 2) {
+      focusTimestampField(rowId, 'ss');
+    }
+  };
+
+  const handleTimestampSecondChange = (rowId, rawValue) => {
+    const digits = rawValue.replace(/\D/g, '').slice(0, 2);
+    updateTimestampRow(rowId, { ss: digits });
+    if (digits.length === 2) {
+      focusTimestampField(rowId, 'text');
+    }
+  };
 
   const isApprovedCreatorOrAdmin =
     Boolean(currentUser) &&
@@ -311,8 +410,23 @@ export const SCR08_CreatorUpload = () => {
         errors.lyrics = 'Lời bài hát không được chứa thẻ HTML.';
       }
     } else {
+      const invalidIncomplete = timestampRows.some((row) => {
+        const hasMm = Boolean(row.mm.trim());
+        const hasSs = Boolean(row.ss.trim());
+        return hasMm !== hasSs;
+      });
+      const invalidSeconds = timestampRows.some((row) => {
+        const ssRaw = row.ss.trim();
+        if (!ssRaw) return false;
+        const ssNum = Number.parseInt(ssRaw, 10);
+        return !Number.isInteger(ssNum) || ssNum < 0 || ssNum > 59;
+      });
       const trimmedDesc = description.trim();
-      if (trimmedDesc.includes('\0')) {
+      if (invalidIncomplete) {
+        errors.description = 'Vui lòng nhập đầy đủ phút và giây (MM:SS) cho mỗi mốc thời gian.';
+      } else if (invalidSeconds) {
+        errors.description = 'Số giây (SS) trong mốc thời gian phải từ 00 đến 59.';
+      } else if (trimmedDesc.includes('\0')) {
         errors.description = 'Mô tả tác phẩm chứa ký tự không được hỗ trợ.';
       } else if (codePointLength(trimmedDesc) > 20000) {
         errors.description = 'Mô tả tác phẩm tối đa 20.000 ký tự.';
@@ -867,25 +981,120 @@ export const SCR08_CreatorUpload = () => {
             </div>
           ) : (
             <div>
-              <label htmlFor="upload-description" className="block text-xs font-semibold text-gray-300 mb-1.5">
+              <label htmlFor={`upload-description-mm-${timestampRows[0]?.id ?? 1}`} className="block text-xs font-semibold text-gray-300 mb-1.5">
                 Mô tả tập & Mốc thời gian (Show Notes & Timestamps - tùy chọn)
               </label>
-              <textarea
-                id="upload-description"
-                value={description}
-                disabled={isUploading}
-                onChange={(e) => {
-                  setDescription(e.target.value);
-                  clearFieldError('description');
-                }}
-                placeholder="[00:00] Giới thiệu khách mời&#10;[05:30] Chủ đề chính thảo luận..."
-                rows={5}
-                className={`w-full bg-[#1b1f2b] border rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none font-mono ${
+              <div
+                className={`w-full bg-[#1b1f2b] border rounded-xl p-2.5 space-y-2 focus-within:border-purple-400 transition-colors ${
                   fieldErrors.description
-                    ? 'border-rose-500 focus:border-rose-400'
-                    : 'border-[#272d3e] focus:border-purple-400'
+                    ? 'border-rose-500 focus-within:border-rose-400'
+                    : 'border-[#272d3e]'
                 }`}
-              />
+              >
+                {timestampRows.map((row, index) => (
+                  <div
+                    key={row.id}
+                    className="flex items-center gap-1.5 text-xs text-white"
+                  >
+                    <div className="inline-flex items-center font-mono text-purple-300 bg-[#141720] border border-[#2c3347] rounded-lg px-2 py-1.5 flex-shrink-0">
+                      <span className="select-none">[</span>
+                      <input
+                        id={`upload-description-mm-${row.id}`}
+                        ref={(el) => {
+                          if (!timestampRefs.current[row.id]) timestampRefs.current[row.id] = {};
+                          timestampRefs.current[row.id].mm = el;
+                        }}
+                        type="text"
+                        inputMode="numeric"
+                        value={row.mm}
+                        disabled={isUploading}
+                        onChange={(e) => handleTimestampMinuteChange(row.id, e.target.value)}
+                        onBlur={() => {
+                          if (row.mm.trim().length === 1) {
+                            updateTimestampRow(row.id, { mm: row.mm.trim().padStart(2, '0') });
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addTimestampRowAfter(row.id);
+                          } else if (e.key === ':') {
+                            e.preventDefault();
+                            focusTimestampField(row.id, 'ss');
+                          }
+                        }}
+                        placeholder="MM"
+                        aria-label={`Phút mốc ${index + 1}`}
+                        className="w-7 bg-transparent text-center text-white placeholder-gray-500 focus:outline-none disabled:opacity-60"
+                      />
+                      <span className="select-none">:</span>
+                      <input
+                        ref={(el) => {
+                          if (!timestampRefs.current[row.id]) timestampRefs.current[row.id] = {};
+                          timestampRefs.current[row.id].ss = el;
+                        }}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={2}
+                        value={row.ss}
+                        disabled={isUploading}
+                        onChange={(e) => handleTimestampSecondChange(row.id, e.target.value)}
+                        onBlur={() => {
+                          if (row.ss.trim().length === 1) {
+                            updateTimestampRow(row.id, { ss: row.ss.trim().padStart(2, '0') });
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addTimestampRowAfter(row.id);
+                          } else if (e.key === 'Backspace' && !row.ss) {
+                            e.preventDefault();
+                            focusTimestampField(row.id, 'mm');
+                          }
+                        }}
+                        placeholder="SS"
+                        aria-label={`Giây mốc ${index + 1}`}
+                        className="w-6 bg-transparent text-center text-white placeholder-gray-500 focus:outline-none disabled:opacity-60"
+                      />
+                      <span className="select-none">]:</span>
+                    </div>
+
+                    <input
+                      ref={(el) => {
+                        if (!timestampRefs.current[row.id]) timestampRefs.current[row.id] = {};
+                        timestampRefs.current[row.id].text = el;
+                      }}
+                      type="text"
+                      value={row.text}
+                      disabled={isUploading}
+                      onChange={(e) => updateTimestampRow(row.id, { text: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addTimestampRowAfter(row.id);
+                        }
+                      }}
+                      placeholder="Nhập nội dung mốc thời gian (nhấn Enter để thêm mốc mới)..."
+                      aria-label={`Nội dung mốc ${index + 1}`}
+                      className="flex-1 min-w-0 bg-transparent px-2 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none disabled:opacity-60"
+                    />
+
+                    {timestampRows.length > 1 && (
+                      <button
+                        type="button"
+                        disabled={isUploading}
+                        onClick={() => removeTimestampRow(row.id)}
+                        aria-label={`Xóa mốc ${index + 1}`}
+                        title="Xóa mốc này"
+                        className="p-1 text-gray-500 hover:text-rose-400 rounded-md hover:bg-[#242a3a] transition-colors flex-shrink-0 disabled:opacity-50"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
               {fieldErrors.description && (
                 <p className="text-[11px] text-rose-400 mt-1">{fieldErrors.description}</p>
               )}
