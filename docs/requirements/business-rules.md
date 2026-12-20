@@ -56,7 +56,7 @@ CONFIRMED: MP3 bắt buộc tối đa 30 MiB (31.457.280 byte); cover JPG/PNG t�
 
 CONFIRMED bổ sung: file tạm/chính cùng filesystem, validation xong mới transaction kiểm tra lại → chuyển file chính → ghi DB/commit → 201. Rollback chắc chắn dọn file mới; commit không rõ kết quả phải đối chiếu DB trước xóa. Dọn lúc khởi động/mỗi 30 phút, chỉ file quá 24 giờ thuộc nhóm tạm hoặc không tham chiếu; bỏ thao tác active và kiểm tra cả soft delete, DB lỗi hoãn dọn. Không tự xóa audio soft delete, ảnh mặc định hoặc file còn tham chiếu. Cover mới được chuẩn bị trước khi khóa hàng. Sau commit, lượt quét mới xét cover cũ nếu đã hết tham chiếu. Rollback giữ ảnh cũ. [Vòng đời file](../architecture/security-and-media.md#file-lifecycle) sở hữu quy trình chi tiết.
 
-File sai 400, quá dung lượng 413. Vùng tạm được dọn an toàn. [Phiên bản và giới hạn xử lý](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration) thuộc DEC-014; MIME và mã lỗi theo [API-09](../api/tracks.md#api-09), [điều phối media và job dọn](../architecture/security-and-media.md#file-lifecycle) đã chốt theo DEC-022.
+File sai 400, quá dung lượng 413. Vùng tạm được dọn an toàn. Ảnh đại diện người dùng (`API-40`, [DEC-026](../decisions/open-decisions.md#dec-026)) áp dụng cùng quy tắc kiểm tra JPG/PNG ≤ 5 MiB, đầu vào ≤ 4.096 px mỗi cạnh / 16 triệu pixel, tự xoay & loại EXIF và resize vuông `512×512` (`fit: 'cover'`), dùng chung khóa media và bộ giới hạn 2 tác vụ đồng thời. [Phiên bản và giới hạn xử lý](../architecture/security-and-media.md#upload-kiem-tra-file-va-duration) thuộc DEC-014; MIME và mã lỗi theo [API-09](../api/tracks.md#api-09)/[API-40](../api/auth.md#api-40), [điều phối media và job dọn](../architecture/security-and-media.md#file-lifecycle) đã chốt theo DEC-022.
 
 <a id="br-006"></a>
 
@@ -70,7 +70,7 @@ CONFIRMED: track_type music/podcast; lyrics/show notes plain text, thẻ HTML tr
 
 ## BR-007 Quyền sở hữu tài nguyên
 
-CONFIRMED: mọi thao tác playlist kiểm tra user_id đúng chủ, kể cả Admin. Creator chỉ sửa/gỡ track có creator_id của mình; Admin được can thiệp mọi track. Không đổi chủ qua cập nhật metadata. JWT không chứa quyền để làm nguồn quyết định; dùng user DB. Thiếu quyền theo vai trò trả `403`. Playlist khác chủ và thao tác của Creator trên track khác chủ trả `404`.
+CONFIRMED: mọi thao tác playlist kiểm tra user_id đúng chủ, kể cả Admin. Cập nhật hoặc đặt lại ảnh đại diện ([API-40](../api/auth.md#api-40)) luôn lấy `user_id` từ phiên hiện tại, người dùng chỉ thay đổi avatar của chính mình. Creator chỉ sửa/gỡ track có creator_id của mình; Admin được can thiệp mọi track. Không đổi chủ qua cập nhật metadata. JWT không chứa quyền để làm nguồn quyết định; dùng user DB. Thiếu quyền theo vai trò trả `403`. Playlist khác chủ và thao tác của Creator trên track khác chủ trả `404`.
 
 <a id="br-008"></a>
 

@@ -5,10 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 const DEFAULT_MEDIA_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../../../uploads',
+  '../../uploads',
 );
 const BUILTIN_IMAGES_DIR = path.join(DEFAULT_MEDIA_ROOT, 'images');
 
+export const DEFAULT_AVATAR_URL = '/uploads/images/default-avatar.png';
 export const DEFAULT_COVER_URL = '/uploads/images/default-cover.png';
 export const PUBLIC_IMAGE_URL_PREFIX = '/uploads/images/';
 export const DEFAULT_IMAGE_NAMES = new Set([
@@ -44,6 +45,19 @@ function normalizeImageKey(publicPath) {
   const filename = trimmed.slice(PUBLIC_IMAGE_URL_PREFIX.length);
   if (!isSafeFilename(filename)) return undefined;
   return `${PUBLIC_IMAGE_URL_PREFIX}${filename}`;
+}
+
+export async function findReferencedMediaPaths(tx) {
+  const rows = await tx.$queryRaw`
+    SELECT audio_file_path AS path FROM public.tracks
+    UNION
+    SELECT cover_image_path AS path FROM public.tracks WHERE cover_image_path IS NOT NULL
+    UNION
+    SELECT cover_image_path AS path FROM public.playlists WHERE cover_image_path IS NOT NULL
+    UNION
+    SELECT avatar_url AS path FROM public.users WHERE avatar_url IS NOT NULL
+  `;
+  return new Set(rows.map((row) => row.path));
 }
 
 export function createMediaStorage(mediaRoot = DEFAULT_MEDIA_ROOT) {
@@ -101,6 +115,17 @@ export function createMediaStorage(mediaRoot = DEFAULT_MEDIA_ROOT) {
     return activeOperations.has(entryName);
   }
 
+  async function publishImage(op, sourceTempPath, ext) {
+    await ensureBaseDirs();
+    const safeExt = ext === 'png' ? 'png' : 'jpg';
+    const filename = `${randomUUID()}.${safeExt}`;
+    const publicUrl = `${PUBLIC_IMAGE_URL_PREFIX}${filename}`;
+    const destination = path.join(imagesDir, filename);
+    op.publishedPaths.add(publicUrl);
+    await rename(sourceTempPath, destination);
+    return publicUrl;
+  }
+
   return {
     rootDir,
     audioDir,
@@ -141,15 +166,10 @@ export function createMediaStorage(mediaRoot = DEFAULT_MEDIA_ROOT) {
       return storageKey;
     },
 
-    async publishCover(op, sourceTempPath, ext) {
-      await ensureBaseDirs();
-      const safeExt = ext === 'png' ? 'png' : 'jpg';
-      const filename = `${randomUUID()}.${safeExt}`;
-      const publicUrl = `${PUBLIC_IMAGE_URL_PREFIX}${filename}`;
-      const destination = path.join(imagesDir, filename);
-      op.publishedPaths.add(publicUrl);
-      await rename(sourceTempPath, destination);
-      return publicUrl;
+    publishImage,
+
+    publishCover(op, sourceTempPath, ext) {
+      return publishImage(op, sourceTempPath, ext);
     },
 
     async cleanupTempDir(op) {

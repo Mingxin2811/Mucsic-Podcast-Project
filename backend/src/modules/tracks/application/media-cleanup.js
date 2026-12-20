@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises';
+import { DEFAULT_IMAGE_NAMES } from '../../../shared/media-storage.js';
 import { tryAcquireMediaLifecycleLock, withTransaction } from '../../../shared/postgres.js';
-import { DEFAULT_IMAGE_NAMES } from '../infrastructure/media-storage.js';
 
 export const MEDIA_CLEANUP_INTERVAL_MS = 30 * 60 * 1000;
 export const MEDIA_CLEANUP_MIN_AGE_MS = 24 * 60 * 60 * 1000;

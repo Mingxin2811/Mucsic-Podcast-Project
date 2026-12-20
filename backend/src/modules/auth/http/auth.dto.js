@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parsePaginationFields } from '../../../shared/http.js';
+import { collectUnexpectedQueryFields, parsePaginationFields } from '../../../shared/http.js';
 import { parseSearchKeyword } from '../../../shared/search.js';
 
 const ADMIN_USER_ROLES = new Set(['listener', 'creator', 'admin']);
@@ -34,6 +34,31 @@ export const changePasswordBody = z.strictObject({
 export const updateUserStatusBody = z.strictObject({
   action: z.enum(['ban', 'unban'], { error: 'Hành động phải là ban hoặc unban.' }),
 });
+export const resetAvatarJsonBody = z.strictObject({
+  avatar: z.null({ error: 'Trong JSON, avatar chỉ nhận giá trị null để đặt lại ảnh mặc định.' }),
+});
+
+export function parseUpdateAvatarMultipart(request) {
+  const fields = collectUnexpectedQueryFields(request);
+  const body = request.body && typeof request.body === 'object' ? request.body : {};
+  const files = request.files && typeof request.files === 'object' ? request.files : {};
+
+  for (const key of Object.keys(body)) {
+    fields.push({ field: `body.${key}`, reason: 'Trường không được hỗ trợ.' });
+  }
+
+  const avatarList = Array.isArray(files.avatar) ? files.avatar : [];
+  if (avatarList.length !== 1) {
+    fields.push({ field: 'body.avatar', reason: 'Yêu cầu multipart phải kèm đúng một file ảnh đại diện.' });
+  }
+
+  return {
+    fields,
+    value: {
+      avatarFile: avatarList[0],
+    },
+  };
+}
 
 export function parseAdminUsersQuery(request) {
   const { page, limit, fields } = parsePaginationFields(

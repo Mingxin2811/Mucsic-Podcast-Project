@@ -38,6 +38,8 @@ Ngày 17/12/2026 đã triển khai và kiểm thử 5 API đợt 1 module Playli
 
 Tiếp nối trong ngày 17/12/2026 đã triển khai và kiểm thử 3 API đợt 2 module Playlists (`API-20` thêm track/lặp `201`/`200`, `API-21` gỡ track/đánh lại thứ tự `204`, `API-38` sắp thứ tự tập hiển thị `200`/`409` kèm đường dẫn lỗi `body.trackIds[index]`, khóa advisory chia sẻ `DEC-022` và `UNIQUE DEFERRABLE`) trên PostgreSQL 18.4 thử riêng (`77/77` test `PASS`, ESLint `PASS`), hoàn tất trọn bộ **8/8 API** module Playlists và đạt **39/39 API** backend MVP, hoàn tất `TC-13` và `TC-14` đầy đủ. [Bằng chứng thành viên và sắp xếp Playlist](project/status.md#playlists-order-2026-12-17).
 
+Ngày 20/12/2026 đã bổ sung [DEC-026](decisions/open-decisions.md#dec-026) và [ADR-0015](decisions/adr-0015-user-avatar-upload-and-shared-media.md), tách hạ tầng lưu trữ/xử lý ảnh và multipart dùng chung sang `backend/src/shared/`, đồng thời triển khai và kiểm thử `API-40` (`PATCH /api/auth/me/avatar`: upload JPG/PNG ≤ 5 MiB resize vuông `512×512` `fit: 'cover'`, xóa EXIF và JSON `{"avatar": null}` đặt lại ảnh mặc định) trên PostgreSQL 18.4 thử riêng (`81/81` test `PASS`, ESLint `PASS`), nâng tổng số lên **40/40 API** backend (`23` DEC `ACCEPTED`/`3` `OPEN`, `15` ADR). [Bằng chứng ảnh đại diện người dùng](project/status.md#user-avatar-upload-2026-12-20).
+
 ## Bắt đầu đọc
 
 - Thành viên mới: [tổng quan](project/overview.md) → [hiện trạng](project/status.md) → [kiến trúc](architecture/overview.md) → [use case](requirements/use-cases.md).

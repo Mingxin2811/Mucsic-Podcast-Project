@@ -106,6 +106,23 @@ export function createUsersRepository(prisma) {
       });
     },
 
+    updateAvatarUrl(tx, userId, avatarUrl) {
+      return tx.user.update({
+        where: { id: userId },
+        data: { avatarUrl },
+        select: {
+          id: true,
+          username: true,
+          email: true,
+          role: true,
+          avatarUrl: true,
+          createdAt: true,
+          emailVerifiedAt: true,
+          deletedAt: true,
+        },
+      });
+    },
+
     async listForAdmin({ role, status, searchTerms = [], page, limit }) {
       const roleFilter = role ?? null;
       const statusFilter = status ?? null;

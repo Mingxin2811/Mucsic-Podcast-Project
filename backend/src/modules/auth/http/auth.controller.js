@@ -1,13 +1,25 @@
+import express from 'express';
 import { parseJsonRequest as parseSharedJsonRequest, parsePositiveInt } from '../../../shared/http.js';
+import { AVATAR_MAX_BYTES } from '../../../shared/media-processor.js';
+import {
+  getMediaType,
+  handleMediaHttpError,
+  runMiddleware,
+  runMultipartOperation,
+} from '../../../shared/multipart.js';
 import { AdminUsersError } from '../application/admin-users.service.js';
+import { AvatarError } from '../application/avatar.service.js';
 import { PasswordError } from '../application/password.service.js';
 import { RegistrationError } from '../application/registration.service.js';
 import { SessionError } from '../application/session.service.js';
 import {
-  changePasswordBody, forgotPasswordBody, loginBody, parseAdminUsersQuery, registerBody, resendBody,
+  changePasswordBody, forgotPasswordBody, loginBody, parseAdminUsersQuery,
+  parseUpdateAvatarMultipart, registerBody, resendBody, resetAvatarJsonBody,
   resetPasswordBody, updateUserStatusBody, verifyBody,
 } from './auth.dto.js';
 import { SESSION_COOKIE_NAME, writeError, writeUnauthorized } from './auth.middleware.js';
+
+const parseAvatarJsonBody = express.json({ limit: '128kb' });
 
 const SESSION_COOKIE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const successStatus = { created: 201, accepted: 202, verified: 200 };
@@ -211,8 +223,65 @@ export function createAdminUsersController(service) {
   };
 }
 
+export function createAvatarController({ service, storage, imageProcessor }) {
+  return {
+    async updateAvatar(request, response) {
+      const mediaType = getMediaType(request);
+      if (mediaType === 'application/json') {
+        await runMiddleware(parseAvatarJsonBody, request, response);
+        const parsed = parseSharedJsonRequest(resetAvatarJsonBody, request, response);
+        if (!parsed) return;
+
+        const user = await service.resetAvatar({ userId: request.auth.user.id });
+        response.set('Cache-Control', 'no-store');
+        response.status(200).json({
+          success: true,
+          message: 'Đặt lại ảnh đại diện mặc định thành công.',
+          data: user,
+        });
+        return;
+      }
+
+      await runMultipartOperation(
+        request,
+        response,
+        {
+          storage,
+          limiter: imageProcessor,
+          fields: [{ name: 'avatar', maxCount: 1 }],
+          maxFileSize: AVATAR_MAX_BYTES,
+        },
+        async (op) => {
+          const { value, fields } = parseUpdateAvatarMultipart(request);
+          if (fields.length) {
+            writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu đầu vào không hợp lệ.', { fields });
+            return;
+          }
+
+          const user = await service.uploadAvatar({
+            userId: request.auth.user.id,
+            avatarFile: value.avatarFile,
+            op,
+          });
+          response.set('Cache-Control', 'no-store');
+          response.status(200).json({
+            success: true,
+            message: 'Cập nhật ảnh đại diện thành công.',
+            data: user,
+          });
+        },
+      );
+    },
+  };
+}
+
 export function handleAuthError(error, _request, response, next) {
   if (response.headersSent) return next(error);
+  if (error instanceof AvatarError) {
+    if (error.code === 'UNAUTHENTICATED') return writeUnauthorized(response, error.message);
+    return writeError(response, 503, 'SERVICE_UNAVAILABLE', error.message);
+  }
+  if (handleMediaHttpError(error, response)) return;
   if (error instanceof AdminUsersError) {
     if (error.code === 'UNAUTHENTICATED') return writeUnauthorized(response, error.message);
     const status = adminUsersErrorStatus[error.code] ?? 500;

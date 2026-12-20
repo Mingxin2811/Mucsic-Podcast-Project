@@ -5,7 +5,7 @@ import {
   isDatabaseUnavailable,
 } from '../../../shared/postgres.js';
 import { normalizeSearchText } from '../../../shared/search.js';
-import { DEFAULT_COVER_URL } from '../infrastructure/media-storage.js';
+import { DEFAULT_COVER_URL } from '../../../shared/media-storage.js';
 
 const ALLOWED_UPLOAD_ROLES = new Set(['creator', 'admin']);
 const MUSIC_DESCRIPTION_MAX_LENGTH = 5000;

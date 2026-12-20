@@ -239,3 +239,38 @@ Auth qua cookie/phiên hiện tại, `X-CSRF-Token` và Origin. Body `{currentPa
 Hợp đồng local `CONFIRMED`. Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng. [Xác nhận](../decisions/open-decisions.md#evidence-api-contracts-2026-11-22), [quy ước](README.md), [BR-003](../requirements/business-rules.md#br-003), [bằng chứng](../project/status.md#auth-sessions-2026-12-09).
 
 Protected API đọc phiên hiện tại. Trả `200` với `data: {csrfToken}` và header `Cache-Control: no-store`. Giá trị `csrfToken` là 32 byte lưu cùng phiên, mã hóa base64url, ổn định trong phiên. Client gửi giá trị này qua `X-CSRF-Token` cho request ghi cần xác thực. Thiếu phiên, phiên hết hạn hoặc đã thu hồi trả `401 UNAUTHENTICATED`. Xem [quy ước API](README.md) cho request ghi dùng token. [TC-03](../testing/acceptance.md#tc-03)/[TC-05](../testing/acceptance.md#tc-05).
+
+<a id="api-40"></a>
+
+## API-40 Cập nhật hoặc đặt lại ảnh đại diện
+
+`PATCH /api/auth/me/avatar`
+
+- Hợp đồng local `CONFIRMED` theo [DEC-026](../decisions/open-decisions.md#dec-026) và [ADR-0015](../decisions/adr-0015-user-avatar-upload-and-shared-media.md). Triển khai `PRESENT`, kiểm chứng `PASS` qua HTTP với DB thử riêng. [Bằng chứng](../project/status.md#user-avatar-upload-2026-12-20).
+- Mục tiêu và UC: [UC02](../requirements/use-cases.md#uc02).
+- Quyền: `Auth(cookie JWT + phiên DB)` — mọi tài khoản đã xác minh và chưa bị khóa (`listener`, `creator`, `admin`) chỉ cập nhật ảnh đại diện của chính mình.
+- Quy tắc: [BR-003](../requirements/business-rules.md#br-003), [BR-005](../requirements/business-rules.md#br-005), [BR-007](../requirements/business-rules.md#br-007). Dữ liệu: [users](../architecture/data-model.md#users).
+
+### Đầu vào
+
+Áp dụng thứ tự kiểm tra request ghi `Origin → Content-Type → Session → CSRF → Validation` ([quy ước API](README.md#write-request-order)). Chấp nhận một dấu `/` cuối URL, không nhận tham số query.
+
+- **Tải lên hoặc thay ảnh đại diện** (`Content-Type: multipart/form-data`): bắt buộc đúng một phần tệp tên `avatar` (định dạng JPG/PNG, tối đa 5 MiB, mỗi cạnh ≤ 4.096 px và tổng ≤ 16 triệu pixel). Từ chối mọi trường văn bản hoặc phần tệp lạ/lặp.
+- **Đặt lại ảnh mặc định** (`Content-Type: application/json`): body chính xác `{"avatar": null}`. Từ chối body rỗng, giá trị khác `null` hoặc trường lạ.
+
+### Đầu ra
+
+Mã thành công: `200 OK` kèm `Cache-Control: no-store`. Trả envelope JSON `{success: true, message, data}` với `data` là [cấu trúc user dùng chung của API-02/API-04](#api-04). Sau khi đặt lại mặc định, `users.avatar_url` lưu `NULL` và `data.avatarUrl` trả `/uploads/images/default-avatar.png`.
+
+### Lỗi
+
+- `400 VALIDATION_ERROR`: thiếu tệp `avatar`, trường/query lạ, JSON sai cú pháp hoặc không phải `{"avatar": null}`, đuôi/MIME mâu thuẫn với nội dung thực tế, ảnh hỏng hoặc vượt quá 4.096 px mỗi cạnh / 16 triệu pixel.
+- `401 UNAUTHENTICATED`: phiên thiếu, hết hạn, đã thu hồi hoặc tài khoản bị khóa/chưa xác minh (kèm `WWW-Authenticate` và `Cache-Control: no-store`).
+- `403 FORBIDDEN`: `Origin` không khớp `APP_ORIGIN` hoặc `X-CSRF-Token` thiếu/sai.
+- `413 PAYLOAD_TOO_LARGE`: tệp ảnh vượt quá 5 MiB hoặc JSON vượt quá 128 KiB.
+- `415 UNSUPPORTED_MEDIA_TYPE`: `Content-Type` không phải `multipart/form-data` hoặc `application/json`.
+- `503 SERVICE_UNAVAILABLE`: hết giới hạn 2 tác vụ xử lý media đồng thời, Sharp quá thời gian 15 giây hoặc PostgreSQL không khả dụng.
+
+### Tác động dữ liệu và vòng đời file
+
+Sharp tự xoay theo EXIF, loại bỏ metadata EXIF và resize vuông `512×512` (`fit: 'cover'`, tâm ảnh), xuất JPEG (chất lượng 85) hoặc PNG với tên UUID vào `MEDIA_ROOT/images/` và phục vụ công khai qua `/uploads/images/<uuid>.<ext>`. Giao dịch DB lấy khóa advisory media trước khi khóa hàng `users` (`FOR UPDATE`), kiểm tra lại trạng thái tài khoản, công bố file chính thức cùng filesystem và cập nhật `users.avatar_url`. Khi rollback chắc chắn, xóa ngay file mới; khi mất kết nối DB lúc commit, giữ file và đối chiếu tham chiếu DB dưới khóa media trước khi xóa. Ảnh đại diện cũ được job dọn rác thu hồi sau 24 giờ khi không còn tham chiếu; không xóa `default-avatar.png`. [Xác thực và media](../architecture/security-and-media.md#file-lifecycle).
