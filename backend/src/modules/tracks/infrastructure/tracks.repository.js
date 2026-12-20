@@ -1,3 +1,4 @@
+import { findReferencedMediaPaths } from '../../../shared/media-storage.js';
 import { escapeLikePattern } from '../../../shared/search.js';
 
 const PG_LIKE_ESCAPE = '\\';
@@ -431,17 +432,8 @@ export function createTracksRepository(prisma) {
       return row;
     },
 
-    async findReferencedMediaPaths(tx) {
-      const rows = await tx.$queryRaw`
-        SELECT audio_file_path AS path FROM public.tracks
-        UNION
-        SELECT cover_image_path AS path FROM public.tracks WHERE cover_image_path IS NOT NULL
-        UNION
-        SELECT cover_image_path AS path FROM public.playlists WHERE cover_image_path IS NOT NULL
-        UNION
-        SELECT avatar_url AS path FROM public.users WHERE avatar_url IS NOT NULL
-      `;
-      return new Set(rows.map((row) => row.path));
+    findReferencedMediaPaths(tx) {
+      return findReferencedMediaPaths(tx);
     },
   };
 }

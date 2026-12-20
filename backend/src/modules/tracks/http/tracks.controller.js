@@ -1,8 +1,6 @@
-import { randomUUID } from 'node:crypto';
 import { open } from 'node:fs/promises';
 import path from 'node:path';
 import express from 'express';
-import multer, { MulterError } from 'multer';
 import {
   collectUnexpectedQueryFields,
   handleCommonHttpError,
@@ -12,6 +10,14 @@ import {
   writeError,
   writeUnauthorized,
 } from '../../../shared/http.js';
+import {
+  getMediaType,
+  handleMediaHttpError,
+  requireJsonOrMultipartContentType,
+  requireMultipartContentType,
+  runMiddleware,
+  runMultipartOperation,
+} from '../../../shared/multipart.js';
 import { isDatabaseUnavailable } from '../../../shared/postgres.js';
 import { TrackError } from '../application/tracks.service.js';
 import {
@@ -22,7 +28,6 @@ import {
 import {
   AUDIO_MAX_BYTES,
   COVER_MAX_BYTES,
-  MediaProcessingError,
 } from '../infrastructure/media-processor.js';
 import { evaluateAudioPreconditions, parseByteRange } from './range.js';
 import {
@@ -48,87 +53,9 @@ const trackErrorStatus = {
   SERVICE_UNAVAILABLE: 503,
 };
 
-const mediaErrorStatus = {
-  VALIDATION_ERROR: 400,
-  PAYLOAD_TOO_LARGE: 413,
-  SERVICE_UNAVAILABLE: 503,
-};
-
 const parseJsonBody = express.json({ limit: '128kb' });
 
-function runMiddleware(middleware, request, response) {
-  return new Promise((resolve, reject) => {
-    middleware(request, response, (error) => {
-      if (error) reject(error);
-      else resolve();
-    });
-  });
-}
-
-function getMediaType(request) {
-  return request.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase() ?? '';
-}
-
-export function requireMultipartContentType(request, response, next) {
-  if (getMediaType(request) !== 'multipart/form-data') {
-    return writeError(response, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Yêu cầu phải dùng multipart/form-data.');
-  }
-  next();
-}
-
-export function requireJsonOrMultipartContentType(request, response, next) {
-  const mediaType = getMediaType(request);
-  if (mediaType !== 'application/json' && mediaType !== 'multipart/form-data') {
-    return writeError(
-      response,
-      415,
-      'UNSUPPORTED_MEDIA_TYPE',
-      'Yêu cầu phải dùng application/json hoặc multipart/form-data.',
-    );
-  }
-  next();
-}
-
-async function runMultipartOperation(
-  request,
-  response,
-  { storage, processor, fields, maxFileSize },
-  handler,
-) {
-  if (!processor.tryAcquireSlot()) {
-    writeError(response, 503, 'SERVICE_UNAVAILABLE', 'Hệ thống đang bận xử lý tệp tải lên, vui lòng thử lại sau.');
-    return;
-  }
-
-  let op;
-  try {
-    op = await storage.beginOperation();
-    const upload = multer({
-      storage: multer.diskStorage({
-        destination: (_req, _file, cb) => cb(null, op.tempDir),
-        filename: (_req, file, cb) => {
-          const safeExt = path.extname(file.originalname ?? '').replace(/[^a-zA-Z0-9.]/g, '').slice(0, 16);
-          cb(null, `${randomUUID()}${safeExt}`);
-        },
-      }),
-      limits: {
-        fileSize: maxFileSize,
-        files: fields.reduce((sum, item) => sum + item.maxCount, 0),
-        fields: 32,
-        fieldSize: 256 * 1024,
-      },
-    }).fields(fields);
-
-    await runMiddleware(upload, request, response);
-    await handler(op);
-  } finally {
-    if (op) {
-      await storage.cleanupTempDir(op);
-      storage.endOperation(op);
-    }
-    processor.releaseSlot();
-  }
-}
+export { requireJsonOrMultipartContentType, requireMultipartContentType };
 
 function writeAudioError(response, isHead, status, code, message, details) {
   response.set('Cache-Control', 'no-store');
@@ -390,7 +317,7 @@ export function createTracksController({
         response,
         {
           storage,
-          processor,
+          limiter: processor,
           fields: [
             { name: 'audioFile', maxCount: 1 },
             { name: 'coverImage', maxCount: 1 },
@@ -464,7 +391,7 @@ export function createTracksController({
         response,
         {
           storage,
-          processor,
+          limiter: processor,
           fields: [{ name: 'coverImage', maxCount: 1 }],
           maxFileSize: COVER_MAX_BYTES,
         },
@@ -597,20 +524,6 @@ export function handleTracksError(error, _request, response, next) {
     const status = trackErrorStatus[error.code] ?? 500;
     return writeError(response, status, error.code, error.message, error.details);
   }
-  if (error instanceof MediaProcessingError) {
-    const status = mediaErrorStatus[error.code] ?? 500;
-    return writeError(response, status, error.code, error.message, error.details);
-  }
-  if (error instanceof MulterError) {
-    if (error.code === 'LIMIT_FILE_SIZE' || error.code === 'LIMIT_FIELD_VALUE') {
-      return writeError(response, 413, 'PAYLOAD_TOO_LARGE', 'Dữ liệu gửi lên vượt quá giới hạn.');
-    }
-    return writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu multipart không hợp lệ.', {
-      fields: [{ field: error.field ? `body.${error.field}` : 'body', reason: 'Phần dữ liệu multipart không hợp lệ hoặc bị lặp.' }],
-    });
-  }
-  if (/multipart|boundary|unexpected end of form/i.test(error?.message ?? '')) {
-    return writeError(response, 400, 'VALIDATION_ERROR', 'Dữ liệu multipart không hợp lệ.');
-  }
+  if (handleMediaHttpError(error, response)) return;
   return handleCommonHttpError(error, response, 'tracks');
 }

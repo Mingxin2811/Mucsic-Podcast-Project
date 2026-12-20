@@ -19,8 +19,8 @@ import { hashPassword } from '../src/modules/auth/infrastructure/password.js';
 import { runMediaCleanupOnce } from '../src/modules/tracks/application/media-cleanup.js';
 import { createTracksService } from '../src/modules/tracks/application/tracks.service.js';
 import { createMediaProcessor } from '../src/modules/tracks/infrastructure/media-processor.js';
-import { createMediaStorage } from '../src/modules/tracks/infrastructure/media-storage.js';
 import { createTracksRepository } from '../src/modules/tracks/infrastructure/tracks.repository.js';
+import { createMediaStorage } from '../src/shared/media-storage.js';
 import { databaseNow, withTransaction } from '../src/shared/postgres.js';
 
 const execFileAsync = promisify(execFile);

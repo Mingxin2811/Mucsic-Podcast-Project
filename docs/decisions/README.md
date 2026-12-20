@@ -78,3 +78,5 @@ Ngày 01/12/2026, [DEC-023](open-decisions.md#dec-023) và [ADR-0012](adr-0012-m
 Cùng ngày, [DEC-024](open-decisions.md#dec-024) và [ADR-0013](adr-0013-prisma-auth-repositories.md) ghi Prisma Client cho Auth và giữ `node-pg-migrate` quản lý schema. Sổ có 21 `ACCEPTED` và 3 `OPEN`.
 
 Ngày 02/12/2026, [DEC-025](open-decisions.md#dec-025) và [ADR-0014](adr-0014-gmail-smtp.md) chọn Gmail SMTP cho OTP local. Sổ có 22 `ACCEPTED` và 3 `OPEN`.
+
+Ngày 20/12/2026, [DEC-026](open-decisions.md#dec-026) và [ADR-0015](adr-0015-user-avatar-upload-and-shared-media.md) bổ sung `API-40` (`PATCH /api/auth/me/avatar`, JPG/PNG ≤ 5 MiB, resize vuông `512×512` `fit: 'cover'`) và tách hạ tầng media dùng chung ra `backend/src/shared/`. Sổ có 23 `ACCEPTED` và 3 `OPEN`.

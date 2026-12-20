@@ -1,6 +1,6 @@
 # Sổ quyết định và phần còn mở
 
-Cập nhật ngày **30/11/2026**, Asia/Saigon. Giữ đường dẫn `open-decisions.md` và mã DEC cũ để không phá liên kết.
+Cập nhật ngày **20/12/2026**, Asia/Saigon. Giữ đường dẫn `open-decisions.md` và mã DEC cũ để không phá liên kết.
 
 <a id="evidence-2026-11-17"></a>
 
@@ -109,6 +109,7 @@ Sau khi xác nhận phương án bổ sung bao phủ các mục còn mở và gi
 | [DEC-023](#dec-023) | Modular Monolith và ranh giới module backend | `ACCEPTED` |
 | [DEC-024](#dec-024) | Prisma Client cho repository Auth | `ACCEPTED` |
 | [DEC-025](#dec-025) | Gmail SMTP cho OTP local | `ACCEPTED` |
+| [DEC-026](#dec-026) | Upload ảnh đại diện người dùng và hạ tầng media dùng chung | `ACCEPTED` |
 
 <a id="dec-001"></a>
 
@@ -772,3 +773,13 @@ Prisma 7.10.1 và adapter PostgreSQL thay cách gọi `pg` trực tiếp trong h
 Trạng thái `ACCEPTED`. Ngày 02/12/2026 (Asia/Saigon), người dùng chọn Gmail SMTP sau khi đối chiếu các dịch vụ cần xác minh tên miền hoặc khai địa chỉ tổ chức. Gmail SMTP cho phép dùng tài khoản Gmail của dự án làm địa chỉ gửi.
 
 Quyết định cập nhật phần dịch vụ email của [DEC-003](#dec-003) và [DEC-014](#dec-014) cho bản local. API-01/31 gửi qua TLS và Mật khẩu ứng dụng, API-30 tiếp tục xác minh bằng HMAC. Gửi sau commit với deadline năm giây. Hợp đồng OTP, HTTP và schema tiếp tục theo các quyết định hiện hành. [ADR-0014](adr-0014-gmail-smtp.md), [kế hoạch](../plans/2026-12-02-use-gmail-smtp-for-otp.md), [bằng chứng](../project/status.md#gmail-smtp-2026-12-02).
+
+<a id="dec-026"></a>
+
+## DEC-026 Upload ảnh đại diện người dùng và hạ tầng media dùng chung
+
+Trạng thái `ACCEPTED`. Ngày **20/12/2026** (Asia/Saigon), người dùng trong phiên xác nhận bổ sung chức năng upload/đặt lại ảnh đại diện cho tài khoản hiện tại với các lựa chọn: endpoint `PATCH /api/auth/me/avatar` (`API-40`), giới hạn đầu vào JPG/PNG tối đa 5 MiB, resize vuông `512×512` (`fit: 'cover'`), tách hạ tầng lưu trữ và xử lý ảnh dùng chung ra `backend/src/shared/` để chia sẻ giữa `auth` và `tracks` (phạm vi đợt này gồm docs, backend và test).
+
+- Không cần migration database mới; tái sử dụng cột `users.avatar_url` hiện có (`NULL` tương ứng ảnh mặc định `/uploads/images/default-avatar.png`).
+- `PATCH /api/auth/me/avatar` hỗ trợ `multipart/form-data` (đúng một file `avatar`) để cập nhật ảnh mới và `application/json` (`{"avatar": null}`) để đặt lại ảnh mặc định; tuân thủ thứ tự kiểm tra `Origin → Content-Type → Auth → CSRF → Validation` của [DEC-017](#dec-017) và khóa advisory media + khóa hàng `users` của [DEC-022](#dec-022).
+- `auth` và `tracks` dùng chung một bộ theo dõi thao tác đang chạy (`activeOperations`) và bộ giới hạn tối đa 2 tác vụ xử lý media đồng thời qua `backend/src/shared/`, giữ nguyên ranh giới Modular Monolith của [DEC-023](#dec-023). [ADR-0015](adr-0015-user-avatar-upload-and-shared-media.md), [API-40](../api/auth.md#api-40), [kế hoạch](../plans/2026-12-20-implement-user-avatar-upload.md).

@@ -1,3 +1,4 @@
+import { createMediaStorage } from '../../shared/media-storage.js';
 import { databaseNow, withTransaction } from '../../shared/postgres.js';
 import {
   runListenCooldownCleanupOnce,
@@ -7,7 +8,6 @@ import { runMediaCleanupOnce, scheduleMediaCleanup } from './application/media-c
 import { createTracksService } from './application/tracks.service.js';
 import { createPublicImagesRouter, createTracksRouter } from './http/tracks.routes.js';
 import { createMediaProcessor } from './infrastructure/media-processor.js';
-import { createMediaStorage } from './infrastructure/media-storage.js';
 import { createTracksRepository } from './infrastructure/tracks.repository.js';
 
 export function createTracksModule({
@@ -18,12 +18,17 @@ export function createTracksModule({
   getCreatorProfile,
   getCreatorProfiles,
   syncTrackVisibility,
+  mediaStorage,
+  mediaLimiter,
+  imageProcessor,
 }) {
   const tracks = createTracksRepository(prisma);
-  const storage = createMediaStorage(config.mediaRoot);
+  const storage = mediaStorage ?? createMediaStorage(config.mediaRoot);
   const processor = createMediaProcessor({
     ffmpegPath: config.ffmpegPath,
     ffprobePath: config.ffprobePath,
+    limiter: mediaLimiter,
+    imageProcessor,
   });
   const service = createTracksService({
     tracks,

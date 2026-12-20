@@ -1,6 +1,6 @@
 # Xác thực và vòng đời media
 
-Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Trọn bộ Auth (`API-01/02/03/04/30/31/32/33/34/39`), quản trị tài khoản (`API-22/23`), trọn bộ module Tracks gồm upload/quản lý/kiểm duyệt/đếm lượt nghe/stream audio (`API-05`–`API-14`, `API-26`–`API-29`), phục vụ `/uploads/images/`, session/CSRF/Guest cookie và các job dọn OTP/media/cooldown đã triển khai, kiểm chứng trên PostgreSQL thử riêng (SMTP giả lập). Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md), kết quả ở [hiện trạng](../project/status.md#tracks-play-moderation-2026-12-16).
+Lựa chọn kiến trúc và hợp đồng HTTP local đã xác nhận theo [sổ DEC](../decisions/open-decisions.md). Trọn bộ Auth (`API-01/02/03/04/30/31/32/33/34/39/40`), quản trị tài khoản (`API-22/23`), trọn bộ module Tracks gồm upload/quản lý/kiểm duyệt/đếm lượt nghe/stream audio (`API-05`–`API-14`, `API-26`–`API-29`), phục vụ `/uploads/images/`, hạ tầng media dùng chung `src/shared/`, session/CSRF/Guest cookie và các job dọn OTP/media/cooldown đã triển khai, kiểm chứng trên PostgreSQL thử riêng (SMTP giả lập). Request/response ở [API](../api/README.md), quyền ở [business rules](../requirements/business-rules.md), kết quả ở [hiện trạng](../project/status.md#user-avatar-upload-2026-12-20).
 
 ## Email, đăng ký và mật khẩu
 
@@ -68,11 +68,11 @@ Guest đếm lượt dùng UUID trong cookie ký HMAC-SHA256 bằng khóa riêng
 
 ## Upload, kiểm tra file và duration
 
-Bổ sung CONFIRMED theo [DEC-009](../decisions/open-decisions.md#dec-009), [DEC-011](../decisions/open-decisions.md#dec-011) và [ADR-0004](../decisions/adr-0004-audio-contract-and-file-lifecycle.md). MP3 ≤30 MiB (31.457.280 byte), cover JPG/PNG ≤5 MiB (5.242.880 byte). Chưa cho thay audio; sửa metadata/cover qua API-10.
+Bổ sung CONFIRMED theo [DEC-009](../decisions/open-decisions.md#dec-009), [DEC-011](../decisions/open-decisions.md#dec-011), [DEC-026](../decisions/open-decisions.md#dec-026), [ADR-0004](../decisions/adr-0004-audio-contract-and-file-lifecycle.md) và [ADR-0015](../decisions/adr-0015-user-avatar-upload-and-shared-media.md). MP3 ≤30 MiB (31.457.280 byte), cover JPG/PNG ≤5 MiB (5.242.880 byte), avatar JPG/PNG ≤5 MiB (5.242.880 byte). Chưa cho thay audio; sửa metadata/cover qua API-10, cập nhật/đặt lại avatar qua [API-40](../api/auth.md#api-40).
 
 - Audio kiểm tra dung lượng, đuôi MP3, định dạng/codec MP3 bằng ffprobe; FFmpeg giải mã kiểm tra toàn bộ file. Không chỉ tin tên file hoặc Content-Type client.
-- Sharp đọc và mã hóa lại JPG/PNG. Giới hạn đầu vào 4.096 px mỗi cạnh và 16 triệu pixel; đầu ra tối đa 1.024 px cạnh dài. MIME khai báo cụ thể mâu thuẫn với nội dung trả `400 VALIDATION_ERROR`.
-- Server sinh tên UUID và ghi file dưới vùng quản lý của backend. Ở mốc upload, dùng Multer 2.5.0, Sharp 0.35.5, FFmpeg/ffprobe 8.1.3. Tối đa hai tác vụ upload hoặc thay cover đồng thời; timeout ffprobe 5 giây, FFmpeg 120 giây và Sharp 15 giây xử lý ảnh.
+- Sharp đọc và mã hóa lại JPG/PNG (tự xoay theo EXIF và loại bỏ metadata EXIF). Giới hạn đầu vào 4.096 px mỗi cạnh và 16 triệu pixel; cover xuất tối đa 1.024 px cạnh dài (`fit: 'inside'`, không phóng to), avatar resize vuông `512×512` (`fit: 'cover'`, tâm ảnh). MIME hoặc phần mở rộng khai báo mâu thuẫn với nội dung thực tế trả `400 VALIDATION_ERROR`.
+- Server sinh tên UUID và ghi file dưới vùng quản lý của backend. Ở mốc upload, dùng Multer 2.5.0, Sharp 0.35.5, FFmpeg/ffprobe 8.1.3. Tối đa hai tác vụ upload, thay cover hoặc thay avatar đồng thời (dùng chung một bộ giới hạn tại `backend/src/shared/`); timeout ffprobe 5 giây, FFmpeg 120 giây và Sharp 15 giây xử lý ảnh.
 - Duration do ffprobe đọc phải hữu hạn và >0, lưu số nguyên giây **làm tròn lên**: 243,7 → 244. Client không gửi/sửa duration. Làm tròn tăng dưới một giây không bảo đảm sai số phép đọc; phải kiểm chứng CBR/VBR và file lỗi ở TC-08/09.
 - File không hợp lệ trả `400 VALIDATION_ERROR`. Vượt dung lượng trả `413 PAYLOAD_TOO_LARGE` và dọn vùng tạm. Công cụ không khả dụng hoặc timeout trả `503 SERVICE_UNAVAILABLE`.
 
@@ -104,7 +104,7 @@ Dọn rác lúc khởi động và mỗi **30 phút**:
 
 Job quét theo lịch để chọn file ứng viên. Ngay trước khi xóa, job lấy advisory lock media rồi kiểm lại tuổi file, thao tác đang chạy và tham chiếu DB. Giữ khóa qua bước xóa. Nếu không lấy được khóa hoặc DB lỗi, hoãn đến lượt sau. Quét file và tham chiếu DB là cơ chế xác định ứng viên dọn.
 
-Thay cover: kiểm tra ảnh mới ở vùng tạm → lấy khóa media và khóa hàng liên quan → công bố ảnh mới bằng tên mới và cập nhật đường dẫn → COMMIT → cover cũ đủ điều kiện vào lượt quét sau khi không còn tham chiếu và quá 24 giờ. Đặt lại cover dùng cùng khóa khi cập nhật tham chiếu. Rollback giữ ảnh cũ, dọn ảnh mới khi đã xác minh không được commit/tham chiếu. Hai lần thay cover cạnh tranh phải tôn trọng khóa hàng, không xóa ảnh cuối đang dùng. Không đổi tên/ghi đè ảnh đang được dùng để tránh mất ảnh cũ khi lỗi. PATCH JSON với `coverImage: null` đặt lại ảnh mặc định. Thay ảnh dùng multipart theo [API-10](../api/tracks.md#api-10).
+Thay cover và thay avatar: kiểm tra ảnh mới ở vùng tạm → lấy khóa media và khóa hàng liên quan (`tracks` hoặc `users`) → công bố ảnh mới bằng tên mới và cập nhật đường dẫn → COMMIT → ảnh cũ đủ điều kiện vào lượt quét sau khi không còn tham chiếu và quá 24 giờ. Đặt lại cover (`API-10` JSON `coverImage: null`) hoặc đặt lại avatar (`API-40` JSON `avatar: null`) dùng cùng khóa media khi cập nhật tham chiếu về `NULL`. Rollback giữ ảnh cũ, dọn ảnh mới khi đã xác minh không được commit/tham chiếu. Hai lần thay ảnh cạnh tranh phải tôn trọng khóa hàng, không xóa ảnh cuối đang dùng. Không đổi tên/ghi đè ảnh đang được dùng để tránh mất ảnh cũ khi lỗi. [API-10](../api/tracks.md#api-10), [API-40](../api/auth.md#api-40).
 
 ## Truy cập audio và gỡ nội dung
 
