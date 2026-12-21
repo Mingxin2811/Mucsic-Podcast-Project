@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { copyFile, mkdir, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -15,6 +15,7 @@ const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND_ROOT = path.resolve(THIS_DIR, '..');
 const REPO_ROOT = path.resolve(BACKEND_ROOT, '..');
 const SEED_AUDIO_DIR = path.join(REPO_ROOT, 'database', 'seed_media', 'audio');
+const SEED_LYRICS_DIR = path.join(REPO_ROOT, 'database', 'seed_media', 'lyrics');
 const MEDIA_ROOT = process.env.MEDIA_ROOT
   ? path.resolve(process.env.MEDIA_ROOT)
   : path.join(BACKEND_ROOT, 'uploads');
@@ -22,6 +23,9 @@ const UPLOAD_AUDIO_DIR = path.join(MEDIA_ROOT, 'audio');
 const UPLOAD_IMAGES_DIR = path.join(MEDIA_ROOT, 'images');
 const FFMPEG_PATH = process.env.FFMPEG_PATH || 'ffmpeg';
 const FFPROBE_PATH = process.env.FFPROBE_PATH || 'ffprobe';
+
+const MAX_LYRICS_CODE_POINTS = 20000;
+const HTML_TAG_PATTERN = /<!--[\s\S]*?-->|<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*)?\/?>/;
 
 const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD || 'Soundwave@2026';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -651,6 +655,60 @@ const DEMO_PLAYLISTS = [
   },
 ];
 
+function normalizeSeedLyrics(rawValue, sourceLabel) {
+  if (typeof rawValue !== 'string') return null;
+  const cleaned = rawValue.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+  if (!cleaned) return null;
+  if (cleaned.includes('\0')) {
+    throw new Error(`Lyrics chứa ký tự NUL không hợp lệ: ${sourceLabel}`);
+  }
+  if (Array.from(cleaned).length > MAX_LYRICS_CODE_POINTS) {
+    throw new Error(`Lyrics vượt quá ${MAX_LYRICS_CODE_POINTS} ký tự: ${sourceLabel}`);
+  }
+  if (HTML_TAG_PATTERN.test(cleaned)) {
+    throw new Error(`Lyrics không được chứa thẻ HTML: ${sourceLabel}`);
+  }
+  return cleaned;
+}
+
+function extractEmbeddedLyrics(parsedProbe, audioStream) {
+  const tagSources = [parsedProbe?.format?.tags, audioStream?.tags];
+  for (const tags of tagSources) {
+    if (!tags || typeof tags !== 'object') continue;
+    for (const [key, value] of Object.entries(tags)) {
+      if (/^(?:lyrics(?:[-_].+)?|uslt)$/i.test(key) && typeof value === 'string' && value.trim()) {
+        return value;
+      }
+    }
+  }
+  return null;
+}
+
+async function loadLyricsFromFile(trackSpec) {
+  const baseName = path.parse(trackSpec.sourceFile).name;
+  const candidates = [
+    `${baseName}.lrc`,
+    `${trackSpec.slug}.lrc`,
+    `${baseName}.txt`,
+    `${trackSpec.slug}.txt`,
+  ];
+
+  for (const filename of candidates) {
+    const filePath = path.join(SEED_LYRICS_DIR, filename);
+    let raw;
+    try {
+      raw = await readFile(filePath, 'utf8');
+    } catch (error) {
+      if (error?.code === 'ENOENT') continue;
+      throw error;
+    }
+    const normalized = normalizeSeedLyrics(raw, filePath);
+    if (normalized) return normalized;
+  }
+
+  return null;
+}
+
 async function probeAudioAndCover(sourcePath) {
   const { stdout } = await execFileAsync(
     FFPROBE_PATH,
@@ -670,9 +728,11 @@ async function probeAudioAndCover(sourcePath) {
   const hasEmbeddedCover = streams.some(
     (stream) => stream.codec_type === 'video' && stream.disposition?.attached_pic === 1,
   );
+  const embeddedLyrics = extractEmbeddedLyrics(parsed, audioStream);
   return {
     duration: Math.ceil(rawDuration),
     hasEmbeddedCover,
+    embeddedLyrics,
   };
 }
 
@@ -697,7 +757,7 @@ async function prepareTrackMedia(trackSpec) {
   const destAudioPath = path.join(UPLOAD_AUDIO_DIR, audioFilename);
   await copyFile(sourcePath, destAudioPath);
 
-  const { duration, hasEmbeddedCover } = await probeAudioAndCover(sourcePath);
+  const { duration, hasEmbeddedCover, embeddedLyrics } = await probeAudioAndCover(sourcePath);
 
   let coverImagePath = null;
   if (hasEmbeddedCover) {
@@ -707,10 +767,19 @@ async function prepareTrackMedia(trackSpec) {
     coverImagePath = `/uploads/images/${coverFilename}`;
   }
 
+  let lyrics = null;
+  if (trackSpec.trackType === 'music') {
+    lyrics = await loadLyricsFromFile(trackSpec);
+    if (!lyrics && embeddedLyrics) {
+      lyrics = normalizeSeedLyrics(embeddedLyrics, sourcePath);
+    }
+  }
+
   return {
     duration,
     audioFilePath: `audio/${audioFilename}`,
     coverImagePath,
+    lyrics,
   };
 }
 
@@ -804,9 +873,10 @@ async function main() {
       genresBySlug.set(spec.slug, genre);
     }
 
-    // 4. Copy Media, Extract Covers, and Seed 30 Tracks
+    // 4. Copy Media, Extract Covers, Load Lyrics, and Seed 30 Tracks
     const tracksBySlug = new Map();
     let extractedCovers = 0;
+    let seededLyrics = 0;
     for (const spec of DEMO_TRACKS) {
       const media = await prepareTrackMedia(spec);
       if (media.coverImagePath) extractedCovers += 1;
@@ -817,6 +887,11 @@ async function main() {
       const existing = await prisma.track.findFirst({
         where: { audioFilePath: media.audioFilePath },
       });
+
+      const resolvedLyrics = spec.trackType === 'music'
+        ? (media.lyrics ?? existing?.lyrics ?? null)
+        : null;
+      if (resolvedLyrics) seededLyrics += 1;
 
       const payload = {
         title: spec.title,
@@ -831,7 +906,7 @@ async function main() {
         playCount: spec.playCount,
         createdAt: daysAgo(spec.createdDaysAgo),
         deletedAt: null,
-        lyrics: null,
+        lyrics: resolvedLyrics,
         description: spec.description,
       };
 
@@ -883,7 +958,7 @@ async function main() {
     console.log(`- Users: ${usersByKey.size} (mật khẩu chung: ${DEMO_PASSWORD})`);
     console.log(`- Creator applications: ${DEMO_CREATOR_APPLICATIONS.length}`);
     console.log(`- Genres: ${genresBySlug.size}`);
-    console.log(`- Tracks: ${tracksBySlug.size} (20 music + 10 podcast, trích ảnh bìa: ${extractedCovers})`);
+    console.log(`- Tracks: ${tracksBySlug.size} (20 music + 10 podcast, trích ảnh bìa: ${extractedCovers}, có lyrics: ${seededLyrics})`);
     console.log(`- Playlists: ${DEMO_PLAYLISTS.length} (${seededPlaylistTracks} playlist_tracks)`);
     console.log(`- Media root: ${MEDIA_ROOT}`);
   } finally {
