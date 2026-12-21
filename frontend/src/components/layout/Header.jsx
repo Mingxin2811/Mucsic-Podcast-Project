@@ -124,9 +124,9 @@ export const Header = () => {
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#132c21] text-[#2fd17b] font-semibold capitalize">
                       {currentUser.role}
                     </span>
-                    {(currentUser.creatorStatus || currentUser.creator_status) && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#242938] text-gray-300 capitalize">
-                        Creator: {currentUser.creatorStatus || currentUser.creator_status}
+                    {(currentUser.creatorStatus || currentUser.creator_status) === 'pending' && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#242938] text-amber-300">
+                        Chờ duyệt Creator
                       </span>
                     )}
                   </div>

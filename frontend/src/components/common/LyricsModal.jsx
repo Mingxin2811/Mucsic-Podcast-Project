@@ -181,7 +181,7 @@ export const LyricsModal = () => {
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
                     <FileText className="w-4 h-4 text-[#2fd17b]" />
-                    <span>{parsedShowNotes.hasTimestamps ? 'Tóm tắt & Mốc thời gian (Show Notes)' : 'Tóm tắt & Ghi chú (Show Notes)'}</span>
+                    <span>{parsedShowNotes.hasTimestamps ? 'Tóm tắt & Mốc thời gian' : 'Tóm tắt & Ghi chú'}</span>
                   </div>
                   {parsedShowNotes.hasTimestamps ? (
                     <div className="space-y-2.5">

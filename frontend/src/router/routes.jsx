@@ -58,7 +58,7 @@ export const ROUTE_META = {
     allowedRoles: null,
   },
   [ROUTES.TRACK_DETAIL]: {
-    label: 'Chi tiết tác phẩm & Lyrics',
+    label: 'Chi tiết tác phẩm',
     requiresAuth: false,
     allowedRoles: null,
   },
@@ -68,7 +68,7 @@ export const ROUTE_META = {
     allowedRoles: null, // mọi user đã đăng nhập
   },
   [ROUTES.CREATOR_UPLOAD]: {
-    label: 'Creator Studio - Upload',
+    label: 'Tải lên tác phẩm',
     requiresAuth: true,
     allowedRoles: ['creator', 'admin'],
   },
@@ -78,7 +78,7 @@ export const ROUTE_META = {
     allowedRoles: ['creator', 'admin'],
   },
   [ROUTES.ADMIN]: {
-    label: 'Admin Control Portal',
+    label: 'Quản trị hệ thống',
     requiresAuth: true,
     allowedRoles: ['admin'],
   },

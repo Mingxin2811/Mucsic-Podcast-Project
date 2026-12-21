@@ -458,7 +458,7 @@ export const SCR08_CreatorUpload = () => {
           return;
         }
         setSubmitError(
-          'Kết nối bị gián đoạn khi tải lên. Đã đối chiếu GET /api/tracks/my-uploads và chưa thấy tác phẩm mới, bạn có thể thử gửi lại.',
+          'Kết nối bị gián đoạn khi tải lên. Hệ thống đã kiểm tra và chưa thấy tác phẩm mới, bạn có thể thử gửi lại.',
         );
         return;
       }
@@ -551,7 +551,7 @@ export const SCR08_CreatorUpload = () => {
 
       if (result.status === 403) {
         setSubmitError(
-          result.error?.message || 'Bạn không có quyền tải lên tác phẩm hoặc phiên bảo mật CSRF không hợp lệ.',
+          result.error?.message || 'Bạn không có quyền tải lên tác phẩm hoặc phiên làm việc không hợp lệ.',
         );
         return;
       }
@@ -593,7 +593,7 @@ export const SCR08_CreatorUpload = () => {
           </button>
           <h1 className="text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
             <Upload className="w-6 h-6 text-[#2fd17b]" />
-            <span>Tải Lên Tác Phẩm Mới (SCR08 - Creator Upload)</span>
+            <span>Tải Lên Tác Phẩm Mới</span>
           </h1>
           <p className="text-xs text-gray-400 mt-0.5">
             Kênh:{' '}
@@ -609,7 +609,7 @@ export const SCR08_CreatorUpload = () => {
         <div className="p-4 rounded-2xl bg-rose-950/50 border border-rose-500/40 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 text-xs text-rose-200">
             <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
-            <span>{genresError || 'Chưa có thể loại trong cơ sở dữ liệu. Hãy áp dụng migration mới nhất rồi tải lại.'}</span>
+            <span>{genresError || 'Chưa tải được danh sách thể loại. Vui lòng thử tải lại.'}</span>
           </div>
           <button
             type="button"
@@ -675,7 +675,7 @@ export const SCR08_CreatorUpload = () => {
                 }`}
             >
               <Music className="w-5 h-5" />
-              <span>Bài hát / Ca khúc (Music)</span>
+              <span>Bài hát / Ca khúc</span>
             </button>
 
             <button
@@ -957,7 +957,7 @@ export const SCR08_CreatorUpload = () => {
           {trackType === 'music' ? (
             <div>
               <label htmlFor="upload-lyrics" className="block text-xs font-semibold text-gray-300 mb-1.5">
-                Lời bài hát (Lyrics - tùy chọn)
+                Lời bài hát (Tùy chọn)
               </label>
               <textarea
                 id="upload-lyrics"
@@ -967,7 +967,7 @@ export const SCR08_CreatorUpload = () => {
                   setLyrics(e.target.value);
                   clearFieldError('lyrics');
                 }}
-                placeholder="Dán lời bài hát vào đây (không chứa thẻ HTML)..."
+                placeholder="Nhập hoặc dán lời bài hát vào đây..."
                 rows={5}
                 className={`w-full bg-[#1b1f2b] border rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-gray-500 focus:outline-none ${
                   fieldErrors.lyrics
@@ -982,7 +982,7 @@ export const SCR08_CreatorUpload = () => {
           ) : (
             <div>
               <label htmlFor={`upload-description-mm-${timestampRows[0]?.id ?? 1}`} className="block text-xs font-semibold text-gray-300 mb-1.5">
-                Mô tả tập & Mốc thời gian (Show Notes & Timestamps - tùy chọn)
+                Mô tả tập & Mốc thời gian (Tùy chọn)
               </label>
               <div
                 className={`w-full bg-[#1b1f2b] border rounded-xl p-2.5 space-y-2 focus-within:border-purple-400 transition-colors ${
@@ -1108,7 +1108,7 @@ export const SCR08_CreatorUpload = () => {
             <Loader2 className="w-4 h-4 animate-spin text-[#2fd17b] flex-shrink-0" />
             <span>
               {isReconciling
-                ? 'Đang đối chiếu danh sách tác phẩm trên hệ thống (GET /api/tracks/my-uploads)...'
+                ? 'Đang kiểm tra lại danh sách tác phẩm trên hệ thống...'
                 : 'Đang tải file lên và xử lý audio trên máy chủ... Vui lòng không đóng trang.'}
             </span>
           </div>

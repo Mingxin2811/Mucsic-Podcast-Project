@@ -217,7 +217,7 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
         {/* Add to Playlist Button [+] */}
         <button
           onClick={() => openModal('add-to-playlist', currentTrack)}
-          title="Thêm vào danh sách phát [+]"
+          title="Thêm vào danh sách phát"
           className="p-2 text-gray-400 hover:text-[#2fd17b] hover:bg-[#1c212e] rounded-xl transition-colors"
         >
           <Plus className="w-4 h-4" />

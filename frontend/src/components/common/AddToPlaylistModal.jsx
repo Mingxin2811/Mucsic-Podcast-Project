@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, Plus, Check, FolderHeart, Loader2, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useMusic } from '../../contexts/MusicContext';
-import { fetchPlaylistDetail, DEFAULT_PLAYLIST_COVER_PATH } from '../../api/services/playlists';
+import { fetchPlaylistDetail } from '../../api/services/playlists';
+import { PlaylistCover, extractPlaylistCoverImages } from './PlaylistCover';
 
 export const AddToPlaylistModal = () => {
   const { activeModal, modalPayload, closeModal, currentUser, openModal, authorizedFetch, showToast } = useAuth();
@@ -20,6 +21,7 @@ export const AddToPlaylistModal = () => {
   const [pendingPlaylistId, setPendingPlaylistId] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
   const [membership, setMembership] = useState({});
+  const [playlistCovers, setPlaylistCovers] = useState({});
   const [isLoadingMembership, setIsLoadingMembership] = useState(false);
   const [membershipError, setMembershipError] = useState('');
   const [membershipRetryKey, setMembershipRetryKey] = useState(0);
@@ -46,6 +48,7 @@ export const AddToPlaylistModal = () => {
 
     if (playlists.length === 0) {
       setMembership({});
+      setPlaylistCovers({});
       setIsLoadingMembership(false);
       setMembershipError('');
       return undefined;
@@ -65,12 +68,13 @@ export const AddToPlaylistModal = () => {
       if (!active) return;
 
       const nextMembership = {};
+      const nextCovers = {};
       let firstError = '';
       results.forEach(({ id, result }) => {
         if (result.ok && result.data) {
-          nextMembership[id] = new Set(
-            (Array.isArray(result.data.tracks) ? result.data.tracks : []).map((item) => Number(item.id)),
-          );
+          const tracks = Array.isArray(result.data.tracks) ? result.data.tracks : [];
+          nextMembership[id] = new Set(tracks.map((item) => Number(item.id)));
+          nextCovers[id] = extractPlaylistCoverImages(tracks);
         } else if (!firstError && result.status !== 401) {
           firstError =
             result.status === 0
@@ -80,6 +84,7 @@ export const AddToPlaylistModal = () => {
       });
 
       setMembership(nextMembership);
+      setPlaylistCovers(nextCovers);
       setMembershipError(firstError);
       setIsLoadingMembership(false);
     })();
@@ -279,10 +284,11 @@ export const AddToPlaylistModal = () => {
                     ${isPending || isMutating ? 'opacity-60 cursor-wait' : ''}`}
                 >
                   <div className="flex items-center gap-3">
-                    <img
-                      src={pl.coverImagePath || DEFAULT_PLAYLIST_COVER_PATH}
-                      alt={pl.title}
-                      className="w-9 h-9 rounded-lg object-cover"
+                    <PlaylistCover
+                      playlist={pl}
+                      coverImages={playlistCovers[pl.id] || []}
+                      className="w-9 h-9 rounded-lg"
+                      iconClassName="w-4 h-4"
                     />
                     <div>
                       <p className="text-xs font-bold text-white">{pl.title}</p>

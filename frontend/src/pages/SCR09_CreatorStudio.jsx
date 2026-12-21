@@ -198,7 +198,7 @@ export const SCR09_CreatorStudio = () => {
       setMyTracks((prev) => prev.map((item) => (
         item.id === id ? { ...item, deleted_at: deletedAt } : item
       )));
-      showToast('Tác phẩm đã được chuyển sang trạng thái xóa mềm (ẩn khỏi người dùng)', 'info');
+      showToast('Đã gỡ tác phẩm và ẩn khỏi người nghe.', 'info');
       setDeleteConfirmId(null);
       return;
     }
@@ -260,7 +260,7 @@ export const SCR09_CreatorStudio = () => {
           <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Trạng thái Kênh</p>
           <div className="flex items-center gap-2 mt-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#2fd17b]" />
-            <span className="text-sm font-bold text-white capitalize">{currentUser.creatorStatus || currentUser.creator_status} (Đã xác minh)</span>
+            <span className="text-sm font-bold text-white">Đã xác minh</span>
           </div>
           <span className="text-[10px] text-gray-400 mt-1 block">Sẵn sàng phân phối toàn cầu</span>
         </div>
@@ -353,7 +353,7 @@ export const SCR09_CreatorStudio = () => {
                   {/* Genre & Type */}
                   <div className="hidden sm:flex sm:col-span-2 items-center gap-1.5 text-xs text-gray-300">
                     <span>{track.genre_name}</span>
-                    <span className="text-[10px] text-gray-500 capitalize">({track.track_type})</span>
+                    <span className="text-[10px] text-gray-500">({track.track_type === 'podcast' ? 'Podcast' : 'Bài hát'})</span>
                   </div>
 
                   {/* Play count */}
@@ -403,7 +403,7 @@ export const SCR09_CreatorStudio = () => {
                             setDeleteConfirmId(track.id);
                           }}
                           className="p-1.5 text-gray-400 hover:text-rose-400 transition-colors"
-                          title="Xóa mềm tác phẩm"
+                          title="Gỡ tác phẩm"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -462,7 +462,7 @@ export const SCR09_CreatorStudio = () => {
 
               {editingTrack.track_type === 'music' ? (
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1">Lời bài hát (Lyrics)</label>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Lời bài hát</label>
                   <textarea
                     value={editingTrack.lyrics || ''}
                     onChange={(e) => setEditingTrack({ ...editingTrack, lyrics: e.target.value })}
@@ -473,7 +473,7 @@ export const SCR09_CreatorStudio = () => {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1">Show Notes / Timestamps</label>
+                  <label className="block text-xs font-semibold text-gray-300 mb-1">Mô tả tập & Mốc thời gian</label>
                   <textarea
                     value={editingTrack.description || ''}
                     onChange={(e) => setEditingTrack({ ...editingTrack, description: e.target.value })}
@@ -523,7 +523,7 @@ export const SCR09_CreatorStudio = () => {
             </div>
             <h3 className="text-base font-bold text-white">Xác nhận gỡ tác phẩm?</h3>
             <p className="text-xs text-gray-400">
-              Tác phẩm sẽ được xóa mềm và ẩn khỏi trang khám phá. Bản ghi vẫn được lưu trữ theo quy định hệ thống.
+              Tác phẩm sẽ bị gỡ và ẩn khỏi trang khám phá. Thao tác này không thể hoàn tác.
             </p>
             {deleteError && (
               <p className="text-xs text-rose-400 flex items-center justify-center gap-1.5">

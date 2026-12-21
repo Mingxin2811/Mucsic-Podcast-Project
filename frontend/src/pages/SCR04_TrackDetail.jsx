@@ -343,7 +343,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
               className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#1f2433] hover:bg-[#272d40] border border-[#2c3347] text-white font-semibold text-xs transition-colors"
             >
               <Plus className="w-4 h-4 text-[#2fd17b]" />
-              <span>Thêm vào Playlist [+]</span>
+              <span>Thêm vào Playlist</span>
             </button>
 
             <button
@@ -369,8 +369,8 @@ export const SCR04_TrackDetail = ({ trackId }) => {
               {isPodcast ? <Mic className="w-5 h-5 text-purple-400" /> : <Disc className="w-5 h-5 text-[#2fd17b]" />}
               <span>
                 {isPodcast
-                  ? (parsedShowNotes.hasTimestamps ? 'Tóm Tắt & Mốc Thời Gian (Show Notes)' : 'Tóm Tắt & Ghi Chú (Show Notes)')
-                  : (parsedLyrics.hasSynced ? 'Lời Bài Hát Đồng Bộ (Lyrics)' : 'Lời Bài Hát (Lyrics)')}
+                  ? (parsedShowNotes.hasTimestamps ? 'Tóm Tắt & Mốc Thời Gian' : 'Tóm Tắt & Ghi Chú')
+                  : (parsedLyrics.hasSynced ? 'Lời Bài Hát Đồng Bộ' : 'Lời Bài Hát')}
               </span>
             </h3>
             <span className="text-xs text-gray-500 font-mono">

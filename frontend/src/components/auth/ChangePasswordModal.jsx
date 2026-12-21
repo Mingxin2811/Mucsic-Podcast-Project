@@ -99,7 +99,7 @@ export const ChangePasswordModal = ({ isOpen, onClose }) => {
       }
 
       if (result.status === 403 || code === 'FORBIDDEN') {
-        setErrors({ form: 'Yêu cầu bị từ chối do Origin hoặc CSRF không hợp lệ. Vui lòng thử lại.' });
+        setErrors({ form: 'Phiên làm việc không hợp lệ. Vui lòng tải lại trang và thử lại.' });
         return;
       }
 
