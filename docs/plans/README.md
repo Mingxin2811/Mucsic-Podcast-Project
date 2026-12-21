@@ -60,3 +60,5 @@ Ngày 17/12/2026, [triển khai vòng đời Playlist cá nhân đợt 1](2026-1
 Cùng ngày 17/12/2026, [triển khai thành viên và sắp xếp Playlist đợt 2](2026-12-17-implement-playlists-tracks-order.md) cho API-20, API-21 và API-38 (`PB28`), hoàn tất trọn bộ module Playlists và **39/39 API** backend MVP cùng các kịch bản TC-13, TC-14 đầy đủ.
 
 Ngày 18/12/2026, [tích hợp dữ liệu thật Frontend, upload và hiển thị lyrics](2026-12-18-frontend-api-upload-lyrics.md) cho các trang chính, sửa ánh xạ lỗi upload SCR08 và tải TrackDetail cho modal lời bài hát.
+
+Ngày 21/12/2026, [kiểm thử xác thực và phân quyền (PB33 / WBS 4.1 / PI12)](2026-12-21-pb33-auth-rbac-testing-pi12.md) gồm ma trận 12 ca API (`84/84` test backend `PASS` với suite mới `auth-rbac-matrix.test.js`) và 6 kịch bản E2E trên trình duyệt cho đủ 4 vai trò Guest/Listener/Creator/Admin.
