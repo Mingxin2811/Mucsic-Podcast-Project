@@ -77,7 +77,7 @@ export const SCR07_LoginModal = () => {
       }
 
       if (result.status === 403 || code === 'FORBIDDEN') {
-        setErrors({ form: 'Yêu cầu bị từ chối do Origin không hợp lệ.' });
+        setErrors({ form: 'Yêu cầu bị từ chối. Vui lòng tải lại trang và thử lại.' });
         return;
       }
 

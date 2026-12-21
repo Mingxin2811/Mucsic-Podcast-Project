@@ -83,7 +83,7 @@ export const SCR06_RegisterModal = () => {
         return;
       }
       if (result.status === 403 || code === 'FORBIDDEN') {
-        setErrors({ form: 'Yêu cầu bị từ chối do Origin không hợp lệ.' });
+        setErrors({ form: 'Yêu cầu bị từ chối. Vui lòng tải lại trang và thử lại.' });
         return;
       }
       if (result.status === 400 || code === 'VALIDATION_ERROR') {

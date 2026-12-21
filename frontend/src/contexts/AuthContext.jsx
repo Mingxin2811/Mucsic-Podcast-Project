@@ -157,7 +157,7 @@ export const AuthProvider = ({ children }) => {
         showToast(
           csrfResult.result?.status === 0
             ? 'Không kết nối được máy chủ để đăng xuất.'
-            : 'Không thể lấy mã bảo mật CSRF. Vui lòng thử lại.',
+            : 'Không thể xác thực phiên làm việc. Vui lòng tải lại trang và thử lại.',
           'error',
         );
         return false;

@@ -16,15 +16,23 @@ import {
 
 const MusicContext = createContext();
 
-// Backend chưa có API favorites: danh sách yêu thích chỉ lưu cục bộ trên trình duyệt.
-const FAVORITES_STORAGE_KEY = 'soundwave_favorites';
-const LEGACY_STORAGE_KEYS = ['soundwave_tracks', 'soundwave_genres', 'soundwave_playlists'];
+// Backend chưa có API favorites: danh sách yêu thích chỉ lưu cục bộ theo từng tài khoản trên trình duyệt.
+const FAVORITES_STORAGE_PREFIX = 'soundwave_favorites_';
+const LEGACY_STORAGE_KEYS = ['soundwave_tracks', 'soundwave_genres', 'soundwave_playlists', 'soundwave_favorites'];
 
-function readFavorites() {
+function getFavoritesStorageKey(userId) {
+  return userId ? `${FAVORITES_STORAGE_PREFIX}${userId}` : null;
+}
+
+function readFavoritesForUser(userId) {
+  const key = getFavoritesStorageKey(userId);
+  if (!key) return [];
   try {
-    const saved = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    const saved = localStorage.getItem(key);
     const parsed = saved ? JSON.parse(saved) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed)
+      ? parsed.map((item) => Number(item)).filter((item) => Number.isInteger(item))
+      : [];
   } catch {
     return [];
   }
@@ -32,8 +40,10 @@ function readFavorites() {
 
 export const MusicProvider = ({ children }) => {
   const { currentUser, authorizedFetch } = useAuth();
+  const currentUserId = currentUser?.id ?? null;
 
-  const [favorites, setFavorites] = useState(readFavorites);
+  const [favorites, setFavorites] = useState([]);
+  const [loadedFavoritesUserId, setLoadedFavoritesUserId] = useState(null);
   const [genres, setGenres] = useState([]);
   const [isLoadingGenres, setIsLoadingGenres] = useState(true);
   const [genresError, setGenresError] = useState('');
@@ -50,8 +60,15 @@ export const MusicProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(favorites));
-  }, [favorites]);
+    setFavorites(readFavoritesForUser(currentUserId));
+    setLoadedFavoritesUserId(currentUserId);
+  }, [currentUserId]);
+
+  useEffect(() => {
+    const key = getFavoritesStorageKey(currentUserId);
+    if (!key || loadedFavoritesUserId !== currentUserId) return;
+    localStorage.setItem(key, JSON.stringify(favorites));
+  }, [currentUserId, loadedFavoritesUserId, favorites]);
 
   const refreshGenres = useCallback(async () => {
     setIsLoadingGenres(true);
@@ -135,13 +152,24 @@ export const MusicProvider = ({ children }) => {
     };
   }, [currentUser?.id, refreshPlaylists]);
 
-  const toggleFavorite = (trackId) => {
+  const toggleFavorite = useCallback((trackId) => {
+    if (!currentUserId) return;
     const id = Number(trackId);
     if (!Number.isInteger(id)) return;
     setFavorites((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
-  };
+  }, [currentUserId]);
 
-  const isFavorite = (trackId) => favorites.includes(Number(trackId));
+  const removeFavorites = useCallback((trackIds) => {
+    if (!currentUserId || !Array.isArray(trackIds) || trackIds.length === 0) return;
+    const toRemove = new Set(trackIds.map((item) => Number(item)).filter((item) => Number.isInteger(item)));
+    if (toRemove.size === 0) return;
+    setFavorites((prev) => {
+      const next = prev.filter((item) => !toRemove.has(item));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [currentUserId]);
+
+  const isFavorite = useCallback((trackId) => favorites.includes(Number(trackId)), [favorites]);
 
   const bumpPlaylistVersion = useCallback(() => {
     setPlaylistVersion((v) => v + 1);
@@ -205,6 +233,7 @@ export const MusicProvider = ({ children }) => {
       value={{
         favorites,
         toggleFavorite,
+        removeFavorites,
         isFavorite,
         genres,
         isLoadingGenres,

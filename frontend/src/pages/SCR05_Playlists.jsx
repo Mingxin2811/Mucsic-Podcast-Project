@@ -21,11 +21,11 @@ import { useAudioPlayer } from '../contexts/AudioPlayerContext';
 import { useMusic } from '../contexts/MusicContext';
 import { useAuth } from '../contexts/AuthContext';
 import {
-  DEFAULT_PLAYLIST_COVER_PATH,
   fetchPlaylistDetail,
   reorderPlaylistTracks,
 } from '../api/services/playlists';
 import { DEFAULT_COVER_PATH, fetchTrackDetail, normalizeApiTrack } from '../api/services/tracks';
+import { PlaylistCover, extractPlaylistCoverImages } from '../components/common/PlaylistCover';
 import { ROUTES, buildPath } from '../router/routes';
 
 function validatePlaylistInput(title, description) {
@@ -69,6 +69,7 @@ export const SCR05_Playlists = () => {
   const {
     favorites,
     toggleFavorite,
+    removeFavorites,
     playlists,
     isLoadingPlaylists,
     playlistsError,
@@ -89,12 +90,12 @@ export const SCR05_Playlists = () => {
   const [detailErrorStatus, setDetailErrorStatus] = useState(0);
   const [orderNotice, setOrderNotice] = useState('');
   const [detailRefreshKey, setDetailRefreshKey] = useState(0);
+  const [playlistCoversById, setPlaylistCoversById] = useState({});
 
   // Favorites state
   const [favoriteTracks, setFavoriteTracks] = useState([]);
   const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
   const [favoritesError, setFavoritesError] = useState('');
-  const [favoritesUnavailableCount, setFavoritesUnavailableCount] = useState(0);
   const [favoritesRefreshKey, setFavoritesRefreshKey] = useState(0);
   const favoriteCacheRef = useRef(new Map());
 
@@ -145,6 +146,10 @@ export const SCR05_Playlists = () => {
       setIsDeleting(false);
       setRemovingTrackId(null);
       setIsReordering(false);
+      setFavoriteTracks([]);
+      setFavoritesError('');
+      setPlaylistCoversById({});
+      favoriteCacheRef.current.clear();
     }
   }, [currentUser?.id]);
 
@@ -187,6 +192,10 @@ export const SCR05_Playlists = () => {
             .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
           : [];
         setPlaylistTracks(tracks);
+        setPlaylistCoversById((prev) => ({
+          ...prev,
+          [detail.id]: extractPlaylistCoverImages(tracks),
+        }));
       } else if (result.status !== 401) {
         setActivePlaylist(null);
         setPlaylistTracks([]);
@@ -206,6 +215,48 @@ export const SCR05_Playlists = () => {
     };
   }, [authorizedFetch, currentUser, isFavoritesTab, selectedPlaylistId, detailRefreshKey, playlistVersion]);
 
+  // Fetch cover images for non-active playlists that have tracks
+  useEffect(() => {
+    if (!currentUser || isFavoritesTab || playlists.length === 0) return undefined;
+    const targets = playlists.filter((pl) => (
+      pl.id !== selectedPlaylistId
+      && (pl.trackCount ?? 0) > 0
+      && !Object.prototype.hasOwnProperty.call(playlistCoversById, pl.id)
+    ));
+    if (targets.length === 0) return undefined;
+
+    let active = true;
+    const controller = new AbortController();
+
+    Promise.all(
+      targets.map(async (pl) => ({
+        id: pl.id,
+        result: await fetchPlaylistDetail(authorizedFetch, pl.id, { signal: controller.signal }),
+      })),
+    ).then((responses) => {
+      if (!active || controller.signal.aborted) return;
+      const updates = {};
+      responses.forEach(({ id, result }) => {
+        if (result.ok && result.data) {
+          const tracks = Array.isArray(result.data.tracks)
+            ? result.data.tracks
+              .map(normalizeApiTrack)
+              .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+            : [];
+          updates[id] = extractPlaylistCoverImages(tracks);
+        }
+      });
+      if (Object.keys(updates).length > 0) {
+        setPlaylistCoversById((prev) => ({ ...prev, ...updates }));
+      }
+    });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [authorizedFetch, currentUser, isFavoritesTab, playlists, selectedPlaylistId, playlistCoversById]);
+
   // Fetch favorite tracks metadata when viewing the Favorites tab
   useEffect(() => {
     if (!currentUser || !isFavoritesTab) {
@@ -216,19 +267,21 @@ export const SCR05_Playlists = () => {
     if (orderedIds.length === 0) {
       setFavoriteTracks([]);
       setFavoritesError('');
-      setFavoritesUnavailableCount(0);
       setIsLoadingFavorites(false);
       return undefined;
     }
 
     const missingIds = orderedIds.filter((id) => !favoriteCacheRef.current.has(id));
     if (missingIds.length === 0) {
+      const unavailableIds = orderedIds.filter((id) => favoriteCacheRef.current.get(id) === null);
+      if (unavailableIds.length > 0) {
+        removeFavorites(unavailableIds);
+      }
       const nextTracks = orderedIds
         .map((id) => favoriteCacheRef.current.get(id))
         .filter(Boolean);
       setFavoriteTracks(nextTracks);
       setFavoritesError('');
-      setFavoritesUnavailableCount(orderedIds.length - nextTracks.length);
       setIsLoadingFavorites(false);
       return undefined;
     }
@@ -247,23 +300,26 @@ export const SCR05_Playlists = () => {
       if (!active || controller.signal.aborted) return;
 
       let fatalErrorResult = null;
+      const unavailableIds = [];
       responses.forEach(({ id, result }) => {
         if (result.ok && result.data) {
           favoriteCacheRef.current.set(id, normalizeApiTrack(result.data));
         } else if (result.status === 404) {
           favoriteCacheRef.current.set(id, null);
+          unavailableIds.push(id);
         } else if (!fatalErrorResult) {
           fatalErrorResult = result;
         }
       });
 
+      if (unavailableIds.length > 0) {
+        removeFavorites(unavailableIds);
+      }
+
       const nextTracks = orderedIds
         .map((id) => favoriteCacheRef.current.get(id))
         .filter(Boolean);
       setFavoriteTracks(nextTracks);
-      setFavoritesUnavailableCount(
-        orderedIds.filter((id) => favoriteCacheRef.current.get(id) === null).length,
-      );
 
       if (fatalErrorResult && nextTracks.length === 0) {
         setFavoritesError(formatApiError(fatalErrorResult, 'Không thể tải danh sách bài hát yêu thích.'));
@@ -277,7 +333,7 @@ export const SCR05_Playlists = () => {
       active = false;
       controller.abort();
     };
-  }, [currentUser, isFavoritesTab, favorites, favoritesRefreshKey]);
+  }, [currentUser, isFavoritesTab, favorites, favoritesRefreshKey, removeFavorites]);
 
   if (!currentUser) {
     return (
@@ -546,7 +602,7 @@ export const SCR05_Playlists = () => {
                 <span>Bài Hát Yêu Thích</span>
               </h1>
               <p className="text-xs text-gray-400 mt-0.5">
-                Danh sách bài hát và audio/podcast bạn đã thả tim (lưu trên trình duyệt này)
+                Danh sách bài hát và tập podcast bạn đã yêu thích
               </p>
             </div>
           </div>
@@ -636,15 +692,6 @@ export const SCR05_Playlists = () => {
                   </div>
                 </div>
               </div>
-
-              {favoritesUnavailableCount > 0 && (
-                <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                  <span>
-                    Có {favoritesUnavailableCount} tác phẩm đã thả tim trước đây hiện không còn khả dụng.
-                  </span>
-                </div>
-              )}
 
               {/* Favorites Tracks Table */}
               <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden shadow-md">
@@ -826,15 +873,15 @@ export const SCR05_Playlists = () => {
                   ? 'bg-[#525252] border-[#686868] text-white'
                   : 'bg-[#161922] border-[#242938] text-gray-300 hover:bg-[#1f2433]'}`}
             >
-              <img
-                src={pl.coverImagePath || DEFAULT_PLAYLIST_COVER_PATH}
-                alt={pl.title}
-                onError={(event) => {
-                  if (event.currentTarget.src !== window.location.origin + DEFAULT_PLAYLIST_COVER_PATH) {
-                    event.currentTarget.src = DEFAULT_PLAYLIST_COVER_PATH;
-                  }
-                }}
-                className="w-5 h-5 rounded-md object-cover"
+              <PlaylistCover
+                playlist={pl}
+                coverImages={
+                  pl.id === activePlaylist?.id
+                    ? extractPlaylistCoverImages(playlistTracks)
+                    : (playlistCoversById[pl.id] || [])
+                }
+                className="w-5 h-5 rounded-md"
+                iconClassName="w-3 h-3"
               />
               <span>{pl.title}</span>
               <span className="text-[10px] text-gray-400 font-mono">({pl.trackCount ?? 0})</span>
@@ -876,15 +923,11 @@ export const SCR05_Playlists = () => {
         <>
           {/* Active Playlist Hero Card */}
           <div className="flex flex-col sm:flex-row items-start sm:items-end gap-6 bg-[#151822] border border-[#242938] rounded-3xl p-6 shadow-xl relative overflow-hidden">
-            <img
-              src={activePlaylist.coverImagePath || DEFAULT_PLAYLIST_COVER_PATH}
-              alt={activePlaylist.title}
-              onError={(event) => {
-                if (event.currentTarget.src !== window.location.origin + DEFAULT_PLAYLIST_COVER_PATH) {
-                  event.currentTarget.src = DEFAULT_PLAYLIST_COVER_PATH;
-                }
-              }}
-              className="w-36 h-36 rounded-2xl object-cover border border-[#2a3040] shadow-md flex-shrink-0"
+            <PlaylistCover
+              playlist={activePlaylist}
+              coverImages={extractPlaylistCoverImages(playlistTracks)}
+              className="w-36 h-36 rounded-2xl border border-[#2a3040] shadow-md"
+              iconClassName="w-14 h-14"
             />
 
             <div className="flex-1 space-y-2 min-w-0">
@@ -980,7 +1023,7 @@ export const SCR05_Playlists = () => {
                   onClick={() => navigate(ROUTES.HOME)}
                   className="text-[#2fd17b] hover:underline font-semibold"
                 >
-                  Khám phá tác phẩm để thêm vào [+]
+                  Khám phá tác phẩm để thêm vào
                 </button>
               </div>
             ) : (

@@ -24,7 +24,7 @@ function errorMessage(result, action, liveWaitSeconds = 0) {
   const code = result.error?.code;
   if (result.status === 0) return 'Không kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.';
   if (result.status === 403 || code === 'FORBIDDEN') {
-    return 'Yêu cầu bị từ chối do Origin không hợp lệ.';
+    return 'Yêu cầu bị từ chối. Vui lòng tải lại trang và thử lại.';
   }
   if (result.status === 429 || code === 'RATE_LIMITED') {
     const seconds = liveWaitSeconds || waitSeconds(result);

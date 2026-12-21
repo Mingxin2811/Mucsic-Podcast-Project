@@ -231,7 +231,7 @@ export const Sidebar = () => {
           ) : (
             <>
               <ChevronLeft className="w-4 h-4" />
-              <span>Thu gọn (Roll up)</span>
+              <span>Thu gọn</span>
             </>
           )}
         </button>

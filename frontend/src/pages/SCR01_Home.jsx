@@ -145,7 +145,7 @@ export const SCR01_Home = () => {
           <div>
             <h2 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-[#2fd17b]" />
-              <span>Bảng Xếp Hạng Thịnh Hành (Trending Top)</span>
+              <span>BẢNG XẾP HẠNG THỊNH HÀNH</span>
             </h2>
             <p className="text-xs text-gray-400 mt-0.5">Các tác phẩm được nghe nhiều nhất tuần này</p>
           </div>
@@ -286,7 +286,7 @@ export const SCR01_Home = () => {
                       <button
                         onClick={() => openModal('add-to-playlist', track)}
                         className="p-1.5 hover:text-[#2fd17b] transition-colors"
-                        title="Thêm vào playlist [+]"
+                        title="Thêm vào playlist"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -308,7 +308,7 @@ export const SCR01_Home = () => {
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
             <Disc className="w-5 h-5 text-[#2fd17b]" />
-            <span>Khám Phá Các Thể Loại Nổi Bật</span>
+            <span>KHÁM PHÁ CÁC THỂ LOẠI NỔI BẬT</span>
           </h2>
         </div>
 

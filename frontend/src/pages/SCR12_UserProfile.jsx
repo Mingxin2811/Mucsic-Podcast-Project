@@ -560,7 +560,7 @@ export const SCR12_UserProfile = () => {
             <span>Hồ Sơ Cá Nhân & Không Gian Creator</span>
           </h1>
           <p className="text-xs text-gray-400 mt-0.5">
-            Quản lý tài khoản, đổi mật khẩu, nộp hồ sơ và theo dõi xét duyệt Creator (UC12 / UC02)
+            Quản lý tài khoản, đổi mật khẩu, nộp hồ sơ và theo dõi xét duyệt Creator
           </p>
         </div>
 
@@ -639,7 +639,7 @@ export const SCR12_UserProfile = () => {
               </div>
 
               <p className="text-[10px] text-gray-500">
-                JPG hoặc PNG · Tối đa 5 MiB · Cắt xén theo khung tròn 512×512
+                JPG hoặc PNG · Tối đa 5 MB
               </p>
 
               {avatarError && (
@@ -659,7 +659,7 @@ export const SCR12_UserProfile = () => {
                 Vai trò: {currentUser.role}
               </span>
               <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${statusMeta.badgeClass}`}>
-                Creator: {creatorStatus}
+                Creator: {statusMeta.label}
               </span>
             </div>
           </div>
@@ -705,7 +705,7 @@ export const SCR12_UserProfile = () => {
             <div className="pb-4 border-b border-[#1f2433] mb-6">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-[#2fd17b]" />
-                <h3 className="text-base font-extrabold text-white">Không Gian Nhà Sáng Tạo (Creator Hub)</h3>
+                <h3 className="text-base font-extrabold text-white">Không Gian Nhà Sáng Tạo</h3>
               </div>
               <p className="text-xs text-gray-400 mt-1">
                 Dành cho nghệ sĩ, podcast host đăng ký và quản lý kênh xuất bản nội dung
@@ -857,7 +857,7 @@ export const SCR12_UserProfile = () => {
                     <div className="p-5 rounded-2xl bg-amber-950/20 border border-amber-500/30 space-y-2">
                       <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
                         <ShieldCheck className="w-5 h-5" />
-                        <span>Tài khoản Quản trị viên (Admin)</span>
+                        <span>Tài khoản Quản trị viên</span>
                       </div>
                       <p className="text-xs text-gray-300 leading-relaxed">
                         Bạn đang đăng nhập với quyền Admin. Bạn có quyền truy cập Admin Portal để xét duyệt hồ sơ Creator cũng như Creator Studio để quản lý nội dung.
@@ -897,7 +897,7 @@ export const SCR12_UserProfile = () => {
                   <div className="p-6 rounded-2xl bg-[#282216] border border-amber-500/40 space-y-4">
                     <div className="flex items-center gap-2.5 text-amber-400 font-bold text-sm">
                       <Clock className="w-5 h-5" />
-                      <span>Hồ Sơ Đang Chờ Admin Xét Duyệt (Pending)</span>
+                      <span>Hồ Sơ Đang Chờ Xét Duyệt</span>
                     </div>
                     <p className="text-xs text-gray-300 leading-relaxed">
                       Hồ sơ đăng ký Creator của bạn đã được ghi nhận và đang chờ xét duyệt. Trong thời gian chờ, bạn không thể chỉnh sửa hoặc nộp thêm hồ sơ trùng lặp.
@@ -977,7 +977,7 @@ export const SCR12_UserProfile = () => {
                         <p className="font-bold text-white">
                           {creatorStatus === 'rejected'
                             ? 'Nộp hồ sơ đăng ký Creator mới'
-                            : 'Đăng ký trở thành Nhà sáng tạo (Creator)'}
+                            : 'Đăng ký trở thành Nhà sáng tạo'}
                         </p>
                         <p className="text-gray-400">
                           Nộp thông tin kênh của bạn để được xét duyệt quyền xuất bản bài hát và podcast lên hệ thống.
@@ -1039,7 +1039,7 @@ export const SCR12_UserProfile = () => {
 
                       <div>
                         <label htmlFor="apply-bio" className="block text-xs font-semibold text-gray-300 mb-1.5">
-                          Giới thiệu ngắn về định hướng kênh (Bio, tối đa 1.000 ký tự)
+                          Giới thiệu ngắn về định hướng kênh (tối đa 1.000 ký tự)
                         </label>
                         <textarea
                           id="apply-bio"
@@ -1072,8 +1072,8 @@ export const SCR12_UserProfile = () => {
                         ) : (
                           <span>
                             {creatorStatus === 'rejected'
-                              ? 'Nộp Hồ Sơ Creator Mới (UC12)'
-                              : 'Gửi Hồ Sơ Đăng Ký Creator (UC12)'}
+                              ? 'Nộp Hồ Sơ Creator Mới'
+                              : 'Gửi Hồ Sơ Đăng Ký Creator'}
                           </span>
                         )}
                       </button>
@@ -1122,7 +1122,7 @@ export const SCR12_UserProfile = () => {
                           <span className="text-gray-300">{item.activityField}</span>
                         </div>
                         <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${itemMeta.badgeClass}`}>
-                          {itemMeta.label} ({item.status})
+                          {itemMeta.label}
                         </span>
                       </div>
 

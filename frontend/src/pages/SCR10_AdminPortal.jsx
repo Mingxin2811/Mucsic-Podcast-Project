@@ -717,7 +717,7 @@ export const SCR10_AdminPortal = () => {
               : 'bg-[#181c26] text-gray-400 hover:text-white border border-[#262c3b]'}`}
         >
           <UserCheck className="w-4 h-4" />
-          <span>Tab 1: Phê Duyệt Creator</span>
+          <span>Phê Duyệt Creator</span>
           {totalPending > 0 && (
             <span className="min-w-5 h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-bold">
               {totalPending}
@@ -733,7 +733,7 @@ export const SCR10_AdminPortal = () => {
               : 'bg-[#181c26] text-gray-400 hover:text-white border border-[#262c3b]'}`}
         >
           <Users className="w-4 h-4" />
-          <span>Tab 2: Quản Lý Người Dùng</span>
+          <span>Quản Lý Người Dùng</span>
         </button>
 
         <button
@@ -744,7 +744,7 @@ export const SCR10_AdminPortal = () => {
               : 'bg-[#181c26] text-gray-400 hover:text-white border border-[#262c3b]'}`}
         >
           <FileX className="w-4 h-4" />
-          <span>Tab 3: Kiểm Duyệt Nội Dung</span>
+          <span>Kiểm Duyệt Nội Dung</span>
         </button>
       </div>
 
@@ -757,7 +757,7 @@ export const SCR10_AdminPortal = () => {
                 Danh sách hồ sơ chờ phê duyệt ({totalPending})
               </h3>
               <p className="text-xs text-gray-400 mt-0.5">
-                Thứ tự: Cũ nhất trước • Xét duyệt theo ID hồ sơ (SCR10 / UC12)
+                Thứ tự: Cũ nhất trước • Xét duyệt theo mã hồ sơ
               </p>
             </div>
             <button
@@ -1017,7 +1017,7 @@ export const SCR10_AdminPortal = () => {
                 Danh sách tài khoản hệ thống ({totalUsers})
               </h3>
               <p className="text-xs text-gray-400 mt-0.5">
-                Tìm kiếm theo email hoặc tên hiển thị, lọc vai trò/trạng thái và khóa/mở khóa tài khoản (SCR10 / UC10)
+                Tìm kiếm theo email hoặc tên hiển thị, lọc vai trò/trạng thái và khóa/mở khóa tài khoản
               </p>
             </div>
             <button
@@ -1341,11 +1341,11 @@ export const SCR10_AdminPortal = () => {
               {statusTarget.action === 'ban' ? (
                 <>
                   <p>
-                    Tài khoản sẽ bị đánh dấu khóa mềm và <strong className="text-rose-300">thu hồi toàn bộ phiên đăng nhập ngay lập tức</strong>.
+                    Tài khoản sẽ bị khóa và <strong className="text-rose-300">thu hồi toàn bộ phiên đăng nhập ngay lập tức</strong>.
                   </p>
                   {statusTarget.user.role === 'creator' && (
                     <p className="text-amber-300/90">
-                      Với tài khoản Creator, các tác phẩm đang hiển thị sẽ tạm ẩn và thứ tự playlist liên quan sẽ được đồng bộ lại trong cùng giao dịch.
+                      Với tài khoản Creator, các tác phẩm đang hiển thị sẽ tạm ẩn khỏi hệ thống và danh sách phát liên quan.
                     </p>
                   )}
                 </>
@@ -1440,7 +1440,7 @@ export const SCR10_AdminPortal = () => {
             </div>
 
             <p className="rounded-xl border border-[#242938] bg-[#0f1219] p-3.5 text-xs text-gray-300">
-              Tác phẩm sẽ bị xóa mềm và ẩn khỏi toàn hệ thống. Hệ thống chưa hỗ trợ khôi phục tác phẩm đã gỡ.
+              Tác phẩm sẽ bị gỡ và ẩn khỏi toàn hệ thống. Thao tác này hiện không thể hoàn tác.
             </p>
 
             {moderationModalError && (
@@ -1491,7 +1491,7 @@ export const SCR10_AdminPortal = () => {
                 Kho tác phẩm toàn hệ thống ({totalAdminTracks})
               </h3>
               <p className="text-xs text-gray-400 mt-0.5">
-                Tìm kiếm, lọc trạng thái/loại và gỡ tác phẩm vi phạm (SCR10 / UC11)
+                Tìm kiếm, lọc trạng thái/loại và gỡ tác phẩm vi phạm
               </p>
             </div>
             <button
@@ -1681,7 +1681,7 @@ export const SCR10_AdminPortal = () => {
                       </div>
 
                       <div className="col-span-3 text-xs text-gray-300">
-                        {t.genre_name || 'Khác'} <span className="text-[10px] text-gray-500">({t.track_type === 'podcast' ? 'podcast' : 'music'})</span>
+                        {t.genre_name || 'Khác'} <span className="text-[10px] text-gray-500">({t.track_type === 'podcast' ? 'Podcast' : 'Bài hát'})</span>
                       </div>
 
                       <div className="col-span-2 text-xs">
@@ -1700,7 +1700,7 @@ export const SCR10_AdminPortal = () => {
                         {isViolation ? (
                           <span
                             className="text-[11px] text-gray-500 italic"
-                            title="API chưa hỗ trợ khôi phục tác phẩm đã gỡ"
+                            title="Không thể khôi phục tác phẩm đã gỡ"
                           >
                             Không hỗ trợ khôi phục
                           </span>
