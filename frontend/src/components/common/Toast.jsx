@@ -12,11 +12,11 @@ export const Toast = () => {
 
   return (
     <div className="fixed top-6 right-6 z-50 max-w-md animate-bounce-short">
-      <div 
-        className={`flex items-center gap-3 px-4 py-3 rounded-2xl shadow-card-glow border backdrop-blur-xl
-          ${isSuccess ? 'bg-[#12241b]/95 border-[#2fd17b]/40 text-emerald-300' : ''}
-          ${isError ? 'bg-[#281318]/95 border-rose-500/40 text-rose-300' : ''}
-          ${!isSuccess && !isError ? 'bg-[#141b29]/95 border-sky-500/40 text-sky-300' : ''}
+      <div
+        className={`flex items-center gap-3 px-4 py-3 rounded-2xl border
+          ${isSuccess ? 'bg-[#12241b] border-[#2fd17b]/40 text-emerald-300' : ''}
+          ${isError ? 'bg-[#281318] border-rose-500/40 text-rose-300' : ''}
+          ${!isSuccess && !isError ? 'bg-[#141b29] border-sky-500/40 text-sky-300' : ''}
         `}
       >
         {isSuccess && <CheckCircle2 className="w-5 h-5 text-[#2fd17b] flex-shrink-0" />}

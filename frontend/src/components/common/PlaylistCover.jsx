@@ -3,13 +3,13 @@ import { FolderHeart } from 'lucide-react';
 import { DEFAULT_PLAYLIST_COVER_PATH } from '../../api/services/playlists';
 import { DEFAULT_COVER_PATH } from '../../api/services/tracks';
 
-const GRADIENT_PALETTES = [
-  'from-emerald-500 via-teal-600 to-cyan-900',
-  'from-violet-500 via-purple-600 to-indigo-950',
-  'from-sky-500 via-blue-600 to-slate-900',
-  'from-amber-400 via-orange-600 to-rose-950',
-  'from-fuchsia-500 via-pink-600 to-purple-950',
-  'from-teal-400 via-emerald-600 to-slate-900',
+const SOLID_PALETTES = [
+  'bg-[#163029] border border-[#244a3f]',
+  'bg-[#231c36] border border-[#362b52]',
+  'bg-[#172638] border border-[#243a54]',
+  'bg-[#30231b] border border-[#4a3629]',
+  'bg-[#2e1b2d] border border-[#472a45]',
+  'bg-[#1a2b2e] border border-[#284247]',
 ];
 
 function normalizeCoverUrl(track) {
@@ -32,10 +32,10 @@ export function extractPlaylistCoverImages(tracks) {
   return result;
 }
 
-function getGradientClass(playlistId) {
+function getSolidColorClass(playlistId) {
   const numericId = Number(playlistId);
   const index = Number.isFinite(numericId) ? Math.abs(Math.trunc(numericId)) : 0;
-  return GRADIENT_PALETTES[index % GRADIENT_PALETTES.length];
+  return SOLID_PALETTES[index % SOLID_PALETTES.length];
 }
 
 export const PlaylistCover = ({
@@ -111,7 +111,7 @@ export const PlaylistCover = ({
   return (
     <div
       aria-label={alt}
-      className={`${className} bg-gradient-to-br ${getGradientClass(playlist?.id)} flex items-center justify-center flex-shrink-0`}
+      className={`${className} ${getSolidColorClass(playlist?.id)} flex items-center justify-center flex-shrink-0`}
     >
       <FolderHeart className={`${iconClassName} text-white/90`} />
     </div>

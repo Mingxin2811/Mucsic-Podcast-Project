@@ -29,9 +29,9 @@ export default {
         display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        'brand-glow': '0 0 25px -5px rgba(47, 209, 123, 0.3)',
-        'player': '0 -8px 30px rgba(0, 0, 0, 0.7)',
-        'card-glow': '0 10px 30px -10px rgba(0, 0, 0, 0.5)',
+        'brand-glow': 'none',
+        'player': 'none',
+        'card-glow': 'none',
       },
       animation: {
         'pulse-subtle': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',

@@ -253,19 +253,16 @@ export const SCR04_TrackDetail = ({ trackId }) => {
       </div>
 
       {/* Main Track Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-end gap-6 bg-[#151822] border border-[#242938] rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
-        {/* Background ambient glow */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-[#2fd17b]/10 rounded-full filter blur-3xl pointer-events-none" />
-
+      <div className="flex flex-col md:flex-row items-start md:items-end gap-6 bg-[#151822] border border-[#242938] rounded-3xl p-6 sm:p-8 relative overflow-hidden">
         {/* 1:1 Cover Artwork */}
-        <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-2xl overflow-hidden shadow-2xl border border-[#2b3245] flex-shrink-0 group">
+        <div className="relative w-48 h-48 sm:w-56 sm:h-56 rounded-2xl overflow-hidden border border-[#2b3245] flex-shrink-0 group">
           <img
             src={track.cover_image_path}
             alt={track.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
           {isCurrentPlaying && (
-            <div className="absolute top-3 right-3 bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-full flex items-center gap-1.5 border border-[#2fd17b]/40">
+            <div className="absolute top-3 right-3 bg-black/80 px-2.5 py-1 rounded-full flex items-center gap-1.5 border border-[#2fd17b]/40">
               <span className="w-1.5 h-1.5 rounded-full bg-[#2fd17b] animate-ping" />
               <span className="text-[10px] text-[#2fd17b] font-bold">Đang phát</span>
             </div>
@@ -323,7 +320,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
                   playTrack(track, playbackQueue);
                 }
               }}
-              className="flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-sm shadow-brand-glow transition-all hover:scale-105 active:scale-95"
+              className="flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-sm transition-colors active:scale-95"
             >
               {isCurrentPlaying ? (
                 <>
@@ -363,7 +360,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
       {/* Two Columns: Lyrics/Show notes on Left, Recommendations on Right */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Lyrics or Show notes Container */}
-        <div className="lg:col-span-2 bg-[#141720] border border-[#212634] rounded-3xl p-6 sm:p-8 shadow-md">
+        <div className="lg:col-span-2 bg-[#141720] border border-[#212634] rounded-3xl p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#1f2433] mb-6">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               {isPodcast ? <Mic className="w-5 h-5 text-purple-400" /> : <Disc className="w-5 h-5 text-[#2fd17b]" />}
@@ -472,7 +469,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
 
         {/* Right Column: Recommendations */}
         <div className="space-y-4">
-          <div className="bg-[#141720] border border-[#212634] rounded-3xl p-6 shadow-md">
+          <div className="bg-[#141720] border border-[#212634] rounded-3xl p-6">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-4">
               Gợi Ý Cùng Thể Loại
             </h3>

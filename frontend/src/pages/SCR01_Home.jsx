@@ -8,6 +8,7 @@ import { useAudioPlayer } from '../contexts/AudioPlayerContext';
 import { useMusic } from '../contexts/MusicContext';
 import { useAuth } from '../contexts/AuthContext';
 import { ROUTES, buildPath } from '../router/routes';
+import { SoundwaveBars } from '../components/common/SoundwaveOverlay';
 
 export const SCR01_Home = () => {
   const navigate = useNavigate();
@@ -67,21 +68,21 @@ export const SCR01_Home = () => {
           Chưa có tác phẩm nào được phát hành.
         </section>
       ) : (
-        <section className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#171b24] via-[#1a1f2b] to-[#12151c] border border-[#242b3b] shadow-2xl p-8 lg:p-10">
-          {/* Background artwork with dark gradient overlay */}
-          <div className="absolute inset-0 z-0 opacity-40">
+        <section className="relative rounded-3xl overflow-hidden bg-[#141720] border border-[#242b3b] p-8 lg:p-10">
+          {/* Background artwork with solid flat overlay */}
+          <div className="absolute inset-0 z-0 opacity-25">
             <img
               src={heroTrack.cover_image_path}
               alt={heroTrack.title}
-              className="w-full h-full object-cover object-center filter blur-xs"
+              className="w-full h-full object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0e1015] via-[#0e1015]/80 to-transparent" />
+            <div className="absolute inset-0 bg-[#0e1015]/75" />
           </div>
 
           <div className="relative z-10 max-w-2xl">
             {/* Verified Badge */}
             <div className="flex items-center gap-2 mb-3">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-[#2fd17b] bg-[#142e22]/90 border border-[#2fd17b]/30 px-3 py-1 rounded-full backdrop-blur-md">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-[#2fd17b] bg-[#142e22] border border-[#2fd17b]/30 px-3 py-1 rounded-full">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Nổi bật nhất tuần này
               </span>
               <span className="text-xs text-gray-400 font-mono">
@@ -112,7 +113,7 @@ export const SCR01_Home = () => {
                     playTrack(heroTrack, activeTracks);
                   }
                 }}
-                className="flex items-center gap-2.5 px-7 py-3 rounded-2xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-sm shadow-brand-glow transition-all duration-200 hover:scale-105 active:scale-95"
+                className="flex items-center gap-2.5 px-7 py-3 rounded-2xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-sm transition-colors duration-200 active:scale-95"
               >
                 {isHeroPlaying ? (
                   <>
@@ -129,7 +130,7 @@ export const SCR01_Home = () => {
 
               <button
                 onClick={() => handleTrackClick(heroTrack)}
-                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#1d2230]/80 hover:bg-[#252b3d] border border-[#2b3345] text-white font-semibold text-sm backdrop-blur-sm transition-all"
+                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#1d2230] hover:bg-[#252b3d] border border-[#2b3345] text-white font-semibold text-sm transition-colors"
               >
                 <span>Xem chi tiết & Lời bài hát</span>
                 <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -155,21 +156,21 @@ export const SCR01_Home = () => {
             <button
               onClick={() => setActiveTab('all')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all
-                ${activeTab === 'all' ? 'bg-[#525252] text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}
+                ${activeTab === 'all' ? 'bg-[#525252] text-white' : 'text-gray-400 hover:text-white'}`}
             >
               Tất cả
             </button>
             <button
               onClick={() => setActiveTab('music')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all
-                ${activeTab === 'music' ? 'bg-[#525252] text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}
+                ${activeTab === 'music' ? 'bg-[#525252] text-white' : 'text-gray-400 hover:text-white'}`}
             >
               Nhạc Hot
             </button>
             <button
               onClick={() => setActiveTab('podcast')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all
-                ${activeTab === 'podcast' ? 'bg-[#525252] text-white shadow-sm' : 'text-gray-400 hover:text-white'}`}
+                ${activeTab === 'podcast' ? 'bg-[#525252] text-white' : 'text-gray-400 hover:text-white'}`}
             >
               Podcast Hot
             </button>
@@ -177,7 +178,7 @@ export const SCR01_Home = () => {
         </div>
 
         {/* Tracks Table */}
-        <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden shadow-md">
+        <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden">
           {/* Table Header */}
           <div className="grid grid-cols-12 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 border-b border-[#1f2433]">
             <span className="col-span-1 text-center">#</span>
@@ -222,17 +223,26 @@ export const SCR01_Home = () => {
                     {/* # Index or Play button */}
                     <div className="col-span-1 flex items-center justify-center">
                       <button
+                        type="button"
                         onClick={() => {
                           if (isCurrent) togglePlay();
                           else playTrack(track, activeTracks);
                         }}
-                        className="text-xs font-bold text-gray-400 group-hover:text-white flex items-center justify-center"
+                        className="text-xs font-bold text-gray-400 group-hover:text-white flex items-center justify-center min-w-[20px] min-h-[20px]"
+                        title={isItemPlaying ? 'Tạm dừng' : 'Phát tác phẩm này'}
+                        aria-label={isItemPlaying ? `Tạm dừng ${track.title}` : `Phát ${track.title}`}
                       >
                         {isItemPlaying ? (
-                          <span className="hidden group-hover:block w-1.5 h-1.5 rounded-full bg-[#2fd17b]" />
-                        ) : null}
-                        <span className="group-hover:hidden">{idx + 1}</span>
-                        <Play className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                          <>
+                            <SoundwaveBars className="group-hover:hidden" />
+                            <Pause className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                          </>
+                        ) : (
+                          <>
+                            <span className="group-hover:hidden">{idx + 1}</span>
+                            <Play className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                          </>
+                        )}
                       </button>
                     </div>
 
@@ -336,12 +346,12 @@ export const SCR01_Home = () => {
               <div
                 key={genre.id}
                 onClick={() => handleGenreClick(genre.slug)}
-                className="relative aspect-[4/3] rounded-2xl overflow-hidden cursor-pointer group border border-[#242a3a] shadow-md"
+                className="relative aspect-[4/3] rounded-2xl overflow-hidden cursor-pointer group border border-[#242a3a] bg-[#141720] hover:bg-[#1a1f2b] transition-colors"
               >
-                <div className="w-full h-full bg-gradient-to-br from-[#1a3a2a] via-[#17221f] to-[#10141c] flex items-center justify-center group-hover:scale-110 transition-transform duration-500">
+                <div className="w-full h-full bg-[#161b24] flex items-center justify-center transition-colors group-hover:bg-[#1c2420]">
                   <Disc className="w-10 h-10 text-[#2fd17b]/40" />
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-3">
+                <div className="absolute inset-0 bg-black/45 flex flex-col justify-end p-3">
                   <h4 className="font-bold text-white text-xs group-hover:text-[#2fd17b] transition-colors">
                     {genre.name}
                   </h4>

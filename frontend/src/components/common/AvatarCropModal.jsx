@@ -264,7 +264,7 @@ export const AvatarCropModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget && !busy) {
           onCancel?.();
@@ -275,7 +275,7 @@ export const AvatarCropModal = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="avatar-crop-title"
-        className="w-full max-w-md rounded-3xl bg-[#141720] border border-[#252b3b] shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-3xl bg-[#141720] border border-[#252b3b] overflow-hidden"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#212634]">

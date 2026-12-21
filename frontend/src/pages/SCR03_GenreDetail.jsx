@@ -24,6 +24,7 @@ import {
   normalizeApiTrack,
 } from '../api/services/tracks';
 import { ROUTES, buildPath } from '../router/routes';
+import { SoundwaveBars } from '../components/common/SoundwaveOverlay';
 
 const PAGE_SIZE = 10;
 
@@ -185,7 +186,7 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
             <button
               type="button"
               onClick={() => navigate(ROUTES.HOME)}
-              className="px-5 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs shadow-brand-glow transition-colors"
+              className="px-5 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs transition-colors"
             >
               Quay lại Trang chủ
             </button>
@@ -236,8 +237,7 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
       </div>
 
       {/* Genre Header Banner */}
-      <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#171a24] to-[#11131a] border border-[#242938] p-8 shadow-2xl">
-        <div className="absolute right-0 top-0 bottom-0 w-1/2 opacity-25 pointer-events-none bg-gradient-to-bl from-[#2fd17b]/30 via-transparent to-transparent" />
+      <div className="relative rounded-3xl overflow-hidden bg-[#141720] border border-[#242938] p-8">
         <Disc className="absolute right-10 top-1/2 -translate-y-1/2 w-48 h-48 text-[#2fd17b]/10 pointer-events-none hidden sm:block" />
 
         <div className="relative z-10 max-w-xl">
@@ -262,7 +262,7 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
               type="button"
               onClick={() => handlePlayAll(false)}
               disabled={isLoading || tracks.length === 0}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] disabled:opacity-50 text-black font-extrabold text-xs shadow-brand-glow transition-all"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] disabled:opacity-50 text-black font-extrabold text-xs transition-colors"
             >
               <Play className="w-4 h-4 fill-black" />
               <span>Phát tất cả</span>
@@ -346,15 +346,20 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
                         if (isCurrent) togglePlay();
                         else playTrack(track, tracks);
                       }}
-                      className="flex items-center justify-center"
+                      className="flex items-center justify-center min-w-[20px] min-h-[20px]"
                       title={isItemPlaying ? 'Tạm dừng' : 'Phát tác phẩm này'}
                       aria-label={isItemPlaying ? `Tạm dừng ${track.title}` : `Phát ${track.title}`}
                     >
-                      <span className="group-hover:hidden">{absoluteIndex}</span>
                       {isItemPlaying ? (
-                        <Pause className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                        <>
+                          <SoundwaveBars className="group-hover:hidden" />
+                          <Pause className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                        </>
                       ) : (
-                        <Play className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                        <>
+                          <span className="group-hover:hidden">{absoluteIndex}</span>
+                          <Play className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                        </>
                       )}
                     </button>
                   </div>

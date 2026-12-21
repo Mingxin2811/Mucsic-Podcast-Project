@@ -65,7 +65,7 @@ export const Sidebar = () => {
           onClick={() => navigate(ROUTES.HOME)}
           className="flex items-center gap-3 cursor-pointer group"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#132c21] to-[#1c4734] border border-[#2fd17b]/40 flex items-center justify-center shadow-brand-glow group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-xl bg-[#132c21] border border-[#2fd17b]/30 flex items-center justify-center transition-colors">
             <Sparkles className="w-5 h-5 text-[#2fd17b]" />
           </div>
           {!collapsed && (
@@ -103,7 +103,7 @@ export const Sidebar = () => {
                     title={collapsed ? item.label : undefined}
                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 group
                       ${active
-                        ? 'bg-[#525252] text-white font-semibold shadow-sm'
+                        ? 'bg-[#525252] text-white font-semibold'
                         : 'text-gray-400 hover:text-white hover:bg-[#1a1e28]'
                       } ${collapsed ? 'justify-center px-0' : ''}`}
                   >
