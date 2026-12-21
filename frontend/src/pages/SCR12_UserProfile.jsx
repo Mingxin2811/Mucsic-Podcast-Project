@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   User,
@@ -16,10 +16,17 @@ import {
   History,
   Save,
   ShieldCheck,
+  Camera,
+  RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { UserAvatar } from '../components/common/UserAvatar';
+import { AvatarCropModal } from '../components/common/AvatarCropModal';
 import { ChangePasswordModal } from '../components/auth/ChangePasswordModal';
+import {
+  resetCurrentUserAvatar,
+  uploadCurrentUserAvatar,
+} from '../api/services/auth';
 import {
   fetchMyCreatorApplications,
   submitCreatorApplication,
@@ -28,6 +35,10 @@ import {
 import { ROUTES } from '../router/routes';
 
 const HISTORY_PAGE_LIMIT = 5;
+const DEFAULT_AVATAR_URL = '/uploads/images/default-avatar.png';
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+const ALLOWED_AVATAR_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png']);
+const ALLOWED_AVATAR_EXT_PATTERN = /\.(jpe?g|png)$/i;
 
 const ACTIVITY_FIELD_OPTIONS = [
   'Âm nhạc Độc lập',
@@ -99,6 +110,7 @@ export const SCR12_UserProfile = () => {
     currentUser,
     authorizedFetch,
     refreshCurrentUser,
+    updateCurrentUser,
     showToast,
     openModal,
   } = useAuth();
@@ -134,6 +146,123 @@ export const SCR12_UserProfile = () => {
 
   // Change password modal (POST /api/auth/change-password)
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+
+  // Avatar upload / reset state (PATCH /api/auth/me/avatar)
+  const avatarInputRef = useRef(null);
+  const [selectedAvatarFile, setSelectedAvatarFile] = useState(null);
+  const [isCropModalOpen, setIsCropModalOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState('');
+  const [cropError, setCropError] = useState('');
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isResettingAvatar, setIsResettingAvatar] = useState(false);
+
+  const closeCropModal = useCallback(() => {
+    setIsCropModalOpen(false);
+    setSelectedAvatarFile(null);
+    setCropError('');
+    if (avatarInputRef.current) {
+      avatarInputRef.current.value = '';
+    }
+  }, []);
+
+  const handleAvatarFileChange = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setAvatarError('');
+    setCropError('');
+
+    const hasAllowedExt = ALLOWED_AVATAR_EXT_PATTERN.test(file.name || '');
+    const hasAllowedMime = !file.type || ALLOWED_AVATAR_MIMES.has(file.type.toLowerCase());
+    if (!hasAllowedExt || !hasAllowedMime) {
+      setAvatarError('Chỉ chấp nhận ảnh đại diện định dạng JPG hoặc PNG.');
+      return;
+    }
+
+    if (file.size > AVATAR_MAX_BYTES) {
+      setAvatarError('Ảnh đại diện vượt quá giới hạn tối đa 5 MiB.');
+      return;
+    }
+
+    setSelectedAvatarFile(file);
+    setIsCropModalOpen(true);
+  };
+
+  const resolveAvatarErrorMessage = (result, fallback) => {
+    if (result.status === 0) {
+      return 'Không kết nối được máy chủ. Vui lòng thử lại.';
+    }
+    if (result.status === 413 || result.error?.code === 'PAYLOAD_TOO_LARGE') {
+      return result.error?.message || 'Ảnh đại diện vượt quá giới hạn tối đa 5 MiB.';
+    }
+    if (result.status === 415 || result.error?.code === 'UNSUPPORTED_MEDIA_TYPE') {
+      return result.error?.message || 'Định dạng ảnh không được hỗ trợ. Vui lòng chọn JPG hoặc PNG.';
+    }
+    if (result.status === 400 || result.error?.code === 'VALIDATION_ERROR') {
+      const firstFieldReason = result.error?.details?.fields?.[0]?.reason;
+      return firstFieldReason || result.error?.message || 'Tệp ảnh không hợp lệ. Vui lòng chọn ảnh khác.';
+    }
+    if (result.status === 403 || result.error?.code === 'FORBIDDEN') {
+      return result.error?.message || 'Yêu cầu bị từ chối do phiên bảo mật không hợp lệ. Vui lòng thử lại.';
+    }
+    if (result.status === 503 || result.error?.code === 'SERVICE_UNAVAILABLE') {
+      return result.error?.message || 'Dịch vụ xử lý ảnh đang bận. Vui lòng thử lại sau ít giây.';
+    }
+    return result.error?.message || fallback;
+  };
+
+  const handleUploadAvatar = async (croppedFile) => {
+    if (!croppedFile || isUploadingAvatar || isResettingAvatar) return;
+
+    setIsUploadingAvatar(true);
+    setCropError('');
+    setAvatarError('');
+    try {
+      const result = await uploadCurrentUserAvatar(authorizedFetch, croppedFile);
+      if (result.status === 401) {
+        closeCropModal();
+        return;
+      }
+
+      if (result.ok && result.data) {
+        updateCurrentUser(result.data);
+        closeCropModal();
+        showToast(result.message || 'Cập nhật ảnh đại diện thành công.', 'success');
+        return;
+      }
+
+      setCropError(resolveAvatarErrorMessage(result, 'Không thể cập nhật ảnh đại diện lúc này.'));
+    } catch {
+      setCropError('Đã xảy ra lỗi khi tải lên ảnh đại diện.');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  const handleResetAvatar = async () => {
+    if (isUploadingAvatar || isResettingAvatar) return;
+
+    setIsResettingAvatar(true);
+    setAvatarError('');
+    try {
+      const result = await resetCurrentUserAvatar(authorizedFetch);
+      if (result.status === 401) return;
+
+      if (result.ok && result.data) {
+        updateCurrentUser(result.data);
+        closeCropModal();
+        showToast(result.message || 'Đặt lại ảnh đại diện mặc định thành công.', 'success');
+        return;
+      }
+
+      setAvatarError(resolveAvatarErrorMessage(result, 'Không thể đặt lại ảnh đại diện mặc định.'));
+    } catch {
+      setAvatarError('Đã xảy ra lỗi khi đặt lại ảnh đại diện.');
+    } finally {
+      setIsResettingAvatar(false);
+    }
+  };
 
   const loadCreatorProfile = useCallback(async ({
     page = currentPage,
@@ -239,6 +368,8 @@ export const SCR12_UserProfile = () => {
       : null
   );
   const avatarSrc = currentUser.avatarUrl || currentUser.avatar_url;
+  const isDefaultAvatar = !avatarSrc || avatarSrc === DEFAULT_AVATAR_URL;
+  const isAvatarBusy = isUploadingAvatar || isResettingAvatar;
   const totalPages = Math.max(1, Math.ceil((pagination.total || 0) / (pagination.limit || HISTORY_PAGE_LIMIT)));
 
   const isCreatorRole = currentUser.role === 'creator';
@@ -448,13 +579,74 @@ export const SCR12_UserProfile = () => {
         {/* Left Column: Account Info Card */}
         <div className="bg-[#141720] border border-[#212634] rounded-3xl p-6 shadow-md space-y-6 h-fit">
           <div className="text-center space-y-3">
-            <div className="relative w-24 h-24 mx-auto">
+            <div className="relative w-24 h-24 mx-auto group">
               <UserAvatar
                 src={avatarSrc}
                 alt={currentUser.username}
                 className="w-full h-full rounded-full border-2 border-[#2fd17b]/60 shadow-lg"
                 iconClassName="w-10 h-10 text-[#2fd17b]"
               />
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                disabled={isAvatarBusy}
+                title="Chọn ảnh đại diện mới"
+                aria-label="Chọn ảnh đại diện mới"
+                className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#2fd17b] hover:bg-[#28b86c] text-black border-2 border-[#141720] shadow-md flex items-center justify-center transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isUploadingAvatar ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Camera className="w-3.5 h-3.5" />
+                )}
+              </button>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                onChange={handleAvatarFileChange}
+                disabled={isAvatarBusy}
+                className="hidden"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={isAvatarBusy}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1b202c] hover:bg-[#222838] border border-[#2a3144] text-gray-200 text-[11px] font-semibold transition-colors disabled:opacity-60"
+                >
+                  <Camera className="w-3.5 h-3.5 text-[#2fd17b]" />
+                  <span>Đổi ảnh đại diện</span>
+                </button>
+                {!isDefaultAvatar && (
+                  <button
+                    type="button"
+                    onClick={handleResetAvatar}
+                    disabled={isAvatarBusy}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1b202c] hover:bg-rose-950/30 border border-[#2a3144] hover:border-rose-500/40 text-gray-300 hover:text-rose-300 text-[11px] font-semibold transition-colors disabled:opacity-60"
+                  >
+                    {isResettingAvatar ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    )}
+                    <span>Đặt lại mặc định</span>
+                  </button>
+                )}
+              </div>
+
+              <p className="text-[10px] text-gray-500">
+                JPG hoặc PNG · Tối đa 5 MiB · Cắt xén theo khung tròn 512×512
+              </p>
+
+              {avatarError && (
+                <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-[11px] text-rose-300 text-left">
+                  {avatarError}
+                </p>
+              )}
             </div>
 
             <div>
@@ -993,6 +1185,15 @@ export const SCR12_UserProfile = () => {
       <ChangePasswordModal
         isOpen={isChangePasswordOpen}
         onClose={() => setIsChangePasswordOpen(false)}
+      />
+
+      <AvatarCropModal
+        isOpen={isCropModalOpen}
+        file={selectedAvatarFile}
+        isSubmitting={isUploadingAvatar}
+        error={cropError}
+        onCancel={closeCropModal}
+        onConfirm={handleUploadAvatar}
       />
     </div>
   );

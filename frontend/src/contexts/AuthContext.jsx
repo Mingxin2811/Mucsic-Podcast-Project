@@ -250,6 +250,12 @@ export const AuthProvider = ({ children }) => {
     setCurrentUser(null);
   }, []);
 
+  const updateCurrentUser = useCallback((nextUser) => {
+    if (nextUser) {
+      setCurrentUser(nextUser);
+    }
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -263,6 +269,7 @@ export const AuthProvider = ({ children }) => {
         logout,
         register,
         clearAuthSession,
+        updateCurrentUser,
         ensureCsrfToken,
         authorizedFetch,
         refreshCurrentUser,

@@ -69,6 +69,22 @@ export async function logoutSession(csrfToken) {
   });
 }
 
+export async function uploadCurrentUserAvatar(authorizedFetch, file) {
+  const formData = new FormData();
+  formData.append('avatar', file);
+  return authorizedFetch('/api/auth/me/avatar', {
+    method: 'PATCH',
+    body: formData,
+  });
+}
+
+export async function resetCurrentUserAvatar(authorizedFetch) {
+  return authorizedFetch('/api/auth/me/avatar', {
+    method: 'PATCH',
+    body: { avatar: null },
+  });
+}
+
 export async function requestJson(url, { method = 'GET', headers = {}, body, cache, signal } = {}) {
   try {
     const requestHeaders = { ...headers };
