@@ -1,7 +1,10 @@
-# Keep local demo media files out of Git; distribute seed_media/audio/ separately to teammates.
+# Keep local demo media files out of Git; distribute seed_media/audio/ and seed_media/lyrics/ separately to teammates.
 audio/
 covers/
+lyrics/
 *.mp3
 *.jpg
 *.jpeg
 *.png
+*.lrc
+*.txt
