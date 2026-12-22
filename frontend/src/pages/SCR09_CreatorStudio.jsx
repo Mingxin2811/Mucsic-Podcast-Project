@@ -89,7 +89,7 @@ export const SCR09_CreatorStudio = () => {
         </p>
         <button
           onClick={() => navigate(ROUTES.PROFILE)}
-          className="px-6 py-2.5 rounded-xl bg-[#2fd17b] text-black font-extrabold text-xs shadow-brand-glow"
+          className="px-6 py-2.5 rounded-xl bg-[#2fd17b] text-black font-extrabold text-xs"
         >
           Nộp hồ sơ Creator tại Hồ sơ
         </button>
@@ -231,7 +231,7 @@ export const SCR09_CreatorStudio = () => {
 
         <button
           onClick={() => navigate(ROUTES.CREATOR_UPLOAD)}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs shadow-brand-glow transition-all self-start sm:self-auto"
+          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs transition-colors self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Tải Lên Tác Phẩm Mới</span>
@@ -240,7 +240,7 @@ export const SCR09_CreatorStudio = () => {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-[#141720] border border-[#212634] shadow-md">
+        <div className="p-5 rounded-2xl bg-[#141720] border border-[#212634]">
           <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Tổng lượt nghe</p>
           <h3 className="text-2xl font-extrabold text-white mt-1 font-mono">
             {totalPlays.toLocaleString('vi-VN')}
@@ -248,7 +248,7 @@ export const SCR09_CreatorStudio = () => {
           <span className="text-[10px] text-[#2fd17b] mt-1 block">Tăng trưởng ổn định</span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-[#141720] border border-[#212634] shadow-md">
+        <div className="p-5 rounded-2xl bg-[#141720] border border-[#212634]">
           <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Tác phẩm đang hiển thị</p>
           <h3 className="text-2xl font-extrabold text-white mt-1 font-mono">
             {totalActive} / {myTracks.length}
@@ -256,7 +256,7 @@ export const SCR09_CreatorStudio = () => {
           <span className="text-[10px] text-gray-400 mt-1 block">Hoạt động công khai</span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-[#141720] border border-[#212634] shadow-md">
+        <div className="p-5 rounded-2xl bg-[#141720] border border-[#212634]">
           <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold">Trạng thái Kênh</p>
           <div className="flex items-center gap-2 mt-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#2fd17b]" />
@@ -294,7 +294,7 @@ export const SCR09_CreatorStudio = () => {
       </div>
 
       {/* Tracks Management Table */}
-      <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden shadow-md">
+      <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden">
         <div className="grid grid-cols-12 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 border-b border-[#1f2433]">
           <span className="col-span-5 sm:col-span-5">Tác phẩm</span>
           <span className="hidden sm:block sm:col-span-2">Thể loại & Loại</span>
@@ -419,8 +419,8 @@ export const SCR09_CreatorStudio = () => {
 
       {/* Edit Track Modal */}
       {editingTrack && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#161922] border border-[#272d3e] rounded-3xl p-6 max-w-lg w-full shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#161922] border border-[#272d3e] rounded-3xl p-6 max-w-lg w-full relative">
             <div className="flex items-center justify-between pb-3 border-b border-[#212635]">
               <h3 className="text-base font-bold text-white">Chỉnh Sửa Thông Tin Tác Phẩm</h3>
               <button 
@@ -516,8 +516,8 @@ export const SCR09_CreatorStudio = () => {
 
       {/* Delete Confirmation Modal */}
       {deleteConfirmId && (
-        <div onClick={(event) => event.target === event.currentTarget && setDeleteConfirmId(null)} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#181418] border border-rose-500/40 rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4">
+        <div onClick={(event) => event.target === event.currentTarget && setDeleteConfirmId(null)} className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#181418] border border-rose-500/40 rounded-3xl p-6 max-w-sm w-full text-center space-y-4">
             <div className="w-12 h-12 rounded-full bg-rose-950/80 flex items-center justify-center mx-auto text-rose-400">
               <AlertTriangle className="w-6 h-6" />
             </div>
@@ -542,7 +542,7 @@ export const SCR09_CreatorStudio = () => {
               <button
                 onClick={() => handleSoftDelete(deleteConfirmId)}
                 disabled={isDeleting}
-                className="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-xs font-bold text-white shadow-md disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                className="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-xs font-bold text-white disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
               >
                 {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>Xác nhận xóa</span>

@@ -290,7 +290,7 @@ export const SCR08_CreatorUpload = () => {
         </p>
         <button
           onClick={() => navigate(ROUTES.PROFILE)}
-          className="px-6 py-2.5 rounded-xl bg-[#2fd17b] text-black font-extrabold text-xs shadow-brand-glow"
+          className="px-6 py-2.5 rounded-xl bg-[#2fd17b] text-black font-extrabold text-xs"
         >
           Đến Trang Cá Nhân
         </button>
@@ -670,7 +670,7 @@ export const SCR08_CreatorUpload = () => {
               className={`flex items-center justify-center gap-3 p-3.5 rounded-xl border text-xs font-bold transition-all disabled:opacity-60
                 ${
                   trackType === 'music'
-                    ? 'bg-[#152e22] border-[#2fd17b] text-[#2fd17b] shadow-sm'
+                    ? 'bg-[#152e22] border-[#2fd17b] text-[#2fd17b]'
                     : 'bg-[#1a1e28] border-[#262c3b] text-gray-400 hover:text-white'
                 }`}
             >
@@ -689,7 +689,7 @@ export const SCR08_CreatorUpload = () => {
               className={`flex items-center justify-center gap-3 p-3.5 rounded-xl border text-xs font-bold transition-all disabled:opacity-60
                 ${
                   trackType === 'podcast'
-                    ? 'bg-purple-950/60 border-purple-500 text-purple-300 shadow-sm'
+                    ? 'bg-purple-950/60 border-purple-500 text-purple-300'
                     : 'bg-[#1a1e28] border-[#262c3b] text-gray-400 hover:text-white'
                 }`}
             >
@@ -825,7 +825,7 @@ export const SCR08_CreatorUpload = () => {
               <img
                 src={coverPreviewUrl || DEFAULT_COVER_PATH}
                 alt="Xem trước ảnh bìa"
-                className="w-24 h-24 rounded-xl object-cover border border-[#2a3040] shadow-md flex-shrink-0 bg-[#1a1e28]"
+                className="w-24 h-24 rounded-xl object-cover border border-[#2a3040] flex-shrink-0 bg-[#1a1e28]"
               />
               <div className="overflow-hidden flex-1 space-y-1.5">
                 <p className="text-xs font-bold text-white flex items-center gap-1.5">
@@ -1127,7 +1127,7 @@ export const SCR08_CreatorUpload = () => {
           <button
             type="submit"
             disabled={isUploading || isGenresLoading || genres.length === 0}
-            className="px-7 py-3 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] disabled:opacity-50 text-black font-extrabold text-xs shadow-brand-glow transition-all flex items-center gap-2"
+            className="px-7 py-3 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] disabled:opacity-50 text-black font-extrabold text-xs transition-colors flex items-center gap-2"
           >
             {isUploading ? (
               <>

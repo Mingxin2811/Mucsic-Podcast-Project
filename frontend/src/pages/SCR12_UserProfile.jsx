@@ -350,7 +350,7 @@ export const SCR12_UserProfile = () => {
         </p>
         <button
           onClick={() => openModal('login')}
-          className="px-6 py-2.5 rounded-xl bg-[#2fd17b] text-black font-extrabold text-xs shadow-brand-glow"
+          className="px-6 py-2.5 rounded-xl bg-[#2fd17b] text-black font-extrabold text-xs"
         >
           Đăng nhập ngay
         </button>
@@ -577,13 +577,13 @@ export const SCR12_UserProfile = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column: Account Info Card */}
-        <div className="bg-[#141720] border border-[#212634] rounded-3xl p-6 shadow-md space-y-6 h-fit">
+        <div className="bg-[#141720] border border-[#212634] rounded-3xl p-6 space-y-6 h-fit">
           <div className="text-center space-y-3">
             <div className="relative w-24 h-24 mx-auto group">
               <UserAvatar
                 src={avatarSrc}
                 alt={currentUser.username}
-                className="w-full h-full rounded-full border-2 border-[#2fd17b]/60 shadow-lg"
+                className="w-full h-full rounded-full border-2 border-[#2fd17b]/60"
                 iconClassName="w-10 h-10 text-[#2fd17b]"
               />
               <button
@@ -592,7 +592,7 @@ export const SCR12_UserProfile = () => {
                 disabled={isAvatarBusy}
                 title="Chọn ảnh đại diện mới"
                 aria-label="Chọn ảnh đại diện mới"
-                className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#2fd17b] hover:bg-[#28b86c] text-black border-2 border-[#141720] shadow-md flex items-center justify-center transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#2fd17b] hover:bg-[#28b86c] text-black border-2 border-[#141720] flex items-center justify-center transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isUploadingAvatar ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -701,7 +701,7 @@ export const SCR12_UserProfile = () => {
 
         {/* Right Column: Creator Hub + History */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-[#141720] border border-[#212634] rounded-3xl p-6 sm:p-8 shadow-md">
+          <div className="bg-[#141720] border border-[#212634] rounded-3xl p-6 sm:p-8">
             <div className="pb-4 border-b border-[#1f2433] mb-6">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-[#2fd17b]" />
@@ -737,7 +737,7 @@ export const SCR12_UserProfile = () => {
                 {/* CASE 1: Role = creator (approved Creator) */}
                 {isCreatorRole && (
                   <div className="space-y-6">
-                    <div className="p-5 rounded-2xl bg-gradient-to-r from-[#142e22] to-[#121f1a] border border-[#2fd17b]/40 space-y-2">
+                    <div className="p-5 rounded-2xl bg-[#142e22] border border-[#2fd17b]/30 space-y-2">
                       <div className="flex items-center gap-2 text-[#2fd17b] font-bold text-sm">
                         <CheckCircle2 className="w-5 h-5" />
                         <span>Kênh Nhà Sáng Tạo Đã Được Phê Duyệt</span>
@@ -1062,7 +1062,7 @@ export const SCR12_UserProfile = () => {
                       <button
                         type="submit"
                         disabled={isSubmittingApp}
-                        className="w-full py-3 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs shadow-brand-glow transition-all inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                        className="w-full py-3 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-60"
                       >
                         {isSubmittingApp ? (
                           <>
@@ -1085,7 +1085,7 @@ export const SCR12_UserProfile = () => {
           </div>
 
           {/* Application History Section (GET /api/creator-applications/me) */}
-          <div className="bg-[#141720] border border-[#212634] rounded-3xl p-6 sm:p-8 shadow-md space-y-5">
+          <div className="bg-[#141720] border border-[#212634] rounded-3xl p-6 sm:p-8 space-y-5">
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#1f2433]">
               <div className="flex items-center gap-2">
                 <History className="w-5 h-5 text-[#2fd17b]" />

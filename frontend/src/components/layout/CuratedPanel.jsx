@@ -3,9 +3,10 @@ import { Heart, Sparkles, Loader2, RefreshCw } from 'lucide-react';
 import { useAudioPlayer } from '../../contexts/AudioPlayerContext';
 import { useMusic } from '../../contexts/MusicContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { SoundwaveOverlay } from '../common/SoundwaveOverlay';
 
 export const CuratedPanel = () => {
-  const { currentTrack, playTrack, formatTime } = useAudioPlayer();
+  const { currentTrack, isPlaying, playTrack, formatTime } = useAudioPlayer();
   const {
     trendingTracks,
     isLoadingTrending,
@@ -43,15 +44,15 @@ export const CuratedPanel = () => {
           Chưa có tác phẩm nào được phát hành.
         </div>
       ) : (
-        <div className="relative rounded-2xl overflow-hidden bg-[#181b24] border border-[#242938] p-3 shadow-lg group">
+        <div className="relative rounded-2xl overflow-hidden bg-[#181b24] border border-[#242938] p-3 group">
           <div className="relative aspect-square rounded-xl overflow-hidden mb-3">
             <img
               src={featuredTrack.cover_image_path}
               alt={featuredTrack.title}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex items-end p-3">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#2fd17b] bg-black/60 px-2 py-0.5 rounded-full border border-[#2fd17b]/30">
+            <div className="absolute inset-0 flex items-end p-3">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#2fd17b] bg-black/80 px-2 py-0.5 rounded-full border border-[#2fd17b]/30">
                 Nổi bật
               </span>
             </div>
@@ -103,6 +104,7 @@ export const CuratedPanel = () => {
           <div className="space-y-1.5">
             {curatedTracks.map((track) => {
               const isCurrent = currentTrack?.id === track.id;
+              const isItemPlaying = isCurrent && isPlaying;
               return (
                 <div
                   key={track.id}
@@ -121,13 +123,7 @@ export const CuratedPanel = () => {
                         alt={track.title}
                         className="w-full h-full object-cover"
                       />
-                      {isCurrent && (
-                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center gap-0.5">
-                          <span className="w-1 bg-[#2fd17b] rounded-full animate-soundwave-1" />
-                          <span className="w-1 bg-[#2fd17b] rounded-full animate-soundwave-2" />
-                          <span className="w-1 bg-[#2fd17b] rounded-full animate-soundwave-3" />
-                        </div>
-                      )}
+                      {isItemPlaying && <SoundwaveOverlay />}
                     </div>
 
                     <div className="overflow-hidden">

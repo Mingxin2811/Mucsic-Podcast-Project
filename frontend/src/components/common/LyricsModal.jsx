@@ -108,15 +108,15 @@ export const LyricsModal = () => {
   const showErrorState = Boolean(detailError) && (detailErrorStatus === 404 || !hasExistingContent);
 
   return (
-    <div onClick={(event) => event.target === event.currentTarget && setShowLyricsModal(false)} className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-in fade-in">
-      <div className="bg-[#141720] border border-[#262c3d] rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+    <div onClick={(event) => event.target === event.currentTarget && setShowLyricsModal(false)} className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 sm:p-6 animate-in fade-in">
+      <div className="bg-[#141720] border border-[#262c3d] rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="p-6 border-b border-[#212635] flex items-center justify-between bg-[#181c26]">
           <div className="flex items-center gap-4 min-w-0">
             <img
               src={displayTrack.cover_image_path}
               alt={displayTrack.title}
-              className="w-14 h-14 rounded-2xl object-cover border border-[#2b3345] shadow-md flex-shrink-0"
+              className="w-14 h-14 rounded-2xl object-cover border border-[#2b3345] flex-shrink-0"
             />
             <div className="min-w-0">
               <div className="flex items-center gap-2">

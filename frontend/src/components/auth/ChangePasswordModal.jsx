@@ -252,7 +252,7 @@ export const ChangePasswordModal = ({ isOpen, onClose }) => {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-[12px] bg-[#2fd17b] px-4 py-2.5 text-[13px] font-bold text-[#0b1b12] shadow-sm transition hover:bg-[#28b86c] disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-[12px] bg-[#2fd17b] px-4 py-2.5 text-[13px] font-bold text-[#0b1b12] transition hover:bg-[#28b86c] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? (
             <>

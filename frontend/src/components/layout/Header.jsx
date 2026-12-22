@@ -44,35 +44,35 @@ export const Header = () => {
   };
 
   return (
-    <header className="h-20 bg-[#0e1015]/90 backdrop-blur-md border-b border-[#1c202a] px-8 flex items-center justify-between gap-6 sticky top-0 z-10 select-none">
+    <header className="h-20 bg-[#0e1015] border-b border-[#1c202a] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-4 lg:gap-6 sticky top-0 z-30 select-none">
       {/* Left: Breadcrumbs */}
-      <div className="flex items-center gap-2 text-sm text-gray-400">
+      <div className="hidden md:flex items-center gap-2 text-sm text-gray-400 flex-shrink-0 whitespace-nowrap">
         <button
           onClick={() => navigate(ROUTES.HOME)}
-          className="hover:text-white transition-colors"
+          className="hover:text-white transition-colors hidden lg:inline"
         >
           Trang chủ
         </button>
-        <ChevronRight className="w-3.5 h-3.5 text-gray-600" />
+        <ChevronRight className="w-3.5 h-3.5 text-gray-600 hidden lg:block" />
         <span className="text-white font-medium bg-[#1a1e27] px-3 py-1 rounded-full text-xs border border-[#272d3b]">
           {breadcrumb}
         </span>
       </div>
 
       {/* Center: Search Bar */}
-      <form onSubmit={handleSearchSubmit} className="flex-1 max-w-xl relative">
+      <form onSubmit={handleSearchSubmit} className="flex-1 min-w-0 max-w-xl relative">
         <div className="relative flex items-center">
-          <Search className="w-4 h-4 text-gray-400 absolute left-4 pointer-events-none" />
+          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 sm:left-4 pointer-events-none" />
           <input
             type="text"
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
             placeholder="Bạn muốn nghe bài hát, nghệ sĩ hay podcast nào?..."
-            className="w-full bg-[#161922] hover:bg-[#1a1e2a] focus:bg-[#1b202e] text-sm text-white placeholder-gray-500 pl-11 pr-12 py-2.5 rounded-full border border-[#242938] focus:border-[#2fd17b]/60 focus:ring-1 focus:ring-[#2fd17b]/40 outline-none transition-all duration-200"
+            className="w-full bg-[#161922] hover:bg-[#1a1e2a] focus:bg-[#1b202e] text-sm text-white placeholder-gray-500 pl-10 sm:pl-11 pr-4 sm:pr-20 py-2.5 rounded-full border border-[#242938] focus:border-[#2fd17b]/60 focus:ring-1 focus:ring-[#2fd17b]/40 outline-none transition-all duration-200"
           />
           <button
             type="submit"
-            className="absolute right-3 text-xs bg-[#242938] hover:bg-[#2fd17b] hover:text-black text-gray-300 px-2.5 py-1 rounded-full transition-colors"
+            className="hidden sm:inline-flex absolute right-3 text-xs bg-[#242938] hover:bg-[#2fd17b] hover:text-black text-gray-300 px-2.5 py-1 rounded-full transition-colors"
           >
             Enter
           </button>
@@ -80,7 +80,7 @@ export const Header = () => {
       </form>
 
       {/* Right Actions */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
         {/* Notifications */}
         <div className="relative">
           <button
@@ -116,7 +116,7 @@ export const Header = () => {
             </button>
 
             {showAccountMenu && (
-              <div className="absolute right-0 mt-2 w-64 bg-[#181b24] rounded-2xl shadow-card-glow border border-[#292f40] py-2 z-50 text-xs">
+              <div className="absolute right-0 mt-2 w-64 bg-[#181b24] rounded-2xl border border-[#292f40] py-2 z-50 text-xs">
                 <div className="px-4 py-2.5 border-b border-[#242938]">
                   <p className="font-semibold text-white truncate">{currentUser.username}</p>
                   <p className="text-[11px] text-gray-400 truncate">{currentUser.email}</p>

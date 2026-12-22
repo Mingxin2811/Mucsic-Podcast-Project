@@ -127,7 +127,7 @@ export const SCR02_Search = () => {
           placeholder="Nhập tên tác phẩm hoặc nghệ sĩ / host..."
           aria-label="Từ khóa tìm kiếm"
           aria-invalid={Boolean(keywordError)}
-          className="w-full bg-[#161922] hover:bg-[#1a1e28] focus:bg-[#1b202c] text-sm text-white placeholder-gray-500 pl-12 pr-10 py-3.5 rounded-2xl border border-[#262c3c] focus:border-[#2fd17b] focus:outline-none transition-all shadow-inner"
+          className="w-full bg-[#161922] hover:bg-[#1a1e28] focus:bg-[#1b202c] text-sm text-white placeholder-gray-500 pl-12 pr-10 py-3.5 rounded-2xl border border-[#262c3c] focus:border-[#2fd17b] focus:outline-none transition-colors"
         />
         {searchQuery && <button aria-label="Xóa từ khóa" onClick={() => updateSearch('')} className="absolute right-3.5 top-3.5 text-gray-400 hover:text-white"><X className="w-5 h-5" /></button>}
         {keywordError && <p role="alert" className="text-xs text-rose-400 mt-2">{keywordError}</p>}
@@ -136,7 +136,7 @@ export const SCR02_Search = () => {
       <div className="space-y-3">
         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
           {[{ id: 'all', name: 'Tất cả thể loại' }, ...genres].map((genre) => (
-            <button key={genre.id} onClick={() => changeFilter(setSelectedGenreId, String(genre.id))} className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${selectedGenreId === String(genre.id) ? 'bg-[#525252] text-white font-extrabold shadow-sm' : 'bg-[#181c26] text-gray-400 hover:text-white hover:bg-[#202534] border border-[#252b3b]'}`}>
+            <button key={genre.id} onClick={() => changeFilter(setSelectedGenreId, String(genre.id))} className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${selectedGenreId === String(genre.id) ? 'bg-[#525252] text-white font-extrabold' : 'bg-[#181c26] text-gray-400 hover:text-white hover:bg-[#202534] border border-[#252b3b]'}`}>
               {genre.name}
             </button>
           ))}

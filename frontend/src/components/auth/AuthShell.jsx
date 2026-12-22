@@ -39,22 +39,18 @@ export const AuthShell = ({
         className="pointer-events-none fixed inset-0 h-full w-full object-cover object-center select-none"
       />
 
-      {/* Harmonized deep teal-ocean gradient & soft emerald ambient glow */}
+      {/* Flat dark scrim over wave background */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at 76% 24%, rgba(47, 209, 123, 0.14) 0%, transparent 48%), linear-gradient(155deg, rgba(10, 29, 43, 0.34) 0%, rgba(18, 54, 52, 0.2) 50%, rgba(7, 23, 30, 0.42) 100%)',
-        }}
+        className="pointer-events-none fixed inset-0 bg-[#0a1d2b]/55"
       />
 
       {/* Top-left Soundwave Brand Header (Figma SCR06 / SCR07 / SCR11) */}
       <div className="fixed left-5 top-5 z-10 flex h-10 items-center gap-2.5 select-none sm:left-10 sm:top-8">
-        <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[11px] bg-[#2fd17b] font-bold text-[#07160d] shadow-[0_6px_20px_rgba(47,209,123,0.4)]">
+        <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[11px] bg-[#2fd17b] font-bold text-[#07160d]">
           S
         </span>
-        <span className="font-['Plus_Jakarta_Sans'] text-[14px] font-bold tracking-[0.04em] text-white/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.35)]">
+        <span className="font-['Plus_Jakarta_Sans'] text-[14px] font-bold tracking-[0.04em] text-white/95">
           SOUNDWAVE
         </span>
       </div>

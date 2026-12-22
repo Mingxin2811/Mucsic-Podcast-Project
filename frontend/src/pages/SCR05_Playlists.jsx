@@ -27,6 +27,7 @@ import {
 import { DEFAULT_COVER_PATH, fetchTrackDetail, normalizeApiTrack } from '../api/services/tracks';
 import { PlaylistCover, extractPlaylistCoverImages } from '../components/common/PlaylistCover';
 import { ROUTES, buildPath } from '../router/routes';
+import { SoundwaveBars } from '../components/common/SoundwaveOverlay';
 
 function validatePlaylistInput(title, description) {
   const trimmedTitle = typeof title === 'string' ? title.trim() : '';
@@ -346,7 +347,7 @@ export const SCR05_Playlists = () => {
         <button
           type="button"
           onClick={() => openModal('login')}
-          className="px-6 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs shadow-brand-glow transition-all"
+          className="px-6 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs transition-colors"
         >
           Đăng nhập ngay
         </button>
@@ -556,7 +557,7 @@ export const SCR05_Playlists = () => {
           onClick={() => handleSwitchTab('playlists')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
             !isFavoritesTab
-              ? 'bg-[#2fd17b] text-black shadow-brand-glow'
+              ? 'bg-[#2fd17b] text-black'
               : 'text-gray-400 hover:text-white hover:bg-[#1d2230]'
           }`}
         >
@@ -576,7 +577,7 @@ export const SCR05_Playlists = () => {
           onClick={() => handleSwitchTab('favorites')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
             isFavoritesTab
-              ? 'bg-rose-500 text-white shadow-sm'
+              ? 'bg-rose-500 text-white'
               : 'text-gray-400 hover:text-white hover:bg-[#1d2230]'
           }`}
         >
@@ -621,7 +622,7 @@ export const SCR05_Playlists = () => {
               <button
                 type="button"
                 onClick={() => navigate(ROUTES.HOME)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs shadow-brand-glow transition-all"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs transition-colors"
               >
                 Khám phá ngay
               </button>
@@ -647,8 +648,8 @@ export const SCR05_Playlists = () => {
           ) : (
             <>
               {/* Favorites Hero Card */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-end gap-6 bg-gradient-to-br from-rose-950/40 via-[#151822] to-[#151822] border border-rose-500/20 rounded-3xl p-6 shadow-xl">
-                <div className="w-36 h-36 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center border border-rose-400/30 shadow-lg flex-shrink-0">
+              <div className="flex flex-col sm:flex-row items-start sm:items-end gap-6 bg-[#151822] border border-[#242938] rounded-3xl p-6">
+                <div className="w-36 h-36 rounded-2xl bg-[#2a1720] flex items-center justify-center border border-rose-500/30 flex-shrink-0">
                   <Heart className="w-16 h-16 text-white fill-white" />
                 </div>
 
@@ -694,7 +695,7 @@ export const SCR05_Playlists = () => {
               </div>
 
               {/* Favorites Tracks Table */}
-              <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden shadow-md">
+              <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden">
                 <div className="grid grid-cols-12 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 border-b border-[#1f2433]">
                   <span className="col-span-1 text-center">#</span>
                   <span className="col-span-6 sm:col-span-5">Tác phẩm</span>
@@ -727,15 +728,20 @@ export const SCR05_Playlists = () => {
                                 if (isCurrent) togglePlay();
                                 else playTrack(track, favoriteTracks);
                               }}
-                              className="text-xs font-bold text-gray-400 group-hover:text-white flex items-center justify-center"
+                              className="text-xs font-bold text-gray-400 group-hover:text-white flex items-center justify-center min-w-[20px] min-h-[20px]"
                               title={isItemPlaying ? 'Tạm dừng' : 'Phát tác phẩm này'}
                               aria-label={isItemPlaying ? `Tạm dừng ${track.title}` : `Phát ${track.title}`}
                             >
-                              <span className="group-hover:hidden">{idx + 1}</span>
                               {isItemPlaying ? (
-                                <Pause className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                                <>
+                                  <SoundwaveBars className="group-hover:hidden" />
+                                  <Pause className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                                </>
                               ) : (
-                                <Play className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                                <>
+                                  <span className="group-hover:hidden">{idx + 1}</span>
+                                  <Play className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                                </>
                               )}
                             </button>
                           </div>
@@ -828,7 +834,7 @@ export const SCR05_Playlists = () => {
                 setCreateError('');
                 setShowCreateModal(true);
               }}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs shadow-brand-glow transition-all"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] text-black font-extrabold text-xs transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Tạo Playlist Mới</span>
@@ -922,11 +928,11 @@ export const SCR05_Playlists = () => {
       ) : activePlaylist ? (
         <>
           {/* Active Playlist Hero Card */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-end gap-6 bg-[#151822] border border-[#242938] rounded-3xl p-6 shadow-xl relative overflow-hidden">
+          <div className="flex flex-col sm:flex-row items-start sm:items-end gap-6 bg-[#151822] border border-[#242938] rounded-3xl p-6 relative overflow-hidden">
             <PlaylistCover
               playlist={activePlaylist}
               coverImages={extractPlaylistCoverImages(playlistTracks)}
-              className="w-36 h-36 rounded-2xl border border-[#2a3040] shadow-md"
+              className="w-36 h-36 rounded-2xl border border-[#2a3040]"
               iconClassName="w-14 h-14"
             />
 
@@ -953,7 +959,7 @@ export const SCR05_Playlists = () => {
                   type="button"
                   onClick={() => handlePlayAll(false)}
                   disabled={playlistTracks.length === 0}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] disabled:opacity-50 text-black font-extrabold text-xs shadow-brand-glow transition-all"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] disabled:opacity-50 text-black font-extrabold text-xs transition-colors"
                 >
                   <Play className="w-4 h-4 fill-black" />
                   <span>Phát tất cả</span>
@@ -1006,7 +1012,7 @@ export const SCR05_Playlists = () => {
           )}
 
           {/* Playlist Tracks Table */}
-          <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden shadow-md">
+          <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden">
             <div className="grid grid-cols-12 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 border-b border-[#1f2433]">
               <span className="col-span-1 text-center">#</span>
               <span className="col-span-6 sm:col-span-5">Tác phẩm</span>
@@ -1047,15 +1053,20 @@ export const SCR05_Playlists = () => {
                             if (isCurrent) togglePlay();
                             else playTrack(track, playlistTracks);
                           }}
-                          className="text-xs font-bold text-gray-400 group-hover:text-white flex items-center justify-center"
+                          className="text-xs font-bold text-gray-400 group-hover:text-white flex items-center justify-center min-w-[20px] min-h-[20px]"
                           title={isItemPlaying ? 'Tạm dừng' : 'Phát tác phẩm này'}
                           aria-label={isItemPlaying ? `Tạm dừng ${track.title}` : `Phát ${track.title}`}
                         >
-                          <span className="group-hover:hidden">{idx + 1}</span>
                           {isItemPlaying ? (
-                            <Pause className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                            <>
+                              <SoundwaveBars className="group-hover:hidden" />
+                              <Pause className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                            </>
                           ) : (
-                            <Play className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                            <>
+                              <span className="group-hover:hidden">{idx + 1}</span>
+                              <Play className="w-4 h-4 text-[#2fd17b] fill-current hidden group-hover:block" />
+                            </>
                           )}
                         </button>
                       </div>
@@ -1148,8 +1159,8 @@ export const SCR05_Playlists = () => {
 
       {/* Create Playlist Modal Dialog */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#161922] border border-[#272d3e] rounded-3xl p-6 max-w-md w-full shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#161922] border border-[#272d3e] rounded-3xl p-6 max-w-md w-full relative">
             <div className="flex items-center justify-between pb-3 border-b border-[#212635]">
               <h3 className="text-base font-bold text-white">Tạo Danh Sách Phát Mới</h3>
               <button
@@ -1216,7 +1227,7 @@ export const SCR05_Playlists = () => {
                 <button
                   type="submit"
                   disabled={isCreating}
-                  className="flex-1 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] disabled:opacity-50 text-xs font-extrabold text-black shadow-brand-glow inline-flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] disabled:opacity-50 text-xs font-extrabold text-black inline-flex items-center justify-center gap-1.5"
                 >
                   {isCreating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>Tạo Playlist</span>
@@ -1229,8 +1240,8 @@ export const SCR05_Playlists = () => {
 
       {/* Edit Playlist Modal Dialog */}
       {showEditModal && activePlaylist && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#161922] border border-[#272d3e] rounded-3xl p-6 max-w-md w-full shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#161922] border border-[#272d3e] rounded-3xl p-6 max-w-md w-full relative">
             <div className="flex items-center justify-between pb-3 border-b border-[#212635]">
               <h3 className="text-base font-bold text-white">Chỉnh Sửa Playlist</h3>
               <button
@@ -1296,7 +1307,7 @@ export const SCR05_Playlists = () => {
                 <button
                   type="submit"
                   disabled={isUpdating}
-                  className="flex-1 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] disabled:opacity-50 text-xs font-extrabold text-black shadow-brand-glow inline-flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 rounded-xl bg-[#2fd17b] hover:bg-[#28b86c] disabled:opacity-50 text-xs font-extrabold text-black inline-flex items-center justify-center gap-1.5"
                 >
                   {isUpdating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>Lưu thay đổi</span>
@@ -1309,8 +1320,8 @@ export const SCR05_Playlists = () => {
 
       {/* Delete Playlist Confirmation Modal */}
       {showDeleteModal && activePlaylist && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#161922] border border-[#272d3e] rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#161922] border border-[#272d3e] rounded-3xl p-6 max-w-sm w-full space-y-4">
             <h3 className="text-base font-bold text-white">Xác nhận xóa playlist</h3>
             <p className="text-xs text-gray-400 leading-relaxed">
               Bạn có chắc muốn xóa playlist <strong className="text-white">"{activePlaylist.title}"</strong>?

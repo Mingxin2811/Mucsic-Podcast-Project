@@ -713,7 +713,7 @@ export const SCR10_AdminPortal = () => {
           onClick={() => setActiveTab('tab1')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all
             ${activeTab === 'tab1' 
-              ? 'bg-[#525252] text-white shadow-md border border-[#686868]' 
+              ? 'bg-[#525252] text-white border border-[#686868]' 
               : 'bg-[#181c26] text-gray-400 hover:text-white border border-[#262c3b]'}`}
         >
           <UserCheck className="w-4 h-4" />
@@ -729,7 +729,7 @@ export const SCR10_AdminPortal = () => {
           onClick={() => setActiveTab('tab2')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all
             ${activeTab === 'tab2' 
-              ? 'bg-[#525252] text-white shadow-md border border-[#686868]' 
+              ? 'bg-[#525252] text-white border border-[#686868]' 
               : 'bg-[#181c26] text-gray-400 hover:text-white border border-[#262c3b]'}`}
         >
           <Users className="w-4 h-4" />
@@ -740,7 +740,7 @@ export const SCR10_AdminPortal = () => {
           onClick={() => setActiveTab('tab3')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all
             ${activeTab === 'tab3' 
-              ? 'bg-[#525252] text-white shadow-md border border-[#686868]' 
+              ? 'bg-[#525252] text-white border border-[#686868]' 
               : 'bg-[#181c26] text-gray-400 hover:text-white border border-[#262c3b]'}`}
         >
           <FileX className="w-4 h-4" />
@@ -794,7 +794,7 @@ export const SCR10_AdminPortal = () => {
             </div>
           )}
 
-          <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden shadow-md">
+          <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden">
             <div className="grid grid-cols-12 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 border-b border-[#1f2433]">
               <span className="col-span-3">Hồ sơ & Người nộp</span>
               <span className="col-span-3">Nghệ danh / Kênh</span>
@@ -919,12 +919,12 @@ export const SCR10_AdminPortal = () => {
       {/* Reject Reason Modal */}
       {rejectTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="reject-modal-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-[#262c3b] bg-[#141720] p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#262c3b] bg-[#141720] p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h4 id="reject-modal-title" className="text-base font-bold text-white">
@@ -1158,7 +1158,7 @@ export const SCR10_AdminPortal = () => {
             </div>
           )}
 
-          <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden shadow-md">
+          <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden">
             <div className="grid grid-cols-12 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 border-b border-[#1f2433]">
               <span className="col-span-4">Tài khoản</span>
               <span className="col-span-3">Vai trò & Kênh</span>
@@ -1309,12 +1309,12 @@ export const SCR10_AdminPortal = () => {
       {/* Ban / Unban Confirmation Modal */}
       {statusTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="user-status-modal-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-[#262c3b] bg-[#141720] p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#262c3b] bg-[#141720] p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h4 id="user-status-modal-title" className="text-base font-bold text-white">
@@ -1413,12 +1413,12 @@ export const SCR10_AdminPortal = () => {
       {/* Moderation Confirmation Modal */}
       {moderationTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="moderation-modal-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-[#141720] p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-2xl border border-rose-500/40 bg-[#141720] p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h4 id="moderation-modal-title" className="text-base font-bold text-white">
@@ -1641,7 +1641,7 @@ export const SCR10_AdminPortal = () => {
             </div>
           )}
 
-          <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden shadow-md">
+          <div className="bg-[#141720] border border-[#212634] rounded-2xl overflow-hidden">
             <div className="grid grid-cols-12 px-5 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-500 border-b border-[#1f2433]">
               <span className="col-span-5">Tác phẩm & Nghệ sĩ</span>
               <span className="col-span-3">Thể loại & Loại</span>

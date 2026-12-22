@@ -53,12 +53,12 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
   const isPodcast = currentTrack.track_type === 'podcast';
 
   return (
-    <footer className="fixed bottom-0 left-0 right-0 h-24 bg-[#0d0f14]/95 backdrop-blur-xl border-t border-[#1f2430] z-40 px-6 flex items-center justify-between shadow-player select-none">
+    <footer className="fixed bottom-0 left-0 right-0 h-24 bg-[#0d0f14] border-t border-[#1f2430] z-40 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 select-none">
       {/* Left: Track Information */}
-      <div className="flex items-center gap-3.5 w-1/4 min-w-[200px]">
+      <div className="flex items-center gap-2.5 sm:gap-3.5 w-auto sm:w-1/4 min-w-0 max-w-[36%] sm:max-w-none">
         <div 
           onClick={() => onOpenTrackDetail && onOpenTrackDetail(currentTrack.id)}
-          className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#1e222d] border border-[#2a3040] flex-shrink-0 cursor-pointer group shadow-md"
+          className="relative w-14 h-14 rounded-xl overflow-hidden bg-[#1e222d] border border-[#2a3040] flex-shrink-0 cursor-pointer group"
         >
           <img 
             src={currentTrack.cover_image_path} 
@@ -101,9 +101,9 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
       </div>
 
       {/* Center: Playback Controls & Scrubber */}
-      <div className="flex flex-col items-center justify-center flex-1 max-w-2xl px-4">
+      <div className="flex flex-col items-center justify-center flex-1 min-w-0 max-w-2xl px-1 sm:px-4">
         {/* Control Buttons */}
-        <div className="flex items-center gap-4 mb-2">
+        <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-4 mb-2">
           {/* Shuffle */}
           <button
             onClick={toggleShuffle}
@@ -117,7 +117,7 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
             onClick={() => skip15(-15)}
             title="Lùi lại 15 giây"
             aria-label="Lùi lại 15 giây"
-            className="p-1.5 text-gray-300 hover:text-white transition-colors flex items-center text-xs font-semibold"
+            className="hidden sm:flex p-1.5 text-gray-300 hover:text-white transition-colors items-center text-xs font-semibold"
           >
             <RotateCcw className="w-4 h-4" />
             <span className="text-[10px] ml-0.5">15s</span>
@@ -136,7 +136,7 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
           <button
             onClick={togglePlay}
             title={isPlaying ? 'Tạm dừng' : 'Phát'}
-            className="w-10 h-10 rounded-full bg-white hover:bg-[#2fd17b] text-black flex items-center justify-center shadow-md transition-all duration-200 hover:scale-105 active:scale-95"
+            className="w-10 h-10 rounded-full bg-white hover:bg-[#2fd17b] text-black flex items-center justify-center transition-colors duration-200 active:scale-95"
           >
             {isPlaying ? (
               <Pause className="w-5 h-5 fill-black" />
@@ -158,7 +158,7 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
             onClick={() => skip15(15)}
             title="Tua tới 15 giây"
             aria-label="Tua tới 15 giây"
-            className="p-1.5 text-gray-300 hover:text-white transition-colors flex items-center text-xs font-semibold"
+            className="hidden sm:flex p-1.5 text-gray-300 hover:text-white transition-colors items-center text-xs font-semibold"
           >
             <RotateCw className="w-4 h-4" />
             <span className="text-[10px] ml-0.5">15s</span>
@@ -182,17 +182,16 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
           </span>
 
           <div className="relative flex-1 flex items-center group cursor-pointer">
-            {/* Custom Background Track */}
+            <div className="pointer-events-none absolute left-0 right-0 h-1 rounded-full bg-[#262b3a] overflow-hidden">
+              <div className="h-full bg-[#2fd17b]" style={{ width: `${progressPercent}%` }} />
+            </div>
             <input
               type="range"
               min={0}
               max={duration || 100}
               value={currentTime}
               onChange={(e) => seek(Number(e.target.value))}
-              className="w-full h-1 bg-[#262b3a] rounded-lg appearance-none cursor-pointer focus:outline-none"
-              style={{
-                background: `linear-gradient(to right, #2fd17b 0%, #2fd17b ${progressPercent}%, #262b3a ${progressPercent}%, #262b3a 100%)`
-              }}
+              className="relative z-10 w-full h-1 bg-transparent rounded-lg appearance-none cursor-pointer focus:outline-none"
             />
           </div>
 
@@ -203,15 +202,15 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
       </div>
 
       {/* Right: Actions, Lyrics, Add Playlist, Volume */}
-      <div className="flex items-center justify-end gap-3 w-1/4 min-w-[200px]">
+      <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 lg:gap-3 w-auto sm:w-1/4 flex-shrink-0">
         {/* Lyrics Button */}
         <button
           onClick={() => setShowLyricsModal(true)}
           title="Lời bài hát & Show notes"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#181c26] hover:bg-[#222736] border border-[#262c3d] text-xs font-medium text-gray-300 hover:text-[#2fd17b] transition-colors"
+          className="flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-xl bg-[#181c26] hover:bg-[#222736] border border-[#262c3d] text-xs font-medium text-gray-300 hover:text-[#2fd17b] transition-colors whitespace-nowrap flex-shrink-0"
         >
-          <FileText className="w-3.5 h-3.5 text-[#2fd17b]" />
-          <span>Lời bài hát</span>
+          <FileText className="w-3.5 h-3.5 text-[#2fd17b] flex-shrink-0" />
+          <span className="hidden lg:inline">Lời bài hát</span>
         </button>
 
         {/* Add to Playlist Button [+] */}
@@ -235,7 +234,7 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
             {playbackRate}x
           </button>
           {showSpeedOptions && (
-            <div className="absolute right-full mr-2 bottom-0 z-50 flex items-center gap-1 p-1.5 rounded-xl bg-[#161922] border border-[#2b3245] shadow-xl" role="group" aria-label="Chọn tốc độ phát">
+            <div className="absolute right-full mr-2 bottom-0 z-50 flex items-center gap-1 p-1.5 rounded-xl bg-[#161922] border border-[#2b3245]" role="group" aria-label="Chọn tốc độ phát">
               {[0.5, 1, 1.25, 1.5].map((speed) => (
                 <button
                   key={speed}
@@ -258,18 +257,20 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
               <Volume2 className="w-4 h-4" />
             )}
           </button>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={isMuted ? 0 : volume}
-            onChange={(e) => setVolume(parseFloat(e.target.value))}
-            className="w-20 h-1 bg-[#262b3a] rounded-lg cursor-pointer"
-            style={{
-              background: `linear-gradient(to right, #2fd17b 0%, #2fd17b ${(isMuted ? 0 : volume) * 100}%, #262b3a ${(isMuted ? 0 : volume) * 100}%, #262b3a 100%)`
-            }}
-          />
+          <div className="hidden md:flex relative w-16 lg:w-20 items-center">
+            <div className="pointer-events-none absolute left-0 right-0 h-1 rounded-full bg-[#262b3a] overflow-hidden">
+              <div className="h-full bg-[#2fd17b]" style={{ width: `${(isMuted ? 0 : volume) * 100}%` }} />
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value={isMuted ? 0 : volume}
+              onChange={(e) => setVolume(parseFloat(e.target.value))}
+              className="relative z-10 w-full h-1 bg-transparent rounded-lg cursor-pointer"
+            />
+          </div>
         </div>
       </div>
     </footer>
