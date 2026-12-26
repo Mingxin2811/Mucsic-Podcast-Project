@@ -62,3 +62,5 @@ Cùng ngày 17/12/2026, [triển khai thành viên và sắp xếp Playlist đ�
 Ngày 18/12/2026, [tích hợp dữ liệu thật Frontend, upload và hiển thị lyrics](2026-12-18-frontend-api-upload-lyrics.md) cho các trang chính, sửa ánh xạ lỗi upload SCR08 và tải TrackDetail cho modal lời bài hát.
 
 Ngày 21/12/2026, [kiểm thử xác thực và phân quyền (PB33 / WBS 4.1 / PI12)](2026-12-21-pb33-auth-rbac-testing-pi12.md) gồm ma trận 12 ca API (`84/84` test backend `PASS` với suite mới `auth-rbac-matrix.test.js`) và 6 kịch bản E2E trên trình duyệt cho đủ 4 vai trò Guest/Listener/Creator/Admin.
+
+Ngày 26/12/2026, [kiểm thử Upload, Player và nội dung (PB34 / WBS 4.2 / PI12)](2026-12-26-pb34-upload-player-content-testing-pi12.md) gồm ma trận 12 ca API (`87/87` test backend `PASS` với suite mới `pb34-upload-player-content.test.js`), kiểm chứng upload thật `201` qua Vite proxy với FFmpeg/ffprobe 9.1 và 6 kịch bản E2E trên trình duyệt cho `SCR04`/`SCR08`/`SCR09`/`PersistentPlayer`/`LyricsModal`.
