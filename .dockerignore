@@ -1,0 +1,15 @@
+**
+!backend/package*.json
+!backend/migrations/**
+!backend/prisma/**
+!backend/prisma.config.js
+!backend/scripts/migrations.js
+!backend/src/**
+!backend/uploads/images/default-*.png
+!frontend/package*.json
+!frontend/index.html
+!frontend/*.config.js
+!frontend/public/**
+!frontend/src/**
+!docker/start.mjs
+!docker/nginx.conf

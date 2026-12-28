@@ -1,5 +1,17 @@
 # Môi trường local trên Windows/PowerShell
 
+## Docker
+
+1. Cài Docker Desktop (Linux containers). Đặt 30 MP3 trong `database/seed_media/audio/` và 20 file lời trong `database/seed_media/lyrics/` theo tên của bộ mẫu được chia sẻ riêng.
+2. Nhấp đúp [Start-Docker.cmd](../../Start-Docker.cmd) ở thư mục gốc. File này mở Docker Desktop khi cần, chạy `docker compose up -d --build --wait` và mở [Soundwave](http://localhost:5180/). Lần đầu cần mạng để tải các gói.
+3. Đăng nhập bằng tài khoản demo, ví dụ `tam.nguyen@soundwave.vn`. Xem `DEMO_PASSWORD` trong [seed.js](../../backend/prisma/seed.js). Gmail OTP chưa bật.
+
+Compose chạy PostgreSQL 18, API và web. Nó tự tạo khóa, chạy migration và nạp bộ mẫu lần đầu. Thư mục nguồn chỉ được đọc. Database, khóa và file tải lên nằm trong volume riêng, độc lập với PostgreSQL Windows và `backend/.env`.
+
+Dừng bằng `docker compose down` tại thư mục gốc. Tránh thêm `-v` vì sẽ xóa cả dữ liệu Docker. Nếu khởi động lỗi, xem `docker compose logs --tail 30 backend`, bổ sung file thiếu rồi chạy lại.
+
+## Chạy trực tiếp trên Windows
+
 Bootstrap gồm manifest/lockfile, cấu hình local, entrypoint HTTP và migration đầu tiên. Baseline Node.js 24.22.3 LTS/PostgreSQL 18.7 theo ADR-0006. Lần kiểm tra trên máy dùng Node.js 24.14.1/npm 11.11.0/PostgreSQL 18.4. [Manifest](../../backend/package.json), [lockfile](../../backend/package-lock.json), [kết quả kiểm chứng](../project/status.md#backend-bootstrap-run-2026-11-18).
 
 ## Kiểm kê chỉ đọc
