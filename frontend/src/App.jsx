@@ -5,7 +5,6 @@ import {
   Route,
   useNavigate,
   useParams,
-  useSearchParams,
 } from 'react-router-dom';
 
 import { AuthProvider } from './contexts/AuthContext';
@@ -54,12 +53,6 @@ const TrackDetailPage = () => {
   return <SCR04_TrackDetail trackId={id} />;
 };
 
-const SearchPage = () => {
-  const [searchParams] = useSearchParams();
-  const query = searchParams.get('q') || '';
-  return <SCR02_Search searchQuery={query} />;
-};
-
 // ─── Layout chính bao quanh tất cả các Route ─────────────────────────────────
 
 const MainLayout = () => {
@@ -79,7 +72,7 @@ const MainLayout = () => {
           <Routes>
             {/* ── Public Routes ─────────────────────────── */}
             <Route path={ROUTES.HOME} element={<SCR01_Home />} />
-            <Route path={ROUTES.SEARCH} element={<SearchPage />} />
+            <Route path={ROUTES.SEARCH} element={<SCR02_Search />} />
             <Route path={ROUTES.GENRE_DETAIL} element={<GenreDetailPage />} />
             <Route path={ROUTES.TRACK_DETAIL} element={<TrackDetailPage />} />
 

@@ -20,16 +20,22 @@ export const SCR02_Search = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get('q') || '';
+  const isPodcastTab = searchParams.get('tab') === 'podcasts';
+  const selectedType = isPodcastTab
+    ? 'podcast'
+    : searchParams.get('type') === 'music'
+      ? 'music'
+      : 'all';
+  const selectedGenreId = searchParams.get('genre') || 'all';
+  const sortBy = searchParams.get('sort') === 'trending' ? 'trending' : 'newest';
+  const rawPage = Number.parseInt(searchParams.get('page') || '1', 10);
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
   const { currentTrack, playTrack, formatTime } = useAudioPlayer();
   const { isFavorite, toggleFavorite } = useMusic();
   const { openModal, currentUser } = useAuth();
   const [genres, setGenres] = useState([]);
   const [tracks, setTracks] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0 });
-  const [selectedGenreId, setSelectedGenreId] = useState('all');
-  const [selectedType, setSelectedType] = useState(() => searchParams.get('tab') === 'podcasts' ? 'podcast' : 'all');
-  const [sortBy, setSortBy] = useState('newest');
-  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [genreError, setGenreError] = useState('');
@@ -91,17 +97,51 @@ export const SCR02_Search = () => {
     return `${first}–${Math.min(first + tracks.length - 1, pagination.total)} / ${pagination.total} tác phẩm`;
   }, [pagination, tracks.length]);
 
-  const updateSearch = (value) => {
+  const updateParams = (mutator) => {
     const next = new URLSearchParams(searchParams);
-    if (value) next.set('q', value);
-    else next.delete('q');
+    mutator(next);
     setSearchParams(next, { replace: true });
-    setPage(1);
   };
 
-  const changeFilter = (setter, value) => {
-    setter(value);
-    setPage(1);
+  const updateSearch = (value) => {
+    updateParams((next) => {
+      if (value) next.set('q', value);
+      else next.delete('q');
+      next.delete('page');
+    });
+  };
+
+  const changeGenre = (genreId) => {
+    updateParams((next) => {
+      if (genreId && genreId !== 'all') next.set('genre', String(genreId));
+      else next.delete('genre');
+      next.delete('page');
+    });
+  };
+
+  const changeType = (type) => {
+    updateParams((next) => {
+      next.delete('tab');
+      next.delete('type');
+      if (type === 'podcast') next.set('tab', 'podcasts');
+      else if (type === 'music') next.set('type', 'music');
+      next.delete('page');
+    });
+  };
+
+  const changeSort = (value) => {
+    updateParams((next) => {
+      if (value === 'trending') next.set('sort', 'trending');
+      else next.delete('sort');
+      next.delete('page');
+    });
+  };
+
+  const changePage = (nextPage) => {
+    updateParams((next) => {
+      if (nextPage > 1) next.set('page', String(nextPage));
+      else next.delete('page');
+    });
   };
 
   const retry = () => {
@@ -113,8 +153,14 @@ export const SCR02_Search = () => {
   return (
     <div className="space-y-6 pb-12">
       <div>
-        <h1 className="text-2xl font-extrabold text-white tracking-tight">Tìm kiếm tác phẩm</h1>
-        <p className="text-xs text-gray-400 mt-1">Tìm theo tên tác phẩm hoặc nghệ sĩ / host</p>
+        <h1 className="text-2xl font-extrabold text-white tracking-tight">
+          {isPodcastTab ? 'Khám phá Podcast' : 'Tìm kiếm tác phẩm'}
+        </h1>
+        <p className="text-xs text-gray-400 mt-1">
+          {isPodcastTab
+            ? 'Khám phá và tìm kiếm các tập podcast theo chủ đề hoặc host'
+            : 'Tìm theo tên tác phẩm hoặc nghệ sĩ / host'}
+        </p>
       </div>
 
       <div className="relative">
@@ -124,7 +170,7 @@ export const SCR02_Search = () => {
           value={searchQuery}
           maxLength={200}
           onChange={(event) => updateSearch(event.target.value)}
-          placeholder="Nhập tên tác phẩm hoặc nghệ sĩ / host..."
+          placeholder={isPodcastTab ? 'Nhập tên tập podcast hoặc host...' : 'Nhập tên tác phẩm hoặc nghệ sĩ / host...'}
           aria-label="Từ khóa tìm kiếm"
           aria-invalid={Boolean(keywordError)}
           className="w-full bg-[#161922] hover:bg-[#1a1e28] focus:bg-[#1b202c] text-sm text-white placeholder-gray-500 pl-12 pr-10 py-3.5 rounded-2xl border border-[#262c3c] focus:border-[#2fd17b] focus:outline-none transition-colors"
@@ -136,7 +182,7 @@ export const SCR02_Search = () => {
       <div className="space-y-3">
         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
           {[{ id: 'all', name: 'Tất cả thể loại' }, ...genres].map((genre) => (
-            <button key={genre.id} onClick={() => changeFilter(setSelectedGenreId, String(genre.id))} className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${selectedGenreId === String(genre.id) ? 'bg-[#525252] text-white font-extrabold' : 'bg-[#181c26] text-gray-400 hover:text-white hover:bg-[#202534] border border-[#252b3b]'}`}>
+            <button key={genre.id} onClick={() => changeGenre(String(genre.id))} className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${selectedGenreId === String(genre.id) ? 'bg-[#525252] text-white font-extrabold' : 'bg-[#181c26] text-gray-400 hover:text-white hover:bg-[#202534] border border-[#252b3b]'}`}>
               {genre.name}
             </button>
           ))}
@@ -145,12 +191,12 @@ export const SCR02_Search = () => {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex items-center gap-1.5 bg-[#141720] p-1 rounded-xl border border-[#212635]">
             {[['all', 'Tất cả'], ['music', 'Bài hát'], ['podcast', 'Podcast']].map(([type, label]) => (
-              <button key={type} onClick={() => changeFilter(setSelectedType, type)} className={`px-3 py-1 rounded-lg text-xs font-semibold ${selectedType === type ? 'bg-[#525252] text-white' : 'text-gray-400'}`}>{type === 'music' ? <Music2 className="inline w-3.5 h-3.5 mr-1" /> : type === 'podcast' ? <Mic className="inline w-3.5 h-3.5 mr-1" /> : null}{label}</button>
+              <button key={type} onClick={() => changeType(type)} className={`px-3 py-1 rounded-lg text-xs font-semibold ${selectedType === type ? 'bg-[#525252] text-white' : 'text-gray-400'}`}>{type === 'music' ? <Music2 className="inline w-3.5 h-3.5 mr-1" /> : type === 'podcast' ? <Mic className="inline w-3.5 h-3.5 mr-1" /> : null}{label}</button>
             ))}
           </div>
           <div className="flex items-center gap-2 text-xs text-gray-400">
             <SlidersHorizontal className="w-4 h-4 text-gray-500" /><span>Sắp xếp:</span>
-            <select value={sortBy} onChange={(event) => changeFilter(setSortBy, event.target.value)} className="bg-[#181c26] border border-[#262c3b] rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#2fd17b]">
+            <select value={sortBy} onChange={(event) => changeSort(event.target.value)} className="bg-[#181c26] border border-[#262c3b] rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#2fd17b]">
               <option value="newest">Mới phát hành</option><option value="trending">Lượt nghe nhiều nhất</option>
             </select>
           </div>
@@ -193,9 +239,9 @@ export const SCR02_Search = () => {
           </div>
         )}
         {!loading && !error && pagination.total > PAGE_SIZE && <div className="flex items-center justify-center gap-4 mt-6">
-          <button disabled={page <= 1} onClick={() => setPage((current) => current - 1)} className="p-2 rounded-lg bg-[#181c26] text-white disabled:opacity-40" aria-label="Trang trước"><ChevronLeft className="w-4 h-4" /></button>
+          <button disabled={page <= 1} onClick={() => changePage(page - 1)} className="p-2 rounded-lg bg-[#181c26] text-white disabled:opacity-40" aria-label="Trang trước"><ChevronLeft className="w-4 h-4" /></button>
           <span className="text-xs text-gray-400">Trang {pagination.page} / {pageCount}</span>
-          <button disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)} className="p-2 rounded-lg bg-[#181c26] text-white disabled:opacity-40" aria-label="Trang sau"><ChevronRight className="w-4 h-4" /></button>
+          <button disabled={page >= pageCount} onClick={() => changePage(page + 1)} className="p-2 rounded-lg bg-[#181c26] text-white disabled:opacity-40" aria-label="Trang sau"><ChevronRight className="w-4 h-4" /></button>
         </div>}
       </div>
     </div>

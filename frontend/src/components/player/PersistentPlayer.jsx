@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { 
   Play, Pause, SkipBack, SkipForward, Shuffle, Repeat, 
   Volume2, VolumeX, Heart, Plus, FileText, RotateCcw, 
-  RotateCw
+  RotateCw, X
 } from 'lucide-react';
 import { useAudioPlayer } from '../../contexts/AudioPlayerContext';
 import { useMusic } from '../../contexts/MusicContext';
@@ -22,6 +22,7 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
     isShuffle,
     isRepeat,
     togglePlay,
+    closePlayer,
     seek,
     skip15,
     setVolume,
@@ -37,6 +38,12 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
 
   const { isFavorite, toggleFavorite } = useMusic();
   const { openModal, currentUser } = useAuth();
+
+  useEffect(() => {
+    if (!currentTrack) {
+      setShowSpeedOptions(false);
+    }
+  }, [currentTrack]);
 
   useEffect(() => {
     if (!showSpeedOptions) return;
@@ -272,6 +279,20 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
             />
           </div>
         </div>
+
+        {/* Close Player Button */}
+        <button
+          type="button"
+          onClick={() => {
+            setShowSpeedOptions(false);
+            closePlayer();
+          }}
+          title="Tắt trình phát"
+          aria-label="Tắt trình phát"
+          className="p-2 text-gray-400 hover:text-rose-400 hover:bg-[#1c212e] rounded-xl transition-colors flex-shrink-0"
+        >
+          <X className="w-4 h-4" />
+        </button>
       </div>
     </footer>
   );

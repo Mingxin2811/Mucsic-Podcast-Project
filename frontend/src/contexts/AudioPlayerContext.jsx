@@ -1,11 +1,43 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { requestJson } from '../api/services/auth';
 import { useAuth } from './AuthContext';
 
 const AudioPlayerContext = createContext();
+const PLAYER_STORAGE_KEY = 'soundwave_player_state';
+const AUTH_PAUSE_MODALS = new Set(['login', 'register', 'verify-email']);
+
+function loadSavedPlayerState() {
+  try {
+    const raw = window.sessionStorage.getItem(PLAYER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !parsed.currentTrack?.id) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function savePlayerState(snapshot) {
+  try {
+    window.sessionStorage.setItem(PLAYER_STORAGE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota or privacy-mode errors.
+  }
+}
+
+function clearSavedPlayerState() {
+  try {
+    window.sessionStorage.removeItem(PLAYER_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
 
 export const AudioPlayerProvider = ({ children }) => {
-  const { currentUser, authorizedFetch } = useAuth();
+  const { currentUser, isAuthLoading, activeModal, authorizedFetch } = useAuth();
   const [currentTrack, setCurrentTrack] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -19,13 +51,67 @@ export const AudioPlayerProvider = ({ children }) => {
   const [queue, setQueue] = useState([]);
 
   const audioRef = useRef(null);
-  const stateRef = useRef({ currentTrack: null, queue: [], isShuffle: false, isRepeat: false, playbackRate: 1, volume: 0.8, isMuted: false });
+  const stateRef = useRef({
+    currentTrack: null,
+    queue: [],
+    currentTime: 0,
+    duration: 0,
+    isShuffle: false,
+    isRepeat: false,
+    playbackRate: 1,
+    volume: 0.8,
+    isMuted: false,
+    currentUserId: null,
+    isAuthLoading: true,
+  });
   const playNextRef = useRef(null);
   const recordedTrackIdRef = useRef(null);
   const recordListenRef = useRef(null);
   const pendingSeekRef = useRef(null);
+  const prevUserIdRef = useRef(undefined);
+  const hasRestoredRef = useRef(false);
 
-  stateRef.current = { currentTrack, queue, isShuffle, isRepeat, playbackRate, volume, isMuted };
+  const currentUserId = currentUser?.id ?? null;
+
+  stateRef.current = {
+    currentTrack,
+    queue,
+    currentTime,
+    duration,
+    isShuffle,
+    isRepeat,
+    playbackRate,
+    volume,
+    isMuted,
+    currentUserId,
+    isAuthLoading,
+  };
+
+  const pausePlayer = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio && !audio.paused) {
+      audio.pause();
+    }
+    setIsPlaying(false);
+  }, []);
+
+  const closePlayer = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    }
+    pendingSeekRef.current = null;
+    recordedTrackIdRef.current = null;
+    clearSavedPlayerState();
+    setCurrentTrack(null);
+    setQueue([]);
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setShowLyricsModal(false);
+  }, []);
 
   recordListenRef.current = async () => {
     const track = stateRef.current.currentTrack;
@@ -75,7 +161,7 @@ export const AudioPlayerProvider = ({ children }) => {
     const handleTimeUpdate = () => {
       const seconds = Math.floor(audio.currentTime);
       setCurrentTime(seconds);
-      if (audio.currentTime >= 10) {
+      if (!audio.paused && audio.currentTime >= 10) {
         recordListenRef.current?.();
       }
     };
@@ -94,12 +180,36 @@ export const AudioPlayerProvider = ({ children }) => {
       }
     };
 
+    const handlePageHide = () => {
+      const state = stateRef.current;
+      if (state.isAuthLoading || !hasRestoredRef.current || !state.currentTrack) return;
+      const exactTime = pendingSeekRef.current !== null
+        ? Math.floor(pendingSeekRef.current)
+        : (audio.readyState >= 1 && Number.isFinite(audio.currentTime))
+          ? Math.floor(audio.currentTime)
+          : state.currentTime;
+      savePlayerState({
+        ownerUserId: state.currentUserId,
+        currentTrack: state.currentTrack,
+        queue: state.queue,
+        currentTime: exactTime,
+        duration: state.duration,
+        volume: state.volume,
+        isMuted: state.isMuted,
+        playbackRate: state.playbackRate,
+        isShuffle: state.isShuffle,
+        isRepeat: state.isRepeat,
+        recordedTrackId: recordedTrackIdRef.current,
+      });
+    };
+
     audio.addEventListener('loadedmetadata', handleLoadedMetadata);
     audio.addEventListener('timeupdate', handleTimeUpdate);
     audio.addEventListener('play', handlePlay);
     audio.addEventListener('pause', handlePause);
     audio.addEventListener('error', handleError);
     audio.addEventListener('ended', handleEnded);
+    window.addEventListener('pagehide', handlePageHide);
 
     return () => {
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
@@ -108,9 +218,116 @@ export const AudioPlayerProvider = ({ children }) => {
       audio.removeEventListener('pause', handlePause);
       audio.removeEventListener('error', handleError);
       audio.removeEventListener('ended', handleEnded);
+      window.removeEventListener('pagehide', handlePageHide);
       audio.pause();
     };
   }, []);
+
+  useEffect(() => {
+    if (isAuthLoading) return;
+
+    if (prevUserIdRef.current === undefined) {
+      prevUserIdRef.current = currentUserId;
+      hasRestoredRef.current = true;
+
+      const saved = loadSavedPlayerState();
+      if (!saved) return;
+
+      const savedOwnerId = saved.ownerUserId ?? null;
+      if (savedOwnerId !== currentUserId) {
+        clearSavedPlayerState();
+        return;
+      }
+
+      if (stateRef.current.currentTrack) return;
+
+      const restoredTrack = saved.currentTrack;
+      const restoredQueue = Array.isArray(saved.queue) ? saved.queue : [];
+      const restoredDuration = Number.isFinite(saved.duration) && saved.duration > 0
+        ? Math.floor(saved.duration)
+        : (restoredTrack.duration || 0);
+      const rawSavedTime = Number.isFinite(saved.currentTime) && saved.currentTime > 0
+        ? Math.floor(saved.currentTime)
+        : 0;
+      const restoredTime = restoredDuration > 0
+        ? Math.min(rawSavedTime, restoredDuration)
+        : rawSavedTime;
+      const restoredVolume = Number.isFinite(saved.volume)
+        ? Math.max(0, Math.min(saved.volume, 1))
+        : 0.8;
+      const restoredMuted = Boolean(saved.isMuted);
+      const restoredRate = Number.isFinite(saved.playbackRate) && saved.playbackRate > 0
+        ? saved.playbackRate
+        : 1.0;
+
+      recordedTrackIdRef.current = saved.recordedTrackId ?? null;
+      setCurrentTrack(restoredTrack);
+      setQueue(restoredQueue);
+      setCurrentTime(restoredTime);
+      setDuration(restoredDuration);
+      setVolumeState(restoredVolume);
+      setIsMuted(restoredMuted);
+      setPlaybackRate(restoredRate);
+      setIsShuffle(Boolean(saved.isShuffle));
+      setIsRepeat(Boolean(saved.isRepeat));
+      setIsPlaying(false);
+
+      const audio = audioRef.current;
+      if (audio && restoredTrack.audio_file_path) {
+        pendingSeekRef.current = restoredTime > 0 ? restoredTime : null;
+        audio.preload = 'metadata';
+        audio.src = restoredTrack.audio_file_path;
+        audio.playbackRate = restoredRate;
+        audio.volume = restoredMuted ? 0 : restoredVolume;
+      }
+      return;
+    }
+
+    if (prevUserIdRef.current !== currentUserId) {
+      const previousUserId = prevUserIdRef.current;
+      prevUserIdRef.current = currentUserId;
+      if (previousUserId === null && currentUserId !== null) {
+        pausePlayer();
+      } else {
+        closePlayer();
+      }
+    }
+  }, [currentUserId, isAuthLoading, closePlayer, pausePlayer]);
+
+  useEffect(() => {
+    if (AUTH_PAUSE_MODALS.has(activeModal)) {
+      pausePlayer();
+    }
+  }, [activeModal, pausePlayer]);
+
+  useEffect(() => {
+    if (isAuthLoading || !hasRestoredRef.current || !currentTrack) return;
+    savePlayerState({
+      ownerUserId: currentUserId,
+      currentTrack,
+      queue,
+      currentTime,
+      duration,
+      volume,
+      isMuted,
+      playbackRate,
+      isShuffle,
+      isRepeat,
+      recordedTrackId: recordedTrackIdRef.current,
+    });
+  }, [
+    isAuthLoading,
+    currentUserId,
+    currentTrack,
+    queue,
+    currentTime,
+    duration,
+    volume,
+    isMuted,
+    playbackRate,
+    isShuffle,
+    isRepeat,
+  ]);
 
   const playTrack = (track, newQueue = null, options = {}) => {
     if (!track) return;
@@ -162,10 +379,14 @@ export const AudioPlayerProvider = ({ children }) => {
   const seek = (timeInSeconds) => {
     if (!Number.isFinite(timeInSeconds)) return;
     const target = Math.max(0, Math.min(timeInSeconds, duration || timeInSeconds));
-    pendingSeekRef.current = null;
     setCurrentTime(Math.floor(target));
-    if (audioRef.current) {
-      audioRef.current.currentTime = target;
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.readyState >= 1) {
+      pendingSeekRef.current = null;
+      audio.currentTime = target;
+    } else {
+      pendingSeekRef.current = target;
     }
   };
 
@@ -246,6 +467,7 @@ export const AudioPlayerProvider = ({ children }) => {
         queue,
         playTrack,
         togglePlay,
+        closePlayer,
         seek,
         skip15,
         setVolume,
