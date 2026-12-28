@@ -34,6 +34,8 @@ services:
       HOST: 0.0.0.0
       APP_ORIGIN: http://localhost:5180
       MEDIA_ROOT: /app/data/uploads
+      GMAIL_SMTP_USER: ${GMAIL_SMTP_USER:-}
+      GMAIL_SMTP_APP_PASSWORD: ${GMAIL_SMTP_APP_PASSWORD:-}
     volumes:
       - data:/app/data
       - credentials:/run/credentials:ro

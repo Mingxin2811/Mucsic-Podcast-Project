@@ -1,3 +1,6 @@
 # Temporary Microsoft Office files
 ~$*.docx
 ~$*.pptx
+
+# Local Docker secrets (Gmail SMTP for OTP)
+.env
