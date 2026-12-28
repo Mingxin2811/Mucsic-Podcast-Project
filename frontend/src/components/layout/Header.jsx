@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, matchPath } from 'react-router-dom';
 import {
-  Search, Bell, ChevronRight,
+  Search, ChevronRight,
   User, Shield, Sparkles, LogIn, LogOut, ChevronDown, LayoutDashboard
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -81,17 +81,6 @@ export const Header = () => {
 
       {/* Right Actions */}
       <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-        {/* Notifications */}
-        <div className="relative">
-          <button
-            title="Thông báo hệ thống"
-            className="w-10 h-10 rounded-full bg-[#161922] hover:bg-[#202534] border border-[#242938] flex items-center justify-center text-gray-300 hover:text-white transition-colors"
-          >
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#2fd17b] ring-2 ring-[#0e1015]" />
-          </button>
-        </div>
-
         {/* Account & Auth Actions */}
         {isAuthLoading ? (
           <div className="h-10 w-32 rounded-full bg-[#161922] border border-[#242938] animate-pulse" />
