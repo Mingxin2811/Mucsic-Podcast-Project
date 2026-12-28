@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   fetchCsrfToken,
   fetchCurrentUser,
@@ -7,12 +8,14 @@ import {
   registerListener,
   requestJson,
 } from '../api/services/auth';
+import { ROUTES } from '../router/routes';
 
 const AuthContext = createContext();
 
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export const AuthProvider = ({ children }) => {
+  const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -145,13 +148,18 @@ export const AuthProvider = ({ children }) => {
     if (isLoggingOut) return false;
     setIsLoggingOut(true);
 
+    const finalizeLogout = (message) => {
+      csrfTokenRef.current = null;
+      navigate(ROUTES.HOME, { replace: true });
+      setCurrentUser(null);
+      showToast(message, 'info');
+    };
+
     try {
       const csrfResult = await ensureCsrfToken();
       if (!csrfResult.ok) {
         if (csrfResult.expired) {
-          setCurrentUser(null);
-          csrfTokenRef.current = null;
-          showToast('Phiên đăng nhập đã hết hạn hoặc đã được đăng xuất.', 'info');
+          finalizeLogout('Phiên đăng nhập đã hết hạn hoặc đã được đăng xuất.');
           return true;
         }
         showToast(
@@ -170,24 +178,18 @@ export const AuthProvider = ({ children }) => {
         if (refreshed.ok) {
           result = await logoutSession(refreshed.token);
         } else if (refreshed.expired) {
-          setCurrentUser(null);
-          csrfTokenRef.current = null;
-          showToast('Phiên đăng nhập đã hết hạn hoặc đã được đăng xuất.', 'info');
+          finalizeLogout('Phiên đăng nhập đã hết hạn hoặc đã được đăng xuất.');
           return true;
         }
       }
 
       if (result.ok || result.status === 204) {
-        csrfTokenRef.current = null;
-        setCurrentUser(null);
-        showToast('Đã đăng xuất khỏi hệ thống', 'info');
+        finalizeLogout('Đã đăng xuất khỏi hệ thống');
         return true;
       }
 
       if (result.status === 401) {
-        csrfTokenRef.current = null;
-        setCurrentUser(null);
-        showToast('Phiên đăng nhập đã hết hạn hoặc đã được thu hồi.', 'info');
+        finalizeLogout('Phiên đăng nhập đã hết hạn hoặc đã được thu hồi.');
         return true;
       }
 
@@ -201,7 +203,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setIsLoggingOut(false);
     }
-  }, [ensureCsrfToken, isLoggingOut, showToast]);
+  }, [ensureCsrfToken, isLoggingOut, navigate, showToast]);
 
   const authorizedFetch = useCallback(async (url, options = {}) => {
     const method = (options.method || 'GET').toUpperCase();

@@ -10,8 +10,12 @@ import { ROUTES, ROUTE_META } from '../../router/routes';
 
 // Map pathname → tên breadcrumb
 const getBreadcrumb = (pathname, search = '') => {
-  if (pathname === ROUTES.PLAYLISTS && new URLSearchParams(search).get('tab') === 'favorites') {
+  const tab = new URLSearchParams(search).get('tab');
+  if (pathname === ROUTES.PLAYLISTS && tab === 'favorites') {
     return 'Bài hát yêu thích';
+  }
+  if (pathname === ROUTES.SEARCH && tab === 'podcasts') {
+    return 'Khám phá Podcast';
   }
   const route = Object.keys(ROUTE_META).find((path) => matchPath({ path, end: true }, pathname));
   return ROUTE_META[route || ROUTES.HOME].label;
@@ -34,12 +38,23 @@ export const Header = () => {
     return () => document.removeEventListener('mousedown', closeOnOutsideClick);
   }, [showAccountMenu]);
 
+  useEffect(() => {
+    if (location.pathname === ROUTES.SEARCH) {
+      setSearchValue(new URLSearchParams(location.search).get('q') || '');
+    } else {
+      setSearchValue('');
+    }
+  }, [location.pathname, location.search]);
+
   const breadcrumb = getBreadcrumb(location.pathname, location.search);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (searchValue.trim()) {
-      navigate(`${ROUTES.SEARCH}?q=${encodeURIComponent(searchValue.trim())}`);
+    const trimmed = searchValue.trim();
+    if (trimmed) {
+      navigate(`${ROUTES.SEARCH}?q=${encodeURIComponent(trimmed)}`);
+    } else if (location.pathname === ROUTES.SEARCH) {
+      navigate(ROUTES.SEARCH);
     }
   };
 
