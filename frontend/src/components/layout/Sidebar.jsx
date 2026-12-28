@@ -4,8 +4,10 @@ import {
   Home, Search, Music, Disc, TrendingUp,
   Heart, Mic, FolderHeart, Upload,
   ShieldCheck, LayoutDashboard, UserCheck,
-  ChevronLeft, ChevronRight, Sparkles
+  ChevronLeft, ChevronRight
 } from 'lucide-react';
+import soundwaveIcon from '../../assets/soundwave-icon.png';
+import soundwaveWordmark from '../../assets/soundwave-wordmark.png';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAudioPlayer } from '../../contexts/AudioPlayerContext';
 import { ROUTES } from '../../router/routes';
@@ -60,20 +62,27 @@ export const Sidebar = () => {
         ${collapsed ? 'w-20' : 'w-64'} ${currentTrack ? 'pb-24' : ''} h-screen flex-shrink-0`}
     >
       {/* Brand Logo Header */}
-      <div className="h-20 flex-shrink-0 flex items-center px-6 gap-3 border-b border-[#1b1f2b]/60">
+      <div className={`h-20 flex-shrink-0 flex items-center border-b border-[#1b1f2b]/60 ${collapsed ? 'justify-center px-2' : 'px-5'}`}>
         <div
           onClick={() => navigate(ROUTES.HOME)}
-          className="flex items-center gap-3 cursor-pointer group"
+          className="flex items-center gap-2.5 cursor-pointer group min-w-0"
         >
-          <div className="w-10 h-10 rounded-xl bg-[#132c21] border border-[#2fd17b]/30 flex items-center justify-center transition-colors">
-            <Sparkles className="w-5 h-5 text-[#2fd17b]" />
-          </div>
+          <img
+            src={soundwaveIcon}
+            alt={collapsed ? 'Soundwave' : ''}
+            aria-hidden={collapsed ? undefined : true}
+            className="w-11 h-auto flex-shrink-0 object-contain"
+          />
           {!collapsed && (
-            <div className="flex flex-col">
-              <span className="font-extrabold text-xl tracking-tight text-white flex items-center gap-1.5 font-['Space_Grotesk']">
-                SOUND<span className="text-[#2fd17b]">WAVE</span>
+            <div className="flex flex-col gap-1 min-w-0">
+              <img
+                src={soundwaveWordmark}
+                alt="Soundwave"
+                className="h-[22px] w-auto self-start object-contain object-left"
+              />
+              <span className="text-[10px] tracking-widest uppercase text-gray-500 font-semibold leading-none">
+                Music &amp; Podcast
               </span>
-              <span className="text-[10px] tracking-widest uppercase text-gray-500 font-semibold">Music & Podcast</span>
             </div>
           )}
         </div>

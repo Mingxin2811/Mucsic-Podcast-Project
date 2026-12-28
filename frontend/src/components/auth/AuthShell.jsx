@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import authBg from '../../assets/auth-bg.jpg';
+import soundwaveIcon from '../../assets/soundwave-icon.png';
+import soundwaveWordmark from '../../assets/soundwave-wordmark.png';
 
 /**
  * Shared full-screen backdrop and frosted-glass card shell for all auth modals
@@ -47,12 +49,17 @@ export const AuthShell = ({
 
       {/* Top-left Soundwave Brand Header (Figma SCR06 / SCR07 / SCR11) */}
       <div className="fixed left-5 top-5 z-10 flex h-10 items-center gap-2.5 select-none sm:left-10 sm:top-8">
-        <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[11px] bg-[#2fd17b] font-bold text-[#07160d]">
-          S
-        </span>
-        <span className="font-['Plus_Jakarta_Sans'] text-[14px] font-bold tracking-[0.04em] text-white/95">
-          SOUNDWAVE
-        </span>
+        <img
+          src={soundwaveIcon}
+          alt=""
+          aria-hidden="true"
+          className="h-7 w-auto object-contain"
+        />
+        <img
+          src={soundwaveWordmark}
+          alt="Soundwave"
+          className="h-[19px] w-auto object-contain"
+        />
       </div>
 
       {/* Centered Frosted Glass Card */}
