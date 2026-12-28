@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Eye, EyeOff, Loader2, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthShell } from '../components/auth/AuthShell';
 
@@ -114,8 +114,7 @@ export const SCR07_LoginModal = () => {
       maxWidthClass="max-w-[448px]"
     >
       {modalPayload?.email && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-[#2fd17b]/35 bg-[#e3f8ec]/85 px-3.5 py-2.5 text-[12px] text-[#0f5132]">
-          <Sparkles className="h-4 w-4 shrink-0 text-[#148a4a]" />
+        <div className="mb-4 rounded-xl border border-[#2fd17b]/35 bg-[#e3f8ec]/85 px-3.5 py-2.5 text-[12px] text-[#0f5132]">
           <span>
             {modalPayload?.passwordReset
               ? 'Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.'

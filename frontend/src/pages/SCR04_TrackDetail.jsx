@@ -262,9 +262,9 @@ export const SCR04_TrackDetail = ({ trackId }) => {
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
           {isCurrentPlaying && (
-            <div className="absolute top-3 right-3 bg-black/80 px-2.5 py-1 rounded-full flex items-center gap-1.5 border border-[#2fd17b]/40">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2fd17b] animate-ping" />
-              <span className="text-[10px] text-[#2fd17b] font-bold">Đang phát</span>
+            <div className="absolute top-3 right-3 bg-[#141720]/90 px-2.5 py-1 rounded-full flex items-center gap-1.5 border border-[#2d3448]">
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+              <span className="text-[10px] text-white font-bold">Đang phát</span>
             </div>
           )}
         </div>
@@ -272,11 +272,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
         {/* Info Column */}
         <div className="flex-1 space-y-3 z-10">
           <div className="flex items-center gap-2">
-            <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border
-              ${isPodcast
-                ? 'bg-purple-950/80 text-purple-300 border-purple-500/30'
-                : 'bg-[#142e22] text-[#2fd17b] border-[#2fd17b]/30'}`}
-            >
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border bg-[#1f2433] text-white border-[#2d3448]">
               {isPodcast ? 'TẬP PODCAST' : 'BÀI HÁT CHÍNH THỨC'}
             </span>
             {track.genre_slug ? (
@@ -363,7 +359,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
         <div className="lg:col-span-2 bg-[#141720] border border-[#212634] rounded-3xl p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#1f2433] mb-6">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              {isPodcast ? <Mic className="w-5 h-5 text-purple-400" /> : <Disc className="w-5 h-5 text-[#2fd17b]" />}
+              {isPodcast ? <Mic className="w-5 h-5 text-gray-300" /> : <Disc className="w-5 h-5 text-gray-300" />}
               <span>
                 {isPodcast
                   ? (parsedShowNotes.hasTimestamps ? 'Tóm Tắt & Mốc Thời Gian' : 'Tóm Tắt & Ghi Chú')
@@ -399,7 +395,7 @@ export const SCR04_TrackDetail = ({ trackId }) => {
                               onClick={() => handleSeekTo(seg.seconds)}
                               title={`Tua đến ${seg.label}`}
                               aria-label={`Tua đến mốc ${seg.label}`}
-                              className="inline-flex items-center gap-1 font-mono text-xs font-bold text-purple-300 bg-purple-950/90 hover:bg-purple-900 px-2.5 py-0.5 rounded-lg border border-purple-500/40 hover:border-purple-400 transition-colors cursor-pointer flex-shrink-0"
+                              className="inline-flex items-center gap-1 font-mono text-xs font-bold text-white bg-[#1f2433] hover:bg-[#282f42] px-2.5 py-0.5 rounded-lg border border-[#2d3448] hover:border-[#3b445c] transition-colors cursor-pointer flex-shrink-0"
                             >
                               <Play className="w-2.5 h-2.5 fill-current" />
                               <span>{seg.label}</span>
@@ -440,12 +436,12 @@ export const SCR04_TrackDetail = ({ trackId }) => {
                       aria-label={`Tua đến ${line.label}: ${line.text || 'nhạc dạo'}`}
                       className={`w-full text-left flex items-start gap-3 px-3 py-2 rounded-xl transition-colors cursor-pointer
                         ${isActive
-                          ? 'bg-[#142e22] border border-[#2fd17b]/40 text-[#2fd17b]'
+                          ? 'bg-[#1f2433] border border-[#2d3448] text-white'
                           : isPast
                             ? 'text-gray-400 hover:bg-[#1a1f2c] hover:text-gray-200 border border-transparent'
                             : 'text-gray-200 hover:bg-[#1a1f2c] hover:text-white border border-transparent'}`}
                     >
-                      <span className={`font-mono text-[11px] pt-1 flex-shrink-0 ${isActive ? 'text-[#2fd17b] font-bold' : 'text-gray-500'}`}>
+                      <span className={`font-mono text-[11px] pt-1 flex-shrink-0 ${isActive ? 'text-white font-bold' : 'text-gray-500'}`}>
                         {line.label}
                       </span>
                       <span className={`text-base sm:text-lg leading-relaxed break-words ${isActive ? 'font-bold' : 'font-medium'}`}>

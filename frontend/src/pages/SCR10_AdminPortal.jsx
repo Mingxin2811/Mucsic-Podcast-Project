@@ -693,12 +693,12 @@ export const SCR10_AdminPortal = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#212635]">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-950/60 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white bg-[#1f2433] border border-[#2d3448] px-2.5 py-0.5 rounded-full">
               HỆ THỐNG QUẢN TRỊ TỐI CAO
             </span>
           </div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight flex items-center gap-2.5 mt-1.5">
-            <ShieldCheck className="w-6 h-6 text-amber-400" />
+            <ShieldCheck className="w-6 h-6 text-gray-200" />
             <span>Bảng Điều Khiển Quản Trị Hệ Thống</span>
           </h1>
           <p className="text-xs text-gray-400 mt-0.5">
@@ -824,7 +824,7 @@ export const SCR10_AdminPortal = () => {
                         <UserAvatar alt={item.username} className="w-9 h-9 rounded-full" />
                         <div className="overflow-hidden">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] font-mono font-bold text-amber-300 bg-amber-950/60 border border-amber-500/30 px-1.5 py-0.5 rounded">
+                            <span className="text-[10px] font-mono font-bold text-gray-200 bg-[#1f2433] border border-[#2c3347] px-1.5 py-0.5 rounded">
                               #{item.applicationId}
                             </span>
                             <p className="text-xs font-bold text-white truncate">{item.username}</p>
@@ -1054,7 +1054,7 @@ export const SCR10_AdminPortal = () => {
               <button
                 type="submit"
                 disabled={isLoadingUsers || isRefreshingUsers}
-                className="px-4 py-2 rounded-xl bg-[#142e22] hover:bg-[#1e4734] border border-[#2fd17b]/40 text-[#2fd17b] text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-[#242b3b] hover:bg-[#2d3548] border border-[#343d52] text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Tìm kiếm</span>
@@ -1201,11 +1201,7 @@ export const SCR10_AdminPortal = () => {
 
                       <div className="col-span-3 space-y-1 overflow-hidden pr-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border
-                            ${u.role === 'admin' ? 'bg-amber-950/60 text-amber-300 border-amber-500/30' : ''}
-                            ${u.role === 'creator' ? 'bg-[#142e22] text-[#2fd17b] border-[#2fd17b]/30' : ''}
-                            ${u.role === 'listener' ? 'bg-[#1f2433] text-gray-300 border-gray-700' : ''}
-                          `}>
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border bg-[#1f2433] text-white border-[#2d3448]">
                             {u.role}
                           </span>
                           {u.creatorStatus && u.creatorStatus !== 'none' && (
@@ -1224,11 +1220,11 @@ export const SCR10_AdminPortal = () => {
                       <div className="col-span-3 text-xs space-y-1">
                         <div>
                           {isLocked ? (
-                            <span className="text-[10px] font-bold text-rose-400 bg-rose-950/60 border border-rose-500/30 px-2 py-0.5 rounded">
+                            <span className="text-[10px] font-bold text-gray-400 bg-[#181c26] border border-[#262c3b] px-2 py-0.5 rounded">
                               Đã bị khóa
                             </span>
                           ) : (
-                            <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded">
+                            <span className="text-[10px] font-bold text-white bg-[#1f2433] border border-[#2d3448] px-2 py-0.5 rounded">
                               Bình thường
                             </span>
                           )}
@@ -1533,7 +1529,7 @@ export const SCR10_AdminPortal = () => {
               <button
                 type="submit"
                 disabled={isLoadingAdminTracks || isRefreshingAdminTracks}
-                className="px-4 py-2 rounded-xl bg-[#142e22] hover:bg-[#1e4734] border border-[#2fd17b]/40 text-[#2fd17b] text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-[#242b3b] hover:bg-[#2d3548] border border-[#343d52] text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Tìm kiếm</span>
@@ -1686,11 +1682,11 @@ export const SCR10_AdminPortal = () => {
 
                       <div className="col-span-2 text-xs">
                         {isViolation ? (
-                          <span className="text-[10px] font-bold text-rose-400 bg-rose-950/60 border border-rose-500/30 px-2 py-0.5 rounded">
+                          <span className="text-[10px] font-bold text-gray-400 bg-[#181c26] border border-[#262c3b] px-2 py-0.5 rounded">
                             Đã gỡ / Vi phạm
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded">
+                          <span className="text-[10px] font-bold text-white bg-[#1f2433] border border-[#2d3448] px-2 py-0.5 rounded">
                             Đang hiển thị
                           </span>
                         )}

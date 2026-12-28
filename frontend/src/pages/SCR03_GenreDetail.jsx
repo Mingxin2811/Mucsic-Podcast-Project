@@ -241,7 +241,7 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
         <Disc className="absolute right-10 top-1/2 -translate-y-1/2 w-48 h-48 text-[#2fd17b]/10 pointer-events-none hidden sm:block" />
 
         <div className="relative z-10 max-w-xl">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[#2fd17b] bg-[#142e22] px-3 py-1 rounded-full border border-[#2fd17b]/30">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-white bg-[#1f2433] px-3 py-1 rounded-full border border-[#2d3448]">
             KHÁM PHÁ THỂ LOẠI
           </span>
 
@@ -394,14 +394,8 @@ export const SCR03_GenreDetail = ({ genreSlug }) => {
                   </div>
 
                   <div className="hidden sm:flex sm:col-span-2 items-center gap-2 text-[11px]">
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-semibold border ${
-                        isPodcast
-                          ? 'text-purple-300 bg-purple-950/60 border-purple-500/20'
-                          : 'text-[#2fd17b] bg-[#142e22] border-[#2fd17b]/25'
-                      }`}
-                    >
-                      {isPodcast ? <Mic className="w-3 h-3" /> : <Music2 className="w-3 h-3" />}
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-semibold text-white bg-[#1f2433] border border-[#2d3448]">
+                      {isPodcast ? <Mic className="w-3 h-3 text-gray-300" /> : <Music2 className="w-3 h-3 text-gray-300" />}
                       <span>{isPodcast ? 'Podcast' : 'Bài hát'}</span>
                     </span>
                   </div>

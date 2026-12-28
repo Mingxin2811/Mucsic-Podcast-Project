@@ -670,7 +670,7 @@ export const SCR08_CreatorUpload = () => {
               className={`flex items-center justify-center gap-3 p-3.5 rounded-xl border text-xs font-bold transition-all disabled:opacity-60
                 ${
                   trackType === 'music'
-                    ? 'bg-[#152e22] border-[#2fd17b] text-[#2fd17b]'
+                    ? 'bg-[#242b3b] border-[#384259] text-white'
                     : 'bg-[#1a1e28] border-[#262c3b] text-gray-400 hover:text-white'
                 }`}
             >
@@ -689,7 +689,7 @@ export const SCR08_CreatorUpload = () => {
               className={`flex items-center justify-center gap-3 p-3.5 rounded-xl border text-xs font-bold transition-all disabled:opacity-60
                 ${
                   trackType === 'podcast'
-                    ? 'bg-purple-950/60 border-purple-500 text-purple-300'
+                    ? 'bg-[#242b3b] border-[#384259] text-white'
                     : 'bg-[#1a1e28] border-[#262c3b] text-gray-400 hover:text-white'
                 }`}
             >
@@ -759,8 +759,8 @@ export const SCR08_CreatorUpload = () => {
               </p>
               {audioFile && (
                 <div className="mt-2 flex items-center gap-2">
-                  <span className="text-[10px] text-[#2fd17b] bg-[#142e22] px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> Hợp lệ
+                  <span className="text-[10px] text-white bg-[#1f2433] border border-[#2d3448] px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3 text-gray-300" /> Hợp lệ
                   </span>
                   <button
                     type="button"

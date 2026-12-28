@@ -120,11 +120,11 @@ export const LyricsModal = () => {
             />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#2fd17b] bg-[#142e22] px-2 py-0.5 rounded-full border border-[#2fd17b]/30">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-white bg-[#1f2433] px-2 py-0.5 rounded-full border border-[#2d3448]">
                   {isPodcast ? 'PODCAST SHOW NOTES' : 'LỜI BÀI HÁT'}
                 </span>
                 {(isPodcast ? parsedShowNotes.hasTimestamps : parsedLyrics.hasSynced) && (
-                  <span className="text-[10px] font-semibold text-purple-300 bg-purple-950/70 px-2 py-0.5 rounded-full border border-purple-500/30">
+                  <span className="text-[10px] font-semibold text-gray-200 bg-[#1f2433] px-2 py-0.5 rounded-full border border-[#2d3448]">
                     {isPodcast ? 'Mốc thời gian' : 'Đồng bộ'}
                   </span>
                 )}
@@ -203,7 +203,7 @@ export const LyricsModal = () => {
                                     type="button"
                                     onClick={() => seek(seg.seconds)}
                                     aria-label={`Tua đến mốc ${seg.label}`}
-                                    className="inline-flex items-center gap-1 font-mono text-xs font-bold text-purple-300 bg-purple-950/90 hover:bg-purple-900 px-2 py-0.5 rounded-lg border border-purple-500/40 transition-colors cursor-pointer flex-shrink-0"
+                                    className="inline-flex items-center gap-1 font-mono text-xs font-bold text-white bg-[#1f2433] hover:bg-[#282f42] px-2 py-0.5 rounded-lg border border-[#2d3448] transition-colors cursor-pointer flex-shrink-0"
                                   >
                                     <Play className="w-2.5 h-2.5 fill-current" />
                                     <span>{seg.label}</span>
@@ -247,12 +247,12 @@ export const LyricsModal = () => {
                             aria-label={`Tua đến ${line.label}: ${line.text || 'nhạc dạo'}`}
                             className={`w-full text-left flex items-start gap-3 px-3 py-2 rounded-xl transition-colors cursor-pointer
                               ${isActive
-                                ? 'bg-[#142e22] border border-[#2fd17b]/40 text-[#2fd17b]'
+                                ? 'bg-[#1f2433] border border-[#2d3448] text-white'
                                 : isPast
                                   ? 'text-gray-400 hover:bg-[#1a1f2c] hover:text-gray-200 border border-transparent'
                                   : 'text-gray-200 hover:bg-[#1a1f2c] hover:text-white border border-transparent'}`}
                           >
-                            <span className={`font-mono text-[11px] pt-1 flex-shrink-0 ${isActive ? 'text-[#2fd17b] font-bold' : 'text-gray-500'}`}>
+                            <span className={`font-mono text-[11px] pt-1 flex-shrink-0 ${isActive ? 'text-white font-bold' : 'text-gray-500'}`}>
                               {line.label}
                             </span>
                             <span className={`text-base leading-relaxed break-words ${isActive ? 'font-bold' : 'font-medium'}`}>

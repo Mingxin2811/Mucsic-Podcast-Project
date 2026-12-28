@@ -364,11 +364,11 @@ export const SCR09_CreatorStudio = () => {
                   {/* Status Badge */}
                   <div className="col-span-3 sm:col-span-1">
                     {isDeleted ? (
-                      <span className="text-[10px] font-bold text-rose-400 bg-rose-950/60 border border-rose-500/30 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-bold text-gray-400 bg-[#181c26] border border-[#262c3b] px-2 py-0.5 rounded">
                         Đã bị gỡ
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold text-[#2fd17b] bg-[#142e22] border border-[#2fd17b]/30 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-bold text-white bg-[#1f2433] border border-[#2d3448] px-2 py-0.5 rounded">
                         Hiển thị
                       </span>
                     )}

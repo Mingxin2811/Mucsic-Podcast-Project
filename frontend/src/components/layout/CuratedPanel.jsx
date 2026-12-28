@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heart, Sparkles, Loader2, RefreshCw } from 'lucide-react';
+import { Heart, Loader2, RefreshCw } from 'lucide-react';
 import { useAudioPlayer } from '../../contexts/AudioPlayerContext';
 import { useMusic } from '../../contexts/MusicContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -52,7 +52,7 @@ export const CuratedPanel = () => {
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 flex items-end p-3">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#2fd17b] bg-black/80 px-2 py-0.5 rounded-full border border-[#2fd17b]/30">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-white bg-[#141720]/90 px-2 py-0.5 rounded-full border border-[#2d3448]">
                 Nổi bật
               </span>
             </div>
@@ -93,8 +93,8 @@ export const CuratedPanel = () => {
           <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
             Danh sách tuyển chọn
           </span>
-          <span className="text-[10px] text-[#2fd17b] font-medium flex items-center gap-1">
-            <Sparkles className="w-3 h-3" /> Auto Queue
+          <span className="text-[10px] text-[#2fd17b] font-medium">
+            Auto Queue
           </span>
         </div>
 

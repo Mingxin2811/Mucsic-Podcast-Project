@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   User,
-  Sparkles,
   CheckCircle2,
   Clock,
   AlertCircle,
@@ -51,19 +50,19 @@ const ACTIVITY_FIELD_OPTIONS = [
 const STATUS_META = {
   none: {
     label: 'Chưa đăng ký',
-    badgeClass: 'bg-[#1f2433] text-gray-300 border-[#2d3448]',
+    badgeClass: 'bg-[#181c26] text-gray-300 border-[#262c3b]',
   },
   pending: {
     label: 'Đang chờ duyệt',
-    badgeClass: 'bg-amber-950/50 text-amber-300 border-amber-500/40',
+    badgeClass: 'bg-[#1f2433] text-white border-[#2d3448]',
   },
   approved: {
     label: 'Đã phê duyệt',
-    badgeClass: 'bg-[#142e22] text-[#2fd17b] border-[#2fd17b]/40',
+    badgeClass: 'bg-[#1f2433] text-white border-[#2d3448]',
   },
   rejected: {
     label: 'Bị từ chối',
-    badgeClass: 'bg-rose-950/50 text-rose-300 border-rose-500/40',
+    badgeClass: 'bg-[#181c26] text-gray-300 border-[#262c3b]',
   },
 };
 
@@ -655,7 +654,7 @@ export const SCR12_UserProfile = () => {
             </div>
 
             <div className="flex flex-wrap justify-center gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#2fd17b] bg-[#142e22] px-3 py-1 rounded-full border border-[#2fd17b]/30">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white bg-[#1f2433] px-3 py-1 rounded-full border border-[#2d3448]">
                 Vai trò: {currentUser.role}
               </span>
               <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${statusMeta.badgeClass}`}>
@@ -703,10 +702,7 @@ export const SCR12_UserProfile = () => {
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-[#141720] border border-[#212634] rounded-3xl p-6 sm:p-8">
             <div className="pb-4 border-b border-[#1f2433] mb-6">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-[#2fd17b]" />
-                <h3 className="text-base font-extrabold text-white">Không Gian Nhà Sáng Tạo</h3>
-              </div>
+              <h3 className="text-base font-extrabold text-white">Không Gian Nhà Sáng Tạo</h3>
               <p className="text-xs text-gray-400 mt-1">
                 Dành cho nghệ sĩ, podcast host đăng ký và quản lý kênh xuất bản nội dung
               </p>
@@ -737,9 +733,9 @@ export const SCR12_UserProfile = () => {
                 {/* CASE 1: Role = creator (approved Creator) */}
                 {isCreatorRole && (
                   <div className="space-y-6">
-                    <div className="p-5 rounded-2xl bg-[#142e22] border border-[#2fd17b]/30 space-y-2">
-                      <div className="flex items-center gap-2 text-[#2fd17b] font-bold text-sm">
-                        <CheckCircle2 className="w-5 h-5" />
+                    <div className="p-5 rounded-2xl bg-[#181c26] border border-[#272e40] space-y-2">
+                      <div className="flex items-center gap-2 text-white font-bold text-sm">
+                        <CheckCircle2 className="w-5 h-5 text-gray-300" />
                         <span>Kênh Nhà Sáng Tạo Đã Được Phê Duyệt</span>
                       </div>
                       <h4 className="text-xl font-extrabold text-white">
@@ -748,7 +744,7 @@ export const SCR12_UserProfile = () => {
                       <p className="text-xs text-gray-300 leading-relaxed">
                         {channelInfo?.bio || 'Chưa có giới thiệu kênh. Bạn có thể cập nhật thông tin kênh bên dưới.'}
                       </p>
-                      <p className="text-[11px] text-[#2fd17b]/80 pt-1">
+                      <p className="text-[11px] text-gray-400 pt-1">
                         Lưu ý: Chỉnh sửa kênh chỉ cập nhật thông tin hiển thị hiện tại, không làm thay đổi hồ sơ gốc lúc nộp hay quyền tài khoản.
                       </p>
                     </div>
@@ -854,9 +850,9 @@ export const SCR12_UserProfile = () => {
                 {/* CASE 2: Role = admin */}
                 {isAdminRole && (
                   <div className="space-y-4">
-                    <div className="p-5 rounded-2xl bg-amber-950/20 border border-amber-500/30 space-y-2">
-                      <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
-                        <ShieldCheck className="w-5 h-5" />
+                    <div className="p-5 rounded-2xl bg-[#181c26] border border-[#272e40] space-y-2">
+                      <div className="flex items-center gap-2 text-white font-bold text-sm">
+                        <ShieldCheck className="w-5 h-5 text-gray-300" />
                         <span>Tài khoản Quản trị viên</span>
                       </div>
                       <p className="text-xs text-gray-300 leading-relaxed">
@@ -894,16 +890,16 @@ export const SCR12_UserProfile = () => {
 
                 {/* CASE 3: Listener with status = pending */}
                 {isListenerRole && creatorStatus === 'pending' && (
-                  <div className="p-6 rounded-2xl bg-[#282216] border border-amber-500/40 space-y-4">
-                    <div className="flex items-center gap-2.5 text-amber-400 font-bold text-sm">
-                      <Clock className="w-5 h-5" />
+                  <div className="p-6 rounded-2xl bg-[#181c26] border border-[#272e40] space-y-4">
+                    <div className="flex items-center gap-2.5 text-white font-bold text-sm">
+                      <Clock className="w-5 h-5 text-gray-300" />
                       <span>Hồ Sơ Đang Chờ Xét Duyệt</span>
                     </div>
                     <p className="text-xs text-gray-300 leading-relaxed">
                       Hồ sơ đăng ký Creator của bạn đã được ghi nhận và đang chờ xét duyệt. Trong thời gian chờ, bạn không thể chỉnh sửa hoặc nộp thêm hồ sơ trùng lặp.
                     </p>
                     {latestApplication && (
-                      <div className="p-4 bg-[#181510] rounded-xl text-xs space-y-1.5 text-gray-300 border border-amber-900/40">
+                      <div className="p-4 bg-[#131620] rounded-xl text-xs space-y-1.5 text-gray-300 border border-[#232838]">
                         <p>
                           Mã hồ sơ: <span className="font-mono text-white">#{latestApplication.applicationId}</span>
                         </p>
@@ -926,9 +922,9 @@ export const SCR12_UserProfile = () => {
 
                 {/* CASE 4: Listener with status = approved (awaiting role refresh) */}
                 {isListenerRole && creatorStatus === 'approved' && (
-                  <div className="p-6 rounded-2xl bg-[#142e22] border border-[#2fd17b]/40 space-y-3">
-                    <div className="flex items-center gap-2 text-[#2fd17b] font-bold text-sm">
-                      <CheckCircle2 className="w-5 h-5" />
+                  <div className="p-6 rounded-2xl bg-[#181c26] border border-[#272e40] space-y-3">
+                    <div className="flex items-center gap-2 text-white font-bold text-sm">
+                      <CheckCircle2 className="w-5 h-5 text-gray-300" />
                       <span>Hồ sơ Creator đã được phê duyệt</span>
                     </div>
                     <p className="text-xs text-gray-300">

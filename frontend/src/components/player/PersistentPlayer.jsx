@@ -87,7 +87,7 @@ export const PersistentPlayer = ({ onOpenTrackDetail }) => {
               {currentTrack.title}
             </h4>
             {isPodcast && (
-              <span className="text-[9px] bg-purple-950/80 text-purple-300 border border-purple-500/30 px-1.5 py-0.2 rounded-full font-semibold flex-shrink-0">
+              <span className="text-[9px] bg-[#1f2433] text-white border border-[#2d3448] px-1.5 py-0.2 rounded-full font-semibold flex-shrink-0">
                 PODCAST
               </span>
             )}

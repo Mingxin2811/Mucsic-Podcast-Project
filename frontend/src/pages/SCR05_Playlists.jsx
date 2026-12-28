@@ -555,17 +555,17 @@ export const SCR05_Playlists = () => {
         <button
           type="button"
           onClick={() => handleSwitchTab('playlists')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all border ${
             !isFavoritesTab
-              ? 'bg-[#2fd17b] text-black'
-              : 'text-gray-400 hover:text-white hover:bg-[#1d2230]'
+              ? 'bg-[#242b3b] text-white border-[#343d52]'
+              : 'text-gray-400 hover:text-white hover:bg-[#1d2230] border-transparent'
           }`}
         >
           <FolderHeart className="w-4 h-4" />
           <span>Playlist cá nhân</span>
           <span
             className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
-              !isFavoritesTab ? 'bg-black/20 text-black' : 'bg-[#202636] text-gray-400'
+              !isFavoritesTab ? 'bg-[#161a24] text-white' : 'bg-[#202636] text-gray-400'
             }`}
           >
             {playlists.length}
@@ -575,17 +575,17 @@ export const SCR05_Playlists = () => {
         <button
           type="button"
           onClick={() => handleSwitchTab('favorites')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all border ${
             isFavoritesTab
-              ? 'bg-rose-500 text-white'
-              : 'text-gray-400 hover:text-white hover:bg-[#1d2230]'
+              ? 'bg-[#242b3b] text-white border-[#343d52]'
+              : 'text-gray-400 hover:text-white hover:bg-[#1d2230] border-transparent'
           }`}
         >
           <Heart className={`w-4 h-4 ${isFavoritesTab ? 'fill-current' : ''}`} />
           <span>Bài hát yêu thích</span>
           <span
             className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
-              isFavoritesTab ? 'bg-white/20 text-white' : 'bg-[#202636] text-gray-400'
+              isFavoritesTab ? 'bg-[#161a24] text-white' : 'bg-[#202636] text-gray-400'
             }`}
           >
             {favorites.length}
@@ -649,12 +649,12 @@ export const SCR05_Playlists = () => {
             <>
               {/* Favorites Hero Card */}
               <div className="flex flex-col sm:flex-row items-start sm:items-end gap-6 bg-[#151822] border border-[#242938] rounded-3xl p-6">
-                <div className="w-36 h-36 rounded-2xl bg-[#2a1720] flex items-center justify-center border border-rose-500/30 flex-shrink-0">
+                <div className="w-36 h-36 rounded-2xl bg-[#1c212e] flex items-center justify-center border border-[#2c3347] flex-shrink-0">
                   <Heart className="w-16 h-16 text-white fill-white" />
                 </div>
 
                 <div className="flex-1 space-y-2 min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-rose-300 bg-rose-500/15 px-2.5 py-0.5 rounded-full border border-rose-500/30">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-white bg-[#1f2433] px-2.5 py-0.5 rounded-full border border-[#2d3448]">
                     BÀI HÁT YÊU THÍCH
                   </span>
                   <h2 className="text-2xl font-extrabold text-white tracking-tight">Đã thả tim</h2>
@@ -770,13 +770,7 @@ export const SCR05_Playlists = () => {
                           </div>
 
                           <div className="hidden sm:flex sm:col-span-2 items-center text-[11px]">
-                            <span
-                              className={`px-2 py-0.5 rounded font-semibold border ${
-                                isPodcast
-                                  ? 'text-purple-300 bg-purple-950/60 border-purple-500/20'
-                                  : 'text-[#2fd17b] bg-[#142e22] border-[#2fd17b]/25'
-                              }`}
-                            >
+                            <span className="px-2 py-0.5 rounded font-semibold text-white bg-[#1f2433] border border-[#2d3448]">
                               {isPodcast ? 'Podcast' : 'Bài hát'}
                             </span>
                           </div>
@@ -937,7 +931,7 @@ export const SCR05_Playlists = () => {
             />
 
             <div className="flex-1 space-y-2 min-w-0">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#2fd17b] bg-[#142e22] px-2.5 py-0.5 rounded-full border border-[#2fd17b]/30">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-white bg-[#1f2433] px-2.5 py-0.5 rounded-full border border-[#2d3448]">
                 PLAYLIST CÁ NHÂN
               </span>
               <h2 className="text-2xl font-extrabold text-white tracking-tight break-words">{activePlaylist.title}</h2>
@@ -1095,13 +1089,7 @@ export const SCR05_Playlists = () => {
                       </div>
 
                       <div className="hidden sm:flex sm:col-span-2 items-center text-[11px]">
-                        <span
-                          className={`px-2 py-0.5 rounded font-semibold border ${
-                            isPodcast
-                              ? 'text-purple-300 bg-purple-950/60 border-purple-500/20'
-                              : 'text-[#2fd17b] bg-[#142e22] border-[#2fd17b]/25'
-                          }`}
-                        >
+                        <span className="px-2 py-0.5 rounded font-semibold text-white bg-[#1f2433] border border-[#2d3448]">
                           {isPodcast ? 'Podcast' : 'Bài hát'}
                         </span>
                       </div>
