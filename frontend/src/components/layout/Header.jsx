@@ -2,8 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, matchPath } from 'react-router-dom';
 import {
   Search, ChevronRight,
-  User, Shield, Sparkles, LogIn, LogOut, ChevronDown, LayoutDashboard
+  User, Shield, LogIn, LogOut, ChevronDown, LayoutDashboard
 } from 'lucide-react';
+import registerIcon from '../../assets/register-icon.png';
 import { useAuth } from '../../contexts/AuthContext';
 import { UserAvatar } from '../common/UserAvatar';
 import { ROUTES, ROUTE_META } from '../../router/routes';
@@ -201,7 +202,12 @@ export const Header = () => {
               onClick={() => openModal('register')}
               className="hidden sm:flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2fd17b] hover:bg-[#26b86b] text-xs font-bold text-black transition-colors"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <img
+                src={registerIcon}
+                alt=""
+                aria-hidden="true"
+                className="w-3.5 h-3.5 flex-shrink-0 object-contain"
+              />
               <span>Đăng ký</span>
             </button>
           </div>
