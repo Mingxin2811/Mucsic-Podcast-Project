@@ -82,8 +82,8 @@ export const SCR01_Home = () => {
           <div className="relative z-10 max-w-2xl">
             {/* Verified Badge */}
             <div className="flex items-center gap-2 mb-3">
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-[#2fd17b] bg-[#142e22] border border-[#2fd17b]/30 px-3 py-1 rounded-full">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Nổi bật nhất tuần này
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-white bg-[#1f2433] border border-[#2d3448] px-3 py-1 rounded-full">
+                <CheckCircle2 className="w-3.5 h-3.5 text-gray-300" /> Nổi bật nhất tuần này
               </span>
               <span className="text-xs text-gray-400 font-mono">
                 {(heroTrack.play_count ?? 0).toLocaleString('vi-VN')} lượt nghe
@@ -277,7 +277,7 @@ export const SCR01_Home = () => {
                         {track.genre_name || 'Khác'}
                       </span>
                       {track.track_type === 'podcast' && (
-                        <span className="text-[10px] text-purple-400 bg-purple-950/60 px-2 py-0.5 rounded font-semibold border border-purple-500/20">
+                        <span className="text-[10px] text-white bg-[#1f2433] px-2 py-0.5 rounded font-semibold border border-[#2d3448]">
                           Podcast
                         </span>
                       )}

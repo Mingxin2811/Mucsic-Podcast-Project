@@ -226,7 +226,7 @@ export const SCR02_Search = () => {
                   <div className="overflow-hidden min-w-0">
                     <button type="button" onClick={() => navigate(buildPath(ROUTES.TRACK_DETAIL, { id: track.id }))} className={`text-sm font-bold truncate text-left hover:underline ${isCurrent ? 'text-[#2fd17b]' : 'text-white'}`}>{track.title}</button>
                     <p className="text-xs text-gray-400 truncate mt-0.5">{track.artist_name}</p>
-                    <div className="flex items-center gap-2 mt-1"><span className="text-[10px] text-gray-300 bg-[#1c212e] px-2 py-0.5 rounded">{track.track_type === 'podcast' ? 'Podcast' : 'Bài hát'}</span>{track.genre_name && <span className="text-[10px] text-gray-400 truncate">{track.genre_name}</span>}</div>
+                    <div className="flex items-center gap-2 mt-1"><span className="text-[10px] text-white bg-[#1f2433] border border-[#2d3448] px-2 py-0.5 rounded font-semibold">{track.track_type === 'podcast' ? 'Podcast' : 'Bài hát'}</span>{track.genre_name && <span className="text-[10px] text-gray-400 truncate">{track.genre_name}</span>}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0 pl-2">

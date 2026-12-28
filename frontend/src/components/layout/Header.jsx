@@ -115,7 +115,7 @@ export const Header = () => {
               />
               <div className="text-left leading-tight hidden sm:block">
                 <p className="text-xs font-semibold text-white max-w-[120px] truncate">{currentUser.username}</p>
-                <p className="text-[10px] text-[#2fd17b] font-medium capitalize">{currentUser.role}</p>
+                <p className="text-[10px] text-gray-400 font-medium capitalize">{currentUser.role}</p>
               </div>
               <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
             </button>
@@ -126,11 +126,11 @@ export const Header = () => {
                   <p className="font-semibold text-white truncate">{currentUser.username}</p>
                   <p className="text-[11px] text-gray-400 truncate">{currentUser.email}</p>
                   <div className="mt-1.5 flex items-center gap-1.5">
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#132c21] text-[#2fd17b] font-semibold capitalize">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1f2433] text-white border border-[#2d3448] font-semibold capitalize">
                       {currentUser.role}
                     </span>
                     {(currentUser.creatorStatus || currentUser.creator_status) === 'pending' && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#242938] text-amber-300">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#181c26] text-gray-300 border border-[#262c3b]">
                         Chờ duyệt Creator
                       </span>
                     )}
@@ -162,9 +162,9 @@ export const Header = () => {
                     <button
                       type="button"
                       onClick={() => { navigate(ROUTES.ADMIN); setShowAccountMenu(false); }}
-                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#202534] flex items-center gap-2 text-amber-300"
+                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-[#202534] flex items-center gap-2 text-gray-200"
                     >
-                      <Shield className="w-4 h-4 text-amber-400" />
+                      <Shield className="w-4 h-4 text-[#2fd17b]" />
                       <span>Admin Portal</span>
                     </button>
                   )}
